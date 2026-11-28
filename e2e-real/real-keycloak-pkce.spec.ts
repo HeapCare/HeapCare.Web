@@ -586,7 +586,7 @@ for (const roleCase of persistedRoleBrowserCases) {
 }
 
 
-test("real Keycloak Authorization Code + PKCE grants only the persisted PlatformOperator control plane", async ({ page }) => {
+test("real Keycloak Authorization Code + PKCE exposes tenant membership alongside the PlatformOperator control plane", async ({ page }) => {
   const credentials = loadBrowserUserForRole("platform");
   const platformRequests: Array<{ path: string; hasBearerToken: boolean }> = [];
 
@@ -604,11 +604,12 @@ test("real Keycloak Authorization Code + PKCE grants only the persisted Platform
 
   await signInWithKeycloak(page, credentials);
 
+  // The platform identity also has one explicit FacilityViewer membership.
+  // The ordinary tenant workspace is the default landing page, while the
+  // separately authorized PlatformOperator capability remains available.
+  await expect(page.locator(".context-tags").getByText("FacilityViewer")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Facilities" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Tenant lifecycle" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Tenant lifecycle administration" })).toBeVisible();
-  await expect(page.getByText(
-    "Platform operator access is active. Use Platform tenants to provision and manage customer tenants."
-  )).toBeVisible();
 
   for (const label of [
     "Reception",
@@ -617,12 +618,15 @@ test("real Keycloak Authorization Code + PKCE grants only the persisted Platform
     "Staff",
     "Queue",
     "Billing",
-    "Facilities",
     "Memberships"
   ]) {
     await expect(page.getByRole("link", { name: label })).toHaveCount(0);
   }
 
+  // Navigate explicitly to the global platform area. A tenant membership
+  // must neither hide nor replace the independent PlatformOperator surface.
+  await page.getByRole("link", { name: "Tenant lifecycle" }).click();
+  await expect(page.getByRole("heading", { name: "Tenant lifecycle administration" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Create tenant" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Registered tenants" })).toBeVisible();
   await expect.poll(
