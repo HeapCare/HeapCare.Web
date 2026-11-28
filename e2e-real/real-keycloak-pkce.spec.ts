@@ -24,6 +24,7 @@ type BrowserUserManifest = {
   appointmentSlotStartsAtUtc?: string;
   appointmentPatientId?: string;
   appointmentPatientFamilyName?: string;
+  appointmentManagementCancelDateLocal?: string;
   appointmentManagementCancelPatientId?: string;
   appointmentManagementCancelAppointmentId?: string;
   appointmentManagementCancelPatientFamilyName?: string;
@@ -549,7 +550,8 @@ for (const roleCase of persistedRoleBrowserCases) {
       await page.getByRole("link", { name: "Appointments" }).click();
       await expect(page.getByRole("heading", { name: "Appointment management" })).toBeVisible();
       await page.locator("#appointment-list-department").selectOption(manifest.departmentAId!);
-      await page.locator("#appointment-list-date").fill(manifest.appointmentDateLocal!);
+      expect(manifest.appointmentManagementCancelDateLocal).toBeTruthy();
+      await page.locator("#appointment-list-date").fill(manifest.appointmentManagementCancelDateLocal!);
 
       const appointmentsResponse = page.waitForResponse(response =>
         new URL(response.url()).origin === "http://localhost:8081" &&
