@@ -17,6 +17,8 @@ export interface ReceptionWorkspaceProps {
   patientTotalPages: number;
   patients: Patient[];
   selectedPatientId?: string;
+  canBookAppointments: boolean;
+  onBookAppointment: () => void;
   onSearchModeChange: (mode: PatientSearchMode) => void;
   onQueryChange: (query: string) => void;
   onSearch: (page?: number) => void;
@@ -37,6 +39,8 @@ export function ReceptionWorkspace({
   patientTotalPages,
   patients,
   selectedPatientId,
+  canBookAppointments,
+  onBookAppointment,
   onSearchModeChange,
   onQueryChange,
   onSearch,
@@ -69,6 +73,11 @@ export function ReceptionWorkspace({
         {searchError && <p className="inline-error" role="alert">{searchError}</p>}
         {hasSearched && <p className="result-count" role="status">Showing {patientTotal === 0 ? 0 : (patientPage - 1) * 25 + 1}–{Math.min(patientPage * 25,patientTotal)} of {patientTotal} matching patients</p>}
         {hasSearched && patients.length === 0 && <p className="inline-status">No matching patients were found.</p>}
+        {canBookAppointments && selectedPatientId && <div className="registration-actions">
+          <button type="button" onClick={onBookAppointment} disabled={searchLoading || isWorkflowBusy}>
+            Book appointment with selected patient
+          </button>
+        </div>}
         {patients.length > 0 && <PatientSearchResults
           patients={patients}
           selectedPatientId={selectedPatientId}

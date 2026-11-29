@@ -17,6 +17,8 @@ function renderWorkspace(overrides: Partial<ComponentProps<typeof ReceptionWorks
     patientTotal: 0,
     patientTotalPages: 0,
     patients: [],
+    canBookAppointments: false,
+    onBookAppointment: vi.fn(),
     onSearchModeChange: vi.fn(),
     onQueryChange: vi.fn(),
     onSearch: vi.fn(),
@@ -47,6 +49,23 @@ describe("ReceptionWorkspace", () => {
     expect(props.onQueryChange).toHaveBeenCalledWith("Asha Patil");
     fireEvent.click(screen.getByRole("button", { name: "Search patients" }));
     expect(props.onSearch).toHaveBeenCalledWith();
+  });
+
+  it("offers a booking handoff only for a selected patient and an authorized user", () => {
+    const onBookAppointment = vi.fn();
+    const { rerender, props } = renderWorkspace({
+      selectedPatientId: "patient-1",
+      canBookAppointments: true,
+      onBookAppointment
+    });
+
+    const bookButton = screen.getByRole("button", { name: "Book appointment with selected patient" });
+    expect(bookButton).toBeEnabled();
+    fireEvent.click(bookButton);
+    expect(onBookAppointment).toHaveBeenCalledTimes(1);
+
+    rerender(<ReceptionWorkspace {...props} canBookAppointments={false} />);
+    expect(screen.queryByRole("button", { name: "Book appointment with selected patient" })).not.toBeInTheDocument();
   });
 
   it("disables patient operations when hospital context is not selected", () => {
