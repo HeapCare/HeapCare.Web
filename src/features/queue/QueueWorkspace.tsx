@@ -24,7 +24,7 @@ export function QueueWorkspace(props:QueueWorkspaceProps) {
     if(lastAutoLoadContext.current===contextKey)return;
     lastAutoLoadContext.current=contextKey;
     onLoadQueue();
-  },[isActive,canReadQueue,isWorkflowBusy,selectedDepartmentId,queueDate]);
+  },[isActive,canReadQueue,isWorkflowBusy,selectedDepartmentId,queueDate,onLoadQueue]);
   return <>
     {canManageQueue&&<section className="section walkin-section"><div className="section-heading"><div><label>WALK-IN ARRIVAL</label><h2>Register a walk-in</h2><p className="helper-text">Walk-ins are registered directly into the department queue. The API assigns the token.</p></div></div>
       <div className="search-panel walkin-panel"><div className="workflow-step"><span>02</span><div><strong>Selected patient</strong><small>{hasSelectedPatient?selectedPatientName:"Select a patient from search results"}</small></div></div>
