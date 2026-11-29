@@ -35,6 +35,8 @@ const baseProps = {
   tenantId: "tenant-1",
   hospitalId: "hospital-1",
   departments,
+  preferredDepartmentId: "",
+  isActive: false,
   canRead: true,
   canManage: true,
   canPublishAvailability: false,
@@ -75,6 +77,33 @@ describe("appointment management workspace", () => {
       baseProps.baseUrl, baseProps.accessToken, baseProps.tenantId, baseProps.hospitalId, "appointment-1"
     ));
     expect(await screen.findByText("Appointment cancelled.")).toBeInTheDocument();
+  });
+
+  it("auto-loads appointments when the workspace opens with a valid shared Department", async () => {
+    render(<AppointmentManagement {...baseProps} preferredDepartmentId="department-1" isActive />);
+    await waitFor(() => expect(list).toHaveBeenCalledWith(
+      baseProps.baseUrl, baseProps.accessToken, baseProps.tenantId, baseProps.hospitalId,
+      "department-1", expect.any(String), undefined, 1
+    ));
+    expect(await screen.findByText("Patient reference · patient- · Provider · provider")).toBeInTheDocument();
+  });
+
+  it("does not auto-select or query an arbitrary Department when several are available", async () => {
+    const cardiology = { id: "department-2", hospitalId: "hospital-1", name: "Cardiology", code: "CARD" };
+    render(<AppointmentManagement {...baseProps} departments={[...departments, cardiology]} preferredDepartmentId="" isActive />);
+    expect(screen.getByLabelText("Department")).toHaveValue("");
+    expect(list).not.toHaveBeenCalled();
+  });
+
+  it("auto-refreshes the appointment list when the status filter changes", async () => {
+    render(<AppointmentManagement {...baseProps} preferredDepartmentId="department-1" isActive />);
+    await waitFor(() => expect(list).toHaveBeenCalledTimes(1));
+    fireEvent.change(screen.getByLabelText("Status"), { target: { value: "Booked" } });
+    await waitFor(() => expect(list).toHaveBeenCalledTimes(2));
+    expect(list).toHaveBeenLastCalledWith(
+      baseProps.baseUrl, baseProps.accessToken, baseProps.tenantId, baseProps.hospitalId,
+      "department-1", expect.any(String), "Booked", 1
+    );
   });
 
   it("keeps a checked-in booking visible and explains a cancellation conflict", async () => {
