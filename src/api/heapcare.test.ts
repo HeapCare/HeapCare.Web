@@ -621,7 +621,7 @@ describe("platform onboarding API client",()=>{
   expect(created.id).toBe("assignment-2");
   expect(fetchMock.mock.calls[0][0]).toBe("https://api.example.test/api/v1/tenant/memberships/membership-1/role-assignments");
   expect(fetchMock.mock.calls[1][0]).toBe("https://api.example.test/api/v1/tenant/memberships/membership-1/role-assignments");
-  const [url,options]=fetchMock.mock.calls[1] as [string,RequestInit];
+  const [,options]=fetchMock.mock.calls[1] as [string,RequestInit];
   expect(new Headers(options.headers).get("X-Tenant-ID")).toBe("tenant-1");
   expect(new Headers(options.headers).get("Authorization")).toBe("Bearer token");
   expect(JSON.parse(String(options.body))).toMatchObject({roleCode:"ClinicalUser",reason:"Approved clinical duties"});
