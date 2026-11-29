@@ -6,7 +6,7 @@ import { QueueWorkspace } from "./QueueWorkspace";
 const department:Department={id:"department-1",hospitalId:"hospital-1",name:"Medicine",code:"MED"};
 const queueEntry:QueueEntry={id:"queue-1",hospitalId:"hospital-1",departmentId:department.id,queueDateLocal:"2026-11-27",tokenNumber:1,status:"Waiting",checkedInAtUtc:"2026-11-27T04:00:00Z",calledAtUtc:null,startedAtUtc:null,completedAtUtc:null};
 function renderWorkspace(overrides:Partial<ComponentProps<typeof QueueWorkspace>>={}) {
-  const props:ComponentProps<typeof QueueWorkspace>={hasSelectedPatient:true,selectedPatientName:"Asha Patil",selectedDepartmentName:department.name,selectedDepartmentId:department.id,departments:[department],isWorkflowBusy:false,hospitalTimeZone:"Asia/Kolkata",walkInLoading:false,walkInError:"",queueEntry:null,bookedAppointment:null,queueDate:"2026-11-27",queueLoading:false,queueError:"",canManageQueue:true,canReadQueue:true,queueEntries:[],queueActionReason:"",queueActionError:"",queueActionLoadingId:null,onHospitalTimeZoneChange:vi.fn(),onWalkIn:vi.fn(),onDepartmentChange:vi.fn(),onQueueDateChange:vi.fn(),onLoadQueue:vi.fn(),onQueueActionReasonChange:vi.fn(),onQueueAction:vi.fn(),...overrides};
+  const props:ComponentProps<typeof QueueWorkspace>={hasSelectedPatient:true,selectedPatientName:"Asha Patil",selectedDepartmentName:department.name,selectedDepartmentId:department.id,departments:[department],isWorkflowBusy:false,isActive:false,hospitalTimeZone:"Asia/Kolkata",walkInLoading:false,walkInError:"",queueEntry:null,bookedAppointment:null,queueDate:"2026-11-27",queueLoading:false,queueError:"",canManageQueue:true,canReadQueue:true,queueEntries:[],queueActionReason:"",queueActionError:"",queueActionLoadingId:null,onHospitalTimeZoneChange:vi.fn(),onWalkIn:vi.fn(),onDepartmentChange:vi.fn(),onQueueDateChange:vi.fn(),onLoadQueue:vi.fn(),onQueueActionReasonChange:vi.fn(),onQueueAction:vi.fn(),...overrides};
   return {...render(<QueueWorkspace {...props}/>),props};
 }
 describe("QueueWorkspace",()=>{
@@ -16,6 +16,27 @@ describe("QueueWorkspace",()=>{
     rerender(<QueueWorkspace {...props} hasSelectedPatient={true}/>);
     expect(screen.getByRole("button",{name:"Add to queue"})).toBeEnabled();
   });
+  it("auto-loads on opening Queue and when the selected Department or date changes",()=>{
+    const {rerender,props}=renderWorkspace({isActive:false});
+    expect(props.onLoadQueue).not.toHaveBeenCalled();
+
+    rerender(<QueueWorkspace {...props} isActive={true}/>);
+    expect(props.onLoadQueue).toHaveBeenCalledTimes(1);
+
+    rerender(<QueueWorkspace {...props} isActive={true} queueDate="2026-11-28"/>);
+    expect(props.onLoadQueue).toHaveBeenCalledTimes(2);
+
+    rerender(<QueueWorkspace {...props} isActive={false}/>);
+    rerender(<QueueWorkspace {...props} isActive={true}/>);
+    expect(props.onLoadQueue).toHaveBeenCalledTimes(3);
+  });
+  it("does not auto-load without read permission or a valid Department context",()=>{
+    const {rerender,props}=renderWorkspace({isActive:true,canReadQueue:false});
+    expect(props.onLoadQueue).not.toHaveBeenCalled();
+    rerender(<QueueWorkspace {...props} canReadQueue={true} selectedDepartmentId=""/>);
+    expect(props.onLoadQueue).not.toHaveBeenCalled();
+  });
+
   it("loads queue and gates cancellation on an explicit reason",()=>{
     const {props}=renderWorkspace({queueEntries:[queueEntry]});
     fireEvent.click(screen.getByRole("button",{name:"Refresh queue"}));

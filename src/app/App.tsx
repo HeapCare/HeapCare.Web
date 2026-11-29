@@ -1,4 +1,4 @@
-import { useEffect,useState } from "react";
+import { useCallback,useEffect,useState } from "react";
 import type { FormEvent } from "react";
 import { Link,Route,Routes,useLocation,useNavigate } from "react-router-dom";
 import type { User } from "oidc-client-ts";
@@ -738,13 +738,16 @@ function Workspace() {
     finally{setWalkInLoading(false);}
   }
 
-  async function loadQueue() {
-    if(!user||!apiBaseUrl||!selectedTenantId||!selectedHospitalId||!selectedDepartmentId)return;
+  const loadQueue = useCallback(async () => {
+    if(!user||!apiBaseUrl||!selectedTenantId||!selectedHospitalId||!selectedDepartmentId||!queueDate)return;
     setQueueLoading(true);setQueueError("");
-    try{const page=await listQueue(apiBaseUrl,user.access_token,selectedTenantId,selectedHospitalId,selectedDepartmentId,queueDate);setQueueEntries(page.items);}
+    try{
+      const page=await listQueue(apiBaseUrl,user.access_token,selectedTenantId,selectedHospitalId,selectedDepartmentId,queueDate);
+      setQueueEntries(page.items);
+    }
     catch(error){setQueueEntries([]);setQueueError(getErrorMessage(error));}
     finally{setQueueLoading(false);}
-  }
+  },[user?.access_token,selectedTenantId,selectedHospitalId,selectedDepartmentId,queueDate]);
 
   async function handleQueueAction(entry:QueueEntry,action:QueueAction) {
     if(!user||!apiBaseUrl||!selectedTenantId||!selectedHospitalId)return;
@@ -1193,7 +1196,7 @@ function Workspace() {
         /></div>}
 
         {(canManageQueue || canReadQueue) && selectedTenantId && selectedHospitalId && user && apiBaseUrl && <div className="workspace-route" hidden={activeSection !== "queue"}>
-          <QueueWorkspace hasSelectedPatient={!!selectedPatient} selectedPatientName={selectedPatient ? patientName(selectedPatient) : ""} selectedDepartmentName={selectedDepartment?.name || ""} selectedDepartmentId={selectedDepartmentId} departments={departments} isWorkflowBusy={isWorkflowBusy} hospitalTimeZone={hospitalTimeZone} walkInLoading={walkInLoading} walkInError={walkInError} queueEntry={queueEntry} bookedAppointment={bookedAppointment} queueDate={queueDate} queueLoading={queueLoading} queueError={queueError} canManageQueue={canManageQueue} canReadQueue={canReadQueue} queueEntries={queueEntries} queueActionReason={queueActionReason} queueActionError={queueActionError} queueActionLoadingId={queueActionLoadingId}
+          <QueueWorkspace hasSelectedPatient={!!selectedPatient} selectedPatientName={selectedPatient ? patientName(selectedPatient) : ""} selectedDepartmentName={selectedDepartment?.name || ""} selectedDepartmentId={selectedDepartmentId} departments={departments} isWorkflowBusy={isWorkflowBusy} isActive={activeSection === "queue"} hospitalTimeZone={hospitalTimeZone} walkInLoading={walkInLoading} walkInError={walkInError} queueEntry={queueEntry} bookedAppointment={bookedAppointment} queueDate={queueDate} queueLoading={queueLoading} queueError={queueError} canManageQueue={canManageQueue} canReadQueue={canReadQueue} queueEntries={queueEntries} queueActionReason={queueActionReason} queueActionError={queueActionError} queueActionLoadingId={queueActionLoadingId}
             onHospitalTimeZoneChange={setHospitalTimeZone} onWalkIn={handleWalkIn} onDepartmentChange={value=>{setSelectedDepartmentId(value);setQueueEntries([]);}} onQueueDateChange={value=>{setQueueDate(value);setQueueEntries([]);}} onLoadQueue={loadQueue} onQueueActionReasonChange={setQueueActionReason} onQueueAction={handleQueueAction}
           />
         </div>}

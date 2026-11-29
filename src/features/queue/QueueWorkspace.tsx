@@ -1,14 +1,30 @@
+import { useEffect, useRef } from "react";
 import { QueueEntryRow } from "./QueueEntryRow";
 import type { Appointment, Department, QueueAction, QueueEntry } from "../../api/heapcare";
 export interface QueueWorkspaceProps {
-  hasSelectedPatient:boolean; selectedPatientName:string; selectedDepartmentName:string; selectedDepartmentId:string; departments:Department[]; isWorkflowBusy:boolean;
+  hasSelectedPatient:boolean; selectedPatientName:string; selectedDepartmentName:string; selectedDepartmentId:string; departments:Department[]; isWorkflowBusy:boolean; isActive:boolean;
   hospitalTimeZone:string; walkInLoading:boolean; walkInError:string; queueEntry:QueueEntry|null; bookedAppointment:Appointment|null; queueDate:string;
   queueLoading:boolean; queueError:string; canManageQueue:boolean; canReadQueue:boolean; queueEntries:QueueEntry[]; queueActionReason:string; queueActionError:string;
   queueActionLoadingId:string|null; onHospitalTimeZoneChange:(value:string)=>void; onWalkIn:()=>void; onDepartmentChange:(value:string)=>void;
   onQueueDateChange:(value:string)=>void; onLoadQueue:()=>void; onQueueActionReasonChange:(value:string)=>void; onQueueAction:(entry:QueueEntry,action:QueueAction)=>void;
 }
 export function QueueWorkspace(props:QueueWorkspaceProps) {
-  const {hasSelectedPatient,selectedPatientName,selectedDepartmentName,selectedDepartmentId,departments,isWorkflowBusy,hospitalTimeZone,walkInLoading,walkInError,queueEntry,bookedAppointment,queueDate,queueLoading,queueError,canManageQueue,canReadQueue,queueEntries,queueActionReason,queueActionError,queueActionLoadingId,onHospitalTimeZoneChange,onWalkIn,onDepartmentChange,onQueueDateChange,onLoadQueue,onQueueActionReasonChange,onQueueAction}=props;
+  const {hasSelectedPatient,selectedPatientName,selectedDepartmentName,selectedDepartmentId,departments,isWorkflowBusy,isActive,hospitalTimeZone,walkInLoading,walkInError,queueEntry,bookedAppointment,queueDate,queueLoading,queueError,canManageQueue,canReadQueue,queueEntries,queueActionReason,queueActionError,queueActionLoadingId,onHospitalTimeZoneChange,onWalkIn,onDepartmentChange,onQueueDateChange,onLoadQueue,onQueueActionReasonChange,onQueueAction}=props;
+  const lastAutoLoadContext=useRef("");
+  useEffect(()=>{
+    if(!isActive){
+      lastAutoLoadContext.current="";
+      return;
+    }
+    if(!canReadQueue||isWorkflowBusy||!selectedDepartmentId||!queueDate){
+      lastAutoLoadContext.current="";
+      return;
+    }
+    const contextKey=`${selectedDepartmentId}:${queueDate}`;
+    if(lastAutoLoadContext.current===contextKey)return;
+    lastAutoLoadContext.current=contextKey;
+    onLoadQueue();
+  },[isActive,canReadQueue,isWorkflowBusy,selectedDepartmentId,queueDate,onLoadQueue]);
   return <>
     {canManageQueue&&<section className="section walkin-section"><div className="section-heading"><div><label>WALK-IN ARRIVAL</label><h2>Register a walk-in</h2><p className="helper-text">Walk-ins are registered directly into the department queue. The API assigns the token.</p></div></div>
       <div className="search-panel walkin-panel"><div className="workflow-step"><span>02</span><div><strong>Selected patient</strong><small>{hasSelectedPatient?selectedPatientName:"Select a patient from search results"}</small></div></div>
