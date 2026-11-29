@@ -2,12 +2,17 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   createTenantMembership,
+  createTenantRoleAssignment,
   deactivateTenantMembership,
+  expireTenantRoleAssignment,
   listDepartments,
   listTenantMemberships,
+  listTenantRoleAssignments,
   listTenantRoles,
   reactivateTenantMembership,
-  updateTenantMembership
+  revokeTenantRoleAssignment,
+  updateTenantMembership,
+  updateTenantRoleAssignmentScopes
 } from "../../api/heapcare";
 import type { Hospital, TenantMembership } from "../../api/heapcare";
 import { TenantMembershipManagement } from "./TenantMembershipManagement";
@@ -19,12 +24,17 @@ vi.mock("../../api/heapcare", () => ({
     }
   },
   createTenantMembership: vi.fn(),
+  createTenantRoleAssignment: vi.fn(),
   deactivateTenantMembership: vi.fn(),
+  expireTenantRoleAssignment: vi.fn(),
   listDepartments: vi.fn(),
   listTenantMemberships: vi.fn(),
+  listTenantRoleAssignments: vi.fn(),
   listTenantRoles: vi.fn(),
   reactivateTenantMembership: vi.fn(),
-  updateTenantMembership: vi.fn()
+  revokeTenantRoleAssignment: vi.fn(),
+  updateTenantMembership: vi.fn(),
+  updateTenantRoleAssignmentScopes: vi.fn()
 }));
 
 const hospital: Hospital = { id: "hospital-1", name: "City Hospital", code: "CITY" };
@@ -72,9 +82,132 @@ describe("TenantMembershipManagement", () => {
       page: 1, pageSize: 100, totalCount: 1, totalPages: 1
     });
     vi.mocked(createTenantMembership).mockResolvedValue(membership);
+    vi.mocked(createTenantRoleAssignment).mockResolvedValue({
+      id: "assignment-manager",
+      roleId: "role-manager",
+      roleCode: "FacilityManager",
+      status: "Active",
+      effectiveFromUtc: "2026-11-29T00:00:00Z",
+      effectiveUntilUtc: null,
+      scopes: hospitalScope,
+      reason: "Approved additional facility duties"
+    });
+    vi.mocked(listTenantRoleAssignments).mockResolvedValue([{
+      id: "assignment-viewer",
+      roleId: "role-viewer",
+      roleCode: "FacilityViewer",
+      status: "Active",
+      effectiveFromUtc: "2026-11-26T00:00:00Z",
+      effectiveUntilUtc: null,
+      scopes: hospitalScope,
+      reason: "Initial access"
+    }]);
+    vi.mocked(updateTenantRoleAssignmentScopes).mockResolvedValue({
+      id: "assignment-viewer",
+      roleId: "role-viewer",
+      roleCode: "FacilityViewer",
+      status: "Active",
+      effectiveFromUtc: "2026-11-26T00:00:00Z",
+      effectiveUntilUtc: null,
+      scopes: hospitalScope,
+      reason: "Scope change"
+    });
+    vi.mocked(revokeTenantRoleAssignment).mockResolvedValue({
+      id: "assignment-viewer",
+      roleId: "role-viewer",
+      roleCode: "FacilityViewer",
+      status: "Revoked",
+      effectiveFromUtc: "2026-11-26T00:00:00Z",
+      effectiveUntilUtc: "2026-11-29T00:00:00Z",
+      scopes: hospitalScope,
+      reason: "No longer required"
+    });
+    vi.mocked(expireTenantRoleAssignment).mockResolvedValue({
+      id: "assignment-viewer",
+      roleId: "role-viewer",
+      roleCode: "FacilityViewer",
+      status: "Expired",
+      effectiveFromUtc: "2026-11-26T00:00:00Z",
+      effectiveUntilUtc: "2026-11-29T00:00:00Z",
+      scopes: hospitalScope,
+      reason: "Period ended"
+    });
     vi.mocked(updateTenantMembership).mockResolvedValue(membership);
     vi.mocked(deactivateTenantMembership).mockResolvedValue({ ...membership, isActive: false });
     vi.mocked(reactivateTenantMembership).mockResolvedValue(membership);
+  });
+
+  it("loads and adds a separately scoped role assignment without replacing the legacy role", async () => {
+    render(<TenantMembershipManagement {...props} />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Manage role assignments" }));
+    expect(await screen.findByText("Initial access")).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Role *"), { target: { value: "FacilityManager" } });
+    fireEvent.change(screen.getByLabelText("Reason *"), {
+      target: { value: "Approved additional facility duties" }
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Add role assignment" }));
+
+    await waitFor(() => expect(createTenantRoleAssignment).toHaveBeenCalledWith(
+      "https://api.example.test",
+      "test-token",
+      "tenant-1",
+      membership.id,
+      {
+        roleCode: "FacilityManager",
+        scopes: [{ scopeType: "Hospital", hospitalId: hospital.id, departmentId: null }],
+        effectiveFromUtc: null,
+        effectiveUntilUtc: null,
+        reason: "Approved additional facility duties"
+      }
+    ));
+    expect(await screen.findByText("Role assignment created.")).toBeInTheDocument();
+  });
+
+  it("locks the legacy single-role editor when multiple active assignments exist", async () => {
+    vi.mocked(listTenantRoleAssignments).mockResolvedValueOnce([
+      {
+        id: "assignment-viewer",
+        roleId: "role-viewer",
+        roleCode: "FacilityViewer",
+        status: "Active",
+        effectiveFromUtc: "2026-11-26T00:00:00Z",
+        effectiveUntilUtc: null,
+        scopes: hospitalScope,
+        reason: "Initial access"
+      },
+      {
+        id: "assignment-manager",
+        roleId: "role-manager",
+        roleCode: "FacilityManager",
+        status: "Active",
+        effectiveFromUtc: "2026-11-29T00:00:00Z",
+        effectiveUntilUtc: null,
+        scopes: hospitalScope,
+        reason: "Additional access"
+      }
+    ]);
+    render(<TenantMembershipManagement {...props} />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Manage role assignments" }));
+    await screen.findByText("Additional access");
+    expect(screen.getByRole("button", { name: "Edit legacy access" })).toBeDisabled();
+    expect(screen.getByText(/multiple active assignments/)).toBeInTheDocument();
+  });
+
+  it("revokes an assignment only after a reason is supplied", async () => {
+    render(<TenantMembershipManagement {...props} />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Manage role assignments" }));
+    await screen.findByText("Initial access");
+    fireEvent.click(screen.getByRole("button", { name: "Revoke role" }));
+    fireEvent.change(screen.getByLabelText("Reason *"), { target: { value: "No longer required" } });
+    fireEvent.click(screen.getByRole("button", { name: "Confirm revoke" }));
+
+    await waitFor(() => expect(revokeTenantRoleAssignment).toHaveBeenCalledWith(
+      "https://api.example.test", "test-token", "tenant-1",
+      membership.id, "assignment-viewer", "No longer required"
+    ));
   });
 
   it("loads tenant memberships with current role and organization scope", async () => {
