@@ -201,7 +201,9 @@ describe("TenantMembershipManagement", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Manage role assignments" }));
     await screen.findByText("Initial access");
     fireEvent.click(screen.getByRole("button", { name: "Revoke role" }));
-    fireEvent.change(screen.getByLabelText("Reason *"), { target: { value: "No longer required" } });
+    fireEvent.change(document.getElementById("assignment-lifecycle-reason-assignment-viewer")!, {
+      target: { value: "No longer required" }
+    });
     fireEvent.click(screen.getByRole("button", { name: "Confirm revoke" }));
 
     await waitFor(() => expect(revokeTenantRoleAssignment).toHaveBeenCalledWith(
