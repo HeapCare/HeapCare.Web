@@ -363,7 +363,7 @@ describe("platform onboarding API client",()=>{
   await createPlatformTenant("https://api.example.test","access-token","Hospital Group","hospital-group");
   fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({id:"membership-1"}),{status:201}));
   await provisionInitialTenantAdministrator("https://api.example.test","access-token","tenant-1","http://keycloak.localhost:8082/realms/heapcare","subject-1");
-  const [,options]=fetchMock.mock.calls[1] as [string,RequestInit];
+  const [url,options]=fetchMock.mock.calls[1] as [string,RequestInit];
   expect(url).toBe("https://api.example.test/api/v1/platform/tenants/tenant-1/initial-administrator");
   expect(JSON.parse(String(options.body))).toEqual({issuer:"http://keycloak.localhost:8082/realms/heapcare",subject:"subject-1"});
   expect(new Headers(options.headers).has("X-Tenant-ID")).toBe(false);
