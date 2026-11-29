@@ -1,10 +1,11 @@
 import { afterEach,beforeEach,describe,expect,it,vi } from "vitest";
+import type { TenantMembershipScopeInput } from "./heapcare";
 import { createPatientIdentifierPolicy, getPatientIdentifierPolicy } from "./heapcare";
 import { addStaffAssignment, createStaffProfile, endStaffAssignment, setStaffProfileActive, updateStaffProfile } from "./heapcare";
 import { cancelAppointment, createAvailabilitySession, listAppointments, listStaffProfiles, rescheduleAppointment } from "./heapcare";
 import { activatePlatformTenant,bootstrapPlatformOperator,closePlatformTenant,createDepartment,createHospital,createPlatformTenant,getPlatformOperatorStatus,listPlatformTenants,provisionInitialTenantAdministrator,suspendPlatformTenant } from "./heapcare";
 import { createBed, createRoom, createWard, deleteBed, deleteDepartment, deleteHospital, deleteRoom, deleteWard, getDepartment, getHospital, listBeds, listRooms, listWards, updateBed, updateDepartment, updateHospital, updateRoom, updateWard } from "./heapcare";
-import { createTenantMembership, deactivateTenantMembership, listTenantMemberships, reactivateTenantMembership, updateTenantMembership } from "./heapcare";
+import { createTenantMembership, createTenantRoleAssignment, deactivateTenantMembership, expireTenantRoleAssignment, listTenantMemberships, listTenantRoleAssignments, reactivateTenantMembership, revokeTenantRoleAssignment, updateTenantMembership, updateTenantRoleAssignmentScopes } from "./heapcare";
 import { addOpdEncounterAmendment,cancelOpdEncounter,closeOpdEncounter,createOpdEncounterFromQueue,getDepartmentPatient,getHospitalPatient,getInvoiceForVisit,listBillingPayments,getOpdEncounterForQueue,signOpdEncounter,updateOpdEncounterNote,assignPatientMedicalRecordNumber,findPatientByMrn,bookAppointment,checkInAppointment,checkPatientDuplicateCandidates,createWalkIn,getAppointmentSlots,getCurrentUserTenantContexts,getHospitals,listAvailabilitySessions,listDepartments,listQueue,registerPatient,searchPatients,transitionQueueEntry } from "./heapcare";
 
 describe("HeapCare API client",()=>{
@@ -609,5 +610,42 @@ describe("platform onboarding API client",()=>{
   expect((fetchMock.mock.calls[0][0] as string)).toContain("/staff/staff-1/assignments");
   expect((fetchMock.mock.calls[1][0] as string)).toContain("/staff/staff-1/assignments/assignment-1/end");
   expect(new Headers((fetchMock.mock.calls[1][1] as RequestInit).headers).get("X-Tenant-ID")).toBe("tenant-1");
+ });
+ it("lists and creates independently scoped role assignments with tenant context",async()=>{
+  const scope: TenantMembershipScopeInput[]=[{scopeType:"Department",hospitalId:"hospital-1",departmentId:"department-1"}];
+  fetchMock.mockResolvedValueOnce(new Response(JSON.stringify([{id:"assignment-1",roleId:"role-1",roleCode:"FacilityViewer",status:"Active",effectiveFromUtc:"2026-11-29T00:00:00Z",effectiveUntilUtc:null,scopes:scope,reason:"Initial"}]),{status:200}));
+  const listed=await listTenantRoleAssignments("https://api.example.test","token","tenant-1","membership-1");
+  expect(listed[0].roleCode).toBe("FacilityViewer");
+  fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({id:"assignment-2",roleId:"role-2",roleCode:"ClinicalUser",status:"Active",effectiveFromUtc:"2026-11-29T00:00:00Z",effectiveUntilUtc:null,scopes:scope,reason:"Approved clinical duties"}),{status:201}));
+  const created=await createTenantRoleAssignment("https://api.example.test","token","tenant-1","membership-1",{roleCode:"ClinicalUser",scopes:scope,effectiveFromUtc:null,effectiveUntilUtc:null,reason:"Approved clinical duties"});
+  expect(created.id).toBe("assignment-2");
+  expect(fetchMock.mock.calls[0][0]).toBe("https://api.example.test/api/v1/tenant/memberships/membership-1/role-assignments");
+  expect(fetchMock.mock.calls[1][0]).toBe("https://api.example.test/api/v1/tenant/memberships/membership-1/role-assignments");
+  const [,options]=fetchMock.mock.calls[1] as [string,RequestInit];
+  expect(new Headers(options.headers).get("X-Tenant-ID")).toBe("tenant-1");
+  expect(new Headers(options.headers).get("Authorization")).toBe("Bearer token");
+  expect(JSON.parse(String(options.body))).toMatchObject({roleCode:"ClinicalUser",reason:"Approved clinical duties"});
+  expect(options.credentials).toBe("omit");
+ });
+
+ it("updates role assignment scopes and exposes explicit revoke and expiry actions",async()=>{
+  const assignment={id:"assignment-1",roleId:"role-1",roleCode:"FacilityManager",status:"Active",effectiveFromUtc:"2026-11-29T00:00:00Z",effectiveUntilUtc:null,scopes:[{scopeType:"Department" as const,hospitalId:"hospital-1",departmentId:"department-2"}],reason:"Moved department"};
+  fetchMock.mockResolvedValueOnce(new Response(JSON.stringify(assignment),{status:200}));
+  const updated=await updateTenantRoleAssignmentScopes("https://api.example.test","token","tenant-1","membership-1","assignment-1",{scopes:assignment.scopes,reason:"Moved department"});
+  expect(updated.scopes[0].departmentId).toBe("department-2");
+  fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({...assignment,status:"Revoked",effectiveUntilUtc:"2026-11-29T01:00:00Z"}),{status:200}));
+  const revoked=await revokeTenantRoleAssignment("https://api.example.test","token","tenant-1","membership-1","assignment-1","No longer required");
+  expect(revoked.status).toBe("Revoked");
+  fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({...assignment,status:"Expired"}),{status:200}));
+  const expired=await expireTenantRoleAssignment("https://api.example.test","token","tenant-1","membership-1","assignment-1","Scheduled period ended");
+  expect(expired.status).toBe("Expired");
+  expect((fetchMock.mock.calls[0][0] as string)).toContain("/assignment-1/scopes");
+  expect((fetchMock.mock.calls[1][0] as string)).toContain("/assignment-1/revoke");
+  expect((fetchMock.mock.calls[2][0] as string)).toContain("/assignment-1/expire");
+  const [,revokeOptions]=fetchMock.mock.calls[1] as [string,RequestInit];
+  expect(JSON.parse(String(revokeOptions.body))).toEqual({reason:"No longer required"});
+  const [,expireOptions]=fetchMock.mock.calls[2] as [string,RequestInit];
+  expect(new Headers(expireOptions.headers).get("X-Tenant-ID")).toBe("tenant-1");
+  expect(JSON.parse(String(expireOptions.body))).toEqual({reason:"Scheduled period ended"});
  });
 });

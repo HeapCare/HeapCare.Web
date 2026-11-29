@@ -32,6 +32,32 @@ export interface TenantMembership {
   scopes: OrganizationScope[];
 }
 
+export type TenantRoleAssignmentStatus = "Pending" | "Active" | "Revoked" | "Expired";
+
+export interface TenantRoleAssignment {
+  id: string;
+  roleId: string;
+  roleCode: string;
+  status: TenantRoleAssignmentStatus;
+  effectiveFromUtc: string;
+  effectiveUntilUtc: string | null;
+  scopes: OrganizationScope[];
+  reason: string | null;
+}
+
+export interface TenantRoleAssignmentCreateInput {
+  roleCode: string;
+  scopes: TenantMembershipScopeInput[];
+  effectiveFromUtc: string | null;
+  effectiveUntilUtc: string | null;
+  reason: string;
+}
+
+export interface TenantRoleAssignmentScopeUpdateInput {
+  scopes: TenantMembershipScopeInput[];
+  reason: string;
+}
+
 export interface TenantMembershipScopeInput {
   scopeType: OrganizationScope["scopeType"];
   hospitalId: string | null;
@@ -234,6 +260,87 @@ export function reactivateTenantMembership(
   membershipId: string
 ): Promise<TenantMembership> {
   return postJson(baseUrl, `/api/v1/tenant/memberships/${encodeURIComponent(membershipId)}/reactivate`, accessToken, tenantId);
+}
+
+export function listTenantRoleAssignments(
+  baseUrl: string,
+  accessToken: string,
+  tenantId: string,
+  membershipId: string
+): Promise<TenantRoleAssignment[]> {
+  return getJson(
+    baseUrl,
+    `/api/v1/tenant/memberships/${encodeURIComponent(membershipId)}/role-assignments`,
+    accessToken,
+    tenantId
+  );
+}
+
+export function createTenantRoleAssignment(
+  baseUrl: string,
+  accessToken: string,
+  tenantId: string,
+  membershipId: string,
+  input: TenantRoleAssignmentCreateInput
+): Promise<TenantRoleAssignment> {
+  return postJson(
+    baseUrl,
+    `/api/v1/tenant/memberships/${encodeURIComponent(membershipId)}/role-assignments`,
+    accessToken,
+    tenantId,
+    input
+  );
+}
+
+export function updateTenantRoleAssignmentScopes(
+  baseUrl: string,
+  accessToken: string,
+  tenantId: string,
+  membershipId: string,
+  assignmentId: string,
+  input: TenantRoleAssignmentScopeUpdateInput
+): Promise<TenantRoleAssignment> {
+  return putJson(
+    baseUrl,
+    `/api/v1/tenant/memberships/${encodeURIComponent(membershipId)}/role-assignments/${encodeURIComponent(assignmentId)}/scopes`,
+    accessToken,
+    tenantId,
+    input
+  );
+}
+
+export function revokeTenantRoleAssignment(
+  baseUrl: string,
+  accessToken: string,
+  tenantId: string,
+  membershipId: string,
+  assignmentId: string,
+  reason: string
+): Promise<TenantRoleAssignment> {
+  return postJson(
+    baseUrl,
+    `/api/v1/tenant/memberships/${encodeURIComponent(membershipId)}/role-assignments/${encodeURIComponent(assignmentId)}/revoke`,
+    accessToken,
+    tenantId,
+    { reason }
+  );
+}
+
+export function expireTenantRoleAssignment(
+  baseUrl: string,
+  accessToken: string,
+  tenantId: string,
+  membershipId: string,
+  assignmentId: string,
+  reason: string
+): Promise<TenantRoleAssignment> {
+  return postJson(
+    baseUrl,
+    `/api/v1/tenant/memberships/${encodeURIComponent(membershipId)}/role-assignments/${encodeURIComponent(assignmentId)}/expire`,
+    accessToken,
+    tenantId,
+    { reason }
+  );
 }
 
 export function listTenantRoles(
