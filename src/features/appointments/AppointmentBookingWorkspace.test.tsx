@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { Appointment, AppointmentSlot, AvailabilitySession, Department, QueueEntry } from "../../api/heapcare";
 import { AppointmentBookingWorkspace } from "./AppointmentBookingWorkspace";
 const department:Department={id:"department-1",hospitalId:"hospital-1",name:"Medicine",code:"MED"};
-const session:AvailabilitySession={id:"session-1",hospitalId:"hospital-1",departmentId:department.id,providerStaffId:"staff-1",localDate:"2026-11-28",startsAtUtc:"2026-11-28T04:00:00Z",endsAtUtc:"2026-11-28T06:00:00Z",slotDurationMinutes:30,timeZoneId:"Asia/Kolkata",createdAtUtc:"2026-11-27T00:00:00Z"};
+const session:AvailabilitySession={id:"session-1",hospitalId:"hospital-1",departmentId:department.id,providerStaffId:"staff-1",providerName:"Asha Patil",providerDesignation:"Consultant",localDate:"2026-11-28",startsAtUtc:"2026-11-28T04:00:00Z",endsAtUtc:"2026-11-28T06:00:00Z",slotDurationMinutes:30,timeZoneId:"Asia/Kolkata",createdAtUtc:"2026-11-27T00:00:00Z"};
 const slot:AppointmentSlot={startsAtUtc:"2026-11-28T04:00:00Z",endsAtUtc:"2026-11-28T04:30:00Z",isAvailable:true};
 const appointment:Appointment={id:"appointment-1",hospitalId:"hospital-1",departmentId:department.id,patientId:"patient-1",providerStaffId:"staff-1",availabilitySessionId:session.id,slotStartsAtUtc:slot.startsAtUtc,slotEndsAtUtc:slot.endsAtUtc,status:"Booked",reason:null,createdAtUtc:"2026-11-27T00:00:00Z",rescheduledFromAppointmentId:null};
 const queueEntry:QueueEntry={id:"queue-1",hospitalId:"hospital-1",departmentId:department.id,queueDateLocal:"2026-11-28",tokenNumber:1,status:"Waiting",checkedInAtUtc:"2026-11-28T04:00:00Z",calledAtUtc:null,startedAtUtc:null,completedAtUtc:null};
@@ -21,6 +21,7 @@ describe("AppointmentBookingWorkspace",()=>{
   });
   it("delegates availability search and provider session selection",()=>{
     const {props}=renderWorkspace({availabilitySessions:[session]});
+    expect(screen.getByRole("option",{name:/Asha Patil · Consultant ·/})).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button",{name:"Find available appointments"}));
     expect(props.onLoadAvailability).toHaveBeenCalled();
     fireEvent.change(screen.getByLabelText("Provider availability"),{target:{value:session.id}});
