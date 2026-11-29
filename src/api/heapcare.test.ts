@@ -1,4 +1,5 @@
 import { afterEach,beforeEach,describe,expect,it,vi } from "vitest";
+import type { TenantMembershipScopeInput } from "./heapcare";
 import { createPatientIdentifierPolicy, getPatientIdentifierPolicy } from "./heapcare";
 import { addStaffAssignment, createStaffProfile, endStaffAssignment, setStaffProfileActive, updateStaffProfile } from "./heapcare";
 import { cancelAppointment, createAvailabilitySession, listAppointments, listStaffProfiles, rescheduleAppointment } from "./heapcare";
@@ -362,7 +363,7 @@ describe("platform onboarding API client",()=>{
   await createPlatformTenant("https://api.example.test","access-token","Hospital Group","hospital-group");
   fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({id:"membership-1"}),{status:201}));
   await provisionInitialTenantAdministrator("https://api.example.test","access-token","tenant-1","http://keycloak.localhost:8082/realms/heapcare","subject-1");
-  const [url,options]=fetchMock.mock.calls[1] as [string,RequestInit];
+  const [,options]=fetchMock.mock.calls[1] as [string,RequestInit];
   expect(url).toBe("https://api.example.test/api/v1/platform/tenants/tenant-1/initial-administrator");
   expect(JSON.parse(String(options.body))).toEqual({issuer:"http://keycloak.localhost:8082/realms/heapcare",subject:"subject-1"});
   expect(new Headers(options.headers).has("X-Tenant-ID")).toBe(false);
@@ -611,7 +612,7 @@ describe("platform onboarding API client",()=>{
   expect(new Headers((fetchMock.mock.calls[1][1] as RequestInit).headers).get("X-Tenant-ID")).toBe("tenant-1");
  });
  it("lists and creates independently scoped role assignments with tenant context",async()=>{
-  const scope=[{scopeType:"Department",hospitalId:"hospital-1",departmentId:"department-1"}];
+  const scope: TenantMembershipScopeInput[]=[{scopeType:"Department",hospitalId:"hospital-1",departmentId:"department-1"}];
   fetchMock.mockResolvedValueOnce(new Response(JSON.stringify([{id:"assignment-1",roleId:"role-1",roleCode:"FacilityViewer",status:"Active",effectiveFromUtc:"2026-11-29T00:00:00Z",effectiveUntilUtc:null,scopes:scope,reason:"Initial"}]),{status:200}));
   const listed=await listTenantRoleAssignments("https://api.example.test","token","tenant-1","membership-1");
   expect(listed[0].roleCode).toBe("FacilityViewer");
@@ -628,7 +629,7 @@ describe("platform onboarding API client",()=>{
  });
 
  it("updates role assignment scopes and exposes explicit revoke and expiry actions",async()=>{
-  const assignment={id:"assignment-1",roleId:"role-1",roleCode:"FacilityManager",status:"Active",effectiveFromUtc:"2026-11-29T00:00:00Z",effectiveUntilUtc:null,scopes:[{scopeType:"Department",hospitalId:"hospital-1",departmentId:"department-2"}],reason:"Moved department"};
+  const assignment={id:"assignment-1",roleId:"role-1",roleCode:"FacilityManager",status:"Active",effectiveFromUtc:"2026-11-29T00:00:00Z",effectiveUntilUtc:null,scopes:[{scopeType:"Department" as const,hospitalId:"hospital-1",departmentId:"department-2"}],reason:"Moved department"};
   fetchMock.mockResolvedValueOnce(new Response(JSON.stringify(assignment),{status:200}));
   const updated=await updateTenantRoleAssignmentScopes("https://api.example.test","token","tenant-1","membership-1","assignment-1",{scopes:assignment.scopes,reason:"Moved department"});
   expect(updated.scopes[0].departmentId).toBe("department-2");
