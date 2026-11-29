@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import {
   ApiError, cancelAppointment, createAvailabilitySession, getAppointmentSlots,
@@ -14,6 +14,8 @@ interface Props {
   tenantId: string;
   hospitalId: string;
   departments: Department[];
+  preferredDepartmentId: string;
+  isActive: boolean;
   canRead: boolean;
   canManage: boolean;
   canPublishAvailability: boolean;
@@ -43,10 +45,12 @@ function providerName(staff: StaffProfile): string {
 }
 
 export function AppointmentManagement({
-  baseUrl, accessToken, tenantId, hospitalId, departments, canRead, canManage,
+  baseUrl, accessToken, tenantId, hospitalId, departments, preferredDepartmentId, isActive, canRead, canManage,
   canPublishAvailability, staffRevision = 0, onBusyChange
 }: Props) {
-  const [departmentId, setDepartmentId] = useState("");
+  const [departmentId, setDepartmentId] = useState(preferredDepartmentId);
+  const lastAutoLoadContext = useRef("");
+  const listRequestVersion = useRef(0);
   const [date, setDate] = useState(today());
   const [status, setStatus] = useState("");
   const [appointments, setAppointments] = useState<Appointment[]>([]);
@@ -89,9 +93,12 @@ export function AppointmentManagement({
   ), [staff, hospitalId, departmentId, date]);
 
   useEffect(() => {
-    setDepartmentId(current => departments.some(item => item.id === current)
-      ? current : departments.length === 1 ? departments[0].id : "");
-  }, [departments, hospitalId]);
+    setDepartmentId(current => {
+      if (departments.some(item => item.id === preferredDepartmentId)) return preferredDepartmentId;
+      if (departments.some(item => item.id === current)) return current;
+      return departments.length === 1 ? departments[0].id : "";
+    });
+  }, [departments, hospitalId, preferredDepartmentId]);
 
   useEffect(() => {
     if (!canPublishAvailability) return;
@@ -119,30 +126,52 @@ export function AppointmentManagement({
     setRescheduling(null);
     setRescheduleSessions([]);
     setRescheduleSlots([]);
-  }, [hospitalId, tenantId, departmentId, date]);
+  }, [hospitalId, tenantId, departmentId, date, status]);
 
-  async function refreshAppointments(nextPage = 1) {
+  const refreshAppointments = useCallback(async (nextPage = 1) => {
     if (!canRead || !departmentId || !date) return;
+    const requestVersion = ++listRequestVersion.current;
     setLoading(true); setError(""); setNotice(""); setConfirmCancelId("");
     try {
       const result = await listAppointments(baseUrl, accessToken, tenantId, hospitalId, departmentId, date, status || undefined, nextPage);
+      if (requestVersion !== listRequestVersion.current) return;
       setAppointments(result.items);
       try {
         const sessions = await listAvailabilitySessions(baseUrl, accessToken, tenantId, hospitalId, date, departmentId);
-        setSessionTimeZones(Object.fromEntries(sessions.items.map(session => [session.id, session.timeZoneId])));
+        if (requestVersion === listRequestVersion.current)
+          setSessionTimeZones(Object.fromEntries(sessions.items.map(session => [session.id, session.timeZoneId])));
       } catch {
-        setSessionTimeZones({});
+        if (requestVersion === listRequestVersion.current) setSessionTimeZones({});
       }
+      if (requestVersion !== listRequestVersion.current) return;
       setTotalCount(result.totalCount);
       setPage(result.page);
       setTotalPages(result.totalPages);
     } catch (cause) {
+      if (requestVersion !== listRequestVersion.current) return;
       setError(errorMessage(cause));
       setAppointments([]);
       setTotalCount(0);
       setTotalPages(0);
-    } finally { setLoading(false); }
-  }
+    } finally {
+      if (requestVersion === listRequestVersion.current) setLoading(false);
+    }
+  }, [canRead, baseUrl, accessToken, tenantId, hospitalId, departmentId, date, status]);
+
+  useEffect(() => {
+    if (!isActive) {
+      lastAutoLoadContext.current = "";
+      return;
+    }
+    if (!canRead || !departmentId || !date) {
+      lastAutoLoadContext.current = "";
+      return;
+    }
+    const contextKey = `${departmentId}:${date}:${status}`;
+    if (lastAutoLoadContext.current === contextKey) return;
+    lastAutoLoadContext.current = contextKey;
+    void refreshAppointments(1);
+  }, [isActive, canRead, departmentId, date, status, refreshAppointments]);
 
   async function publishAvailability(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

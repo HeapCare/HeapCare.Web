@@ -1188,6 +1188,8 @@ function Workspace() {
           tenantId={selectedTenantId}
           hospitalId={selectedHospitalId}
           departments={departments}
+          preferredDepartmentId={selectedDepartmentId}
+          isActive={activeSection === "appointment-management"}
           canRead={canReadAppointments}
           canManage={canManageAppointments}
           canPublishAvailability={canPublishAvailability}
