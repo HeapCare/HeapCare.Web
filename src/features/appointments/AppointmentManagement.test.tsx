@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
-  ApiError, cancelAppointment, createAvailabilitySession, listAppointments, listStaffProfiles
+  ApiError, cancelAppointment, createAvailabilitySession, listAppointments, listAvailabilitySessions, listStaffProfiles
 } from "../../api/heapcare";
 import { AppointmentManagement } from "./AppointmentManagement";
 
@@ -20,6 +20,13 @@ const list = vi.mocked(listAppointments);
 const cancel = vi.mocked(cancelAppointment);
 const createAvailability = vi.mocked(createAvailabilitySession);
 const listStaff = vi.mocked(listStaffProfiles);
+const listAvailability = vi.mocked(listAvailabilitySessions);
+const rescheduleSession = {
+  id: "session-1", hospitalId: "hospital-1", departmentId: "department-1",
+  providerStaffId: "provider-1", providerName: "Asha Patil", providerDesignation: "Consultant",
+  localDate: "2026-12-10", startsAtUtc: "2026-12-10T03:30:00Z", endsAtUtc: "2026-12-10T07:30:00Z",
+  slotDurationMinutes: 30, timeZoneId: "Asia/Kolkata", createdAtUtc: ""
+};
 
 const departments = [{ id: "department-1", hospitalId: "hospital-1", name: "Medicine", code: "MED" }];
 const baseProps = {
@@ -48,6 +55,7 @@ describe("appointment management workspace", () => {
   beforeEach(() => {
     vi.resetAllMocks();
     list.mockResolvedValue(page);
+    listAvailability.mockResolvedValue({ items: [rescheduleSession], page: 1, pageSize: 50, totalCount: 1, totalPages: 1 });
   });
 
   it("lists appointments for the selected department and supports confirmed cancellation", async () => {
@@ -89,6 +97,13 @@ describe("appointment management workspace", () => {
     expect(screen.queryByRole("button", { name: "Confirm cancellation" })).not.toBeInTheDocument();
   });
 
+  it("shows provider name and designation when selecting a reschedule session", async () => {
+    render(<AppointmentManagement {...baseProps} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Load appointments" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Reschedule" }));
+    expect(await screen.findByRole("option", { name: /Asha Patil · Consultant ·/ })).toBeInTheDocument();
+  });
+
   it("refreshes the provider directory after staff records or assignments change", async () => {
     listStaff.mockResolvedValue({ items: [], page: 1, pageSize: 100, totalCount: 0, totalPages: 0 });
     const { rerender } = render(<AppointmentManagement {...baseProps} canPublishAvailability staffRevision={0} />);
@@ -108,6 +123,7 @@ describe("appointment management workspace", () => {
     });
     createAvailability.mockResolvedValue({
       id: "session-1", hospitalId: "hospital-1", departmentId: "department-1", providerStaffId: "provider-1",
+      providerName: "Asha Patil", providerDesignation: "Consultant",
       localDate: "2026-11-26", startsAtUtc: "2026-11-26T03:30:00Z", endsAtUtc: "2026-11-26T07:30:00Z",
       slotDurationMinutes: 30, timeZoneId: "Asia/Kolkata", createdAtUtc: ""
     });

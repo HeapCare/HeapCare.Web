@@ -428,6 +428,8 @@ export interface AvailabilitySession {
   hospitalId: string;
   departmentId: string;
   providerStaffId: string;
+  providerName: string;
+  providerDesignation: string | null;
   localDate: string;
   startsAtUtc: string;
   endsAtUtc: string;
