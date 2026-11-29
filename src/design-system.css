@@ -1810,3 +1810,61 @@ a {
     color: CanvasText !important;
   }
 }
+
+/* Independent membership role assignments. */
+.membership-role-assignment-panel {
+  display: grid;
+  gap: 12px;
+  padding: 13px;
+  border: 1px solid var(--cc-border);
+  border-radius: 11px;
+  background: var(--cc-surface-muted);
+}
+.membership-role-assignment-panel > .membership-panel-heading { margin: 0; align-items: center; }
+.membership-role-assignment-panel .membership-panel-heading strong { color: var(--cc-ink); font-size: 12px; }
+.membership-role-assignment-list { display: grid; gap: 9px; }
+.membership-role-assignment-row {
+  display: grid;
+  gap: 9px;
+  padding: 12px;
+  border: 1px solid var(--cc-border);
+  border-radius: 9px;
+  background: var(--cc-surface);
+}
+.membership-role-assignment-row .membership-card-meta { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.membership-assignment-create-form {
+  display: grid;
+  gap: 13px;
+  padding: 14px;
+  border: 1px solid var(--cc-border);
+  border-radius: 10px;
+  background: var(--cc-surface);
+}
+.membership-assignment-create-form > div:not(.membership-scope-section):not(.tenant-role-fields) { display: grid; gap: 7px; }
+.membership-assignment-create-form label,
+.membership-edit-form label { color: var(--cc-ink-soft); font-size: 11px; font-weight: 700; }
+.membership-assignment-create-form select,
+.membership-assignment-create-form textarea,
+.membership-edit-form textarea { width: 100%; min-width: 0; }
+.membership-assignment-create-form textarea,
+.membership-edit-form textarea {
+  min-height: 66px;
+  padding: 10px 12px;
+  border: 1px solid var(--cc-border);
+  border-radius: 9px;
+  background: var(--cc-surface);
+  color: var(--cc-ink);
+  font: inherit;
+  font-size: 12px;
+  resize: vertical;
+}
+.membership-assignment-create-form .tenant-role-fields input {
+  width: 100%; min-height: 39px; padding: 8px 10px;
+  border: 1px solid var(--cc-border); border-radius: 8px;
+  background: var(--cc-surface); color: var(--cc-ink); font: inherit; font-size: 11px;
+}
+.membership-role-assignment-panel .helper-text { line-height: 1.5; }
+@media (max-width: 760px) {
+  .membership-role-assignment-row .membership-card-meta { grid-template-columns: minmax(0, 1fr); }
+  .membership-role-assignment-panel > .membership-panel-heading { align-items: flex-start; flex-direction: column; }
+}
