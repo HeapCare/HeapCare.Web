@@ -384,6 +384,43 @@ describe("TenantMembershipManagement", () => {
     expect(createTenantMembership).toHaveBeenCalledTimes(1);
   });
 
+  it("creates an invitation with independent roles and makes delivery status explicit", async () => {
+    render(<TenantMembershipManagement {...props} />);
+
+    fireEvent.change(await screen.findByLabelText("Invitee email *"), {
+      target: { value: " New.Staff@Example.Test " }
+    });
+    fireEvent.change(screen.getByLabelText("Reason *", { selector: "#tenant-invitation-reason" }), {
+      target: { value: "Invite the facility team member." }
+    });
+
+    await screen.findByLabelText("Role 1");
+    fireEvent.change(screen.getByLabelText("Role 1"), { target: { value: "FacilityViewer" } });
+    fireEvent.click(screen.getByRole("button", { name: "Create invitation" }));
+
+    await waitFor(() => expect(createTenantInvitation).toHaveBeenCalledWith(
+      "https://api.example.test",
+      "test-token",
+      "tenant-1",
+      expect.objectContaining({
+        invitedEmail: "new.staff@example.test",
+        reason: "Invite the facility team member.",
+        roleAssignments: [
+          expect.objectContaining({
+            roleCode: "FacilityViewer",
+            scopes: [{ scopeType: "Hospital", hospitalId: hospital.id, departmentId: null }]
+          })
+        ],
+        idempotencyKey: expect.any(String)
+      })
+    ));
+
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      "Invitation created. No email was sent because a delivery provider is not configured."
+    );
+    expect(screen.queryByLabelText("Invitation secret")).not.toBeInTheDocument();
+  });
+
   it("reactivates an inactive membership after explicit confirmation", async () => {
     vi.mocked(listTenantMemberships).mockResolvedValue(page([{ ...membership, isActive: false }]));
     render(<TenantMembershipManagement {...props} />);
