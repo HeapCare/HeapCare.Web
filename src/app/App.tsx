@@ -1131,6 +1131,11 @@ function Workspace() {
             patientTotalPages={patientTotalPages}
             patients={patients}
             selectedPatientId={selectedPatient?.id}
+            canBookAppointments={canManageAppointments}
+            onBookAppointment={() => {
+              if (!selectedPatient || !canManageAppointments) return;
+              navigate(getCanonicalWorkspaceLocation("appointment-management", "#appointment-management", false));
+            }}
             onSearchModeChange={mode => {
               setPatientSearchMode(mode);
               setPatientQuery("");
@@ -1153,6 +1158,10 @@ function Workspace() {
             onSearch={handlePatientSearch}
             onSelectPatient={patient => {
               setSelectedPatient(patient);
+              setAvailabilitySessions([]);
+              setSelectedSessionId("");
+              setSlots([]);
+              setSelectedSlotStart("");
               setBookedAppointment(null);
               setQueueEntry(null);
               setBookingError("");
