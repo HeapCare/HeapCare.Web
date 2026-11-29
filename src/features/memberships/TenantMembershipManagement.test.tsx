@@ -194,7 +194,7 @@ describe("TenantMembershipManagement", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Manage role assignments" }));
     expect(await screen.findByText(/Initial access/)).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("Role *"), { target: { value: "FacilityManager" } });
-    fireEvent.change(screen.getByLabelText("Reason *"), {
+    fireEvent.change(document.getElementById("assignment-create-reason-membership-1")!, {
       target: { value: "Approved additional facility duties" }
     });
     fireEvent.click(screen.getByRole("button", { name: "Add role assignment" }));
