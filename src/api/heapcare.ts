@@ -58,6 +58,53 @@ export interface TenantRoleAssignmentScopeUpdateInput {
   reason: string;
 }
 
+export type TenantInvitationStatus = "Pending" | "Accepted" | "Expired" | "Revoked";
+
+export interface TenantInvitationRoleAssignment {
+  roleCode: string;
+  effectiveFromUtc: string;
+  effectiveUntilUtc: string | null;
+  scopes: OrganizationScope[];
+}
+
+export interface TenantInvitation {
+  id: string;
+  invitedEmail: string;
+  status: TenantInvitationStatus;
+  expiresAtUtc: string;
+  createdAtUtc: string;
+  acceptedAtUtc: string | null;
+  revokedAtUtc: string | null;
+  reason: string;
+  roleAssignments: TenantInvitationRoleAssignment[];
+  localSecret: string | null;
+  deliveryStatus: "NotConfigured" | "DevelopmentHandOff" | string;
+}
+
+export interface TenantInvitationRequestedRoleInput {
+  roleCode: string;
+  scopes: TenantMembershipScopeInput[];
+  effectiveFromUtc: string | null;
+  effectiveUntilUtc: string | null;
+}
+
+export interface TenantInvitationCreateInput {
+  invitedEmail: string;
+  roleAssignments: TenantInvitationRequestedRoleInput[];
+  expiresAtUtc: string | null;
+  reason: string;
+  idempotencyKey: string;
+}
+
+export interface TenantInvitationAcceptance {
+  invitationId: string;
+  tenantId: string;
+  membershipId: string;
+  membershipCreated: boolean;
+  assignedRoles: string[];
+  acceptedAtUtc: string;
+}
+
 export interface TenantMembershipScopeInput {
   scopeType: OrganizationScope["scopeType"];
   hospitalId: string | null;
@@ -343,6 +390,79 @@ export function expireTenantRoleAssignment(
   );
 }
 
+export function listTenantInvitations(
+  baseUrl: string,
+  accessToken: string,
+  tenantId: string,
+  page = 1
+): Promise<Page<TenantInvitation>> {
+  const parameters = new URLSearchParams({ page: String(page), pageSize: "50" });
+  return getJson(baseUrl, `/api/v1/tenant/invitations?${parameters.toString()}`, accessToken, tenantId);
+}
+
+export function createTenantInvitation(
+  baseUrl: string,
+  accessToken: string,
+  tenantId: string,
+  input: TenantInvitationCreateInput
+): Promise<TenantInvitation> {
+  return postJson(baseUrl, "/api/v1/tenant/invitations", accessToken, tenantId, input);
+}
+
+export function resendTenantInvitation(
+  baseUrl: string,
+  accessToken: string,
+  tenantId: string,
+  invitationId: string,
+  reason: string
+): Promise<TenantInvitation> {
+  return postJson(
+    baseUrl,
+    `/api/v1/tenant/invitations/${encodeURIComponent(invitationId)}/resend`,
+    accessToken,
+    tenantId,
+    { reason }
+  );
+}
+
+export function revokeTenantInvitation(
+  baseUrl: string,
+  accessToken: string,
+  tenantId: string,
+  invitationId: string,
+  reason: string
+): Promise<TenantInvitation> {
+  return postJson(
+    baseUrl,
+    `/api/v1/tenant/invitations/${encodeURIComponent(invitationId)}/revoke`,
+    accessToken,
+    tenantId,
+    { reason }
+  );
+}
+
+export function expireTenantInvitation(
+  baseUrl: string,
+  accessToken: string,
+  tenantId: string,
+  invitationId: string
+): Promise<TenantInvitation> {
+  return postJson(
+    baseUrl,
+    `/api/v1/tenant/invitations/${encodeURIComponent(invitationId)}/expire`,
+    accessToken,
+    tenantId
+  );
+}
+
+export function acceptTenantInvitation(
+  baseUrl: string,
+  accessToken: string,
+  secret: string
+): Promise<TenantInvitationAcceptance> {
+  return postUserJson(baseUrl, "/api/v1/invitations/accept", accessToken, { secret });
+}
+
 export function listTenantRoles(
   baseUrl: string,
   accessToken: string,
@@ -497,6 +617,31 @@ export async function findPatientByMrn(
     accessToken,
     tenantId
   );
+}
+
+async function postUserJson<T>(
+  baseUrl: string,
+  path: string,
+  accessToken: string,
+  body: unknown
+): Promise<T> {
+  if (!baseUrl.trim()) throw new Error("The HeapCare API URL is not configured.");
+  if (!accessToken.trim()) throw new Error("A valid API access token is not available. Sign in again.");
+
+  const response = await fetch(endpoint(baseUrl, path), {
+    method: "POST",
+    headers: new Headers({
+      Accept: "application/json",
+      Authorization: `Bearer ${accessToken}`,
+      "Content-Type": "application/json"
+    }),
+    body: JSON.stringify(body),
+    cache: "no-store",
+    credentials: "omit"
+  });
+
+  if (!response.ok) throw new ApiError(response.status);
+  return response.json() as Promise<T>;
 }
 
 async function postJson<T>(
