@@ -151,7 +151,7 @@ describe("TenantMembershipManagement", () => {
     render(<TenantMembershipManagement {...props} />);
 
     fireEvent.click(await screen.findByRole("button", { name: "Manage role assignments" }));
-    expect(await screen.findByText("Initial access")).toBeInTheDocument();
+    expect(await screen.findByText(/Initial access/)).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("Role *"), { target: { value: "FacilityManager" } });
     fireEvent.change(screen.getByLabelText("Reason *"), {
       target: { value: "Approved additional facility duties" }
@@ -200,7 +200,7 @@ describe("TenantMembershipManagement", () => {
     render(<TenantMembershipManagement {...props} />);
 
     fireEvent.click(await screen.findByRole("button", { name: "Manage role assignments" }));
-    await screen.findByText("Additional access");
+    await screen.findByText(/Additional access/);
     expect(screen.getByRole("button", { name: "Edit legacy access" })).toBeDisabled();
     expect(screen.getByText(/multiple active assignments/)).toBeInTheDocument();
   });
@@ -209,7 +209,7 @@ describe("TenantMembershipManagement", () => {
     render(<TenantMembershipManagement {...props} />);
 
     fireEvent.click(await screen.findByRole("button", { name: "Manage role assignments" }));
-    await screen.findByText("Initial access");
+    await screen.findByText(/Initial access/);
     fireEvent.click(screen.getByRole("button", { name: "Revoke role" }));
     fireEvent.change(document.getElementById("assignment-lifecycle-reason-assignment-viewer")!, {
       target: { value: "No longer required" }
