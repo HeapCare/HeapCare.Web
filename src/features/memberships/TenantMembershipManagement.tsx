@@ -510,6 +510,7 @@ export function TenantMembershipManagement({
   const [editingRole, setEditingRole] = useState("");
   const [editingScopes, setEditingScopes] = useState<OrganizationScope[]>([]);
   const [confirmTarget, setConfirmTarget] = useState<{ id: string; subject: string; active: boolean } | null>(null);
+  const [multipleAssignmentIds, setMultipleAssignmentIds] = useState<Set<string>>(new Set());
 
   const departmentScopeKey = [...newScopes, ...editingScopes, ...memberships.flatMap(membership => membership.scopes)]
     .filter(scope => scope.scopeType === "Department" && scope.hospitalId)
@@ -698,7 +699,28 @@ export function TenantMembershipManagement({
               <div><strong>{membership.subject}</strong>{isSelf && <span className="membership-self">Your account</span>}<small>{membership.issuer}</small></div>
               <span className={membership.isActive ? "membership-status membership-status-active" : "membership-status membership-status-inactive"}>{membership.isActive ? "Active" : "Inactive"}</span>
             </div>
-            <div className="membership-card-meta"><span>Role: <strong>{membership.role}</strong></span><span>{membership.scopes.map(scope => formatScope(scope, hospitals, departmentsByHospital)).join(" · ")}</span></div>
+            <div className="membership-card-meta"><span>Legacy role: <strong>{membership.role}</strong></span><span>{membership.scopes.map(scope => formatScope(scope, hospitals, departmentsByHospital)).join(" · ")}</span></div>
+            <TenantRoleAssignmentManagement
+              baseUrl={baseUrl}
+              accessToken={accessToken}
+              tenantId={tenantId}
+              membership={membership}
+              roleOptions={roleOptions}
+              adminScopes={scopes}
+              hospitals={hospitals}
+              departmentsByHospital={departmentsByHospital}
+              onLoadDepartments={loadDepartmentsForHospital}
+              onBusyChange={onBusyChange}
+              onMembershipChanged={refreshMemberships}
+              onMultipleAssignmentsChange={(membershipId, multiple) => {
+                setMultipleAssignmentIds(current => {
+                  const next = new Set(current);
+                  if (multiple) next.add(membershipId);
+                  else next.delete(membershipId);
+                  return next;
+                });
+              }}
+            />
             {editingId === membership.id ? <form className="membership-edit-form" onSubmit={submitEdit}>
               <div><label htmlFor={`membership-role-${membership.id}`}>Role</label><select id={`membership-role-${membership.id}`} value={editingRole} onChange={event=>setEditingRole(event.target.value)} disabled={busy}>
                 {!roleOptions.some(role => role.code === editingRole && role.isActive) && <option value={editingRole} disabled>{editingRole} · current assignment (not delegable)</option>}
@@ -707,7 +729,9 @@ export function TenantMembershipManagement({
               <div className="membership-scope-section"><strong>Organization scopes</strong><ScopeEditor value={editingScopes} onChange={setEditingScopes} allowedScopeTypes={allowedScopeTypes} hospitals={hospitals} departmentsByHospital={departmentsByHospital} onLoadDepartments={loadDepartmentsForHospital} disabled={busy} idPrefix={`membership-edit-${membership.id}`}/></div>
               <div className="membership-form-actions"><button type="submit" disabled={busy || isSelf || !validScopes(editingScopes)}>Save access</button><button type="button" className="clinical-secondary" onClick={()=>setEditingId("")} disabled={busy}>Cancel</button></div>
             </form> : <div className="membership-actions">
-              <button type="button" className="clinical-secondary" onClick={()=>beginEdit(membership)} disabled={busy || isSelf}>Edit access</button>
+              <button type="button" className="clinical-secondary" onClick={()=>beginEdit(membership)}
+                disabled={busy || isSelf || multipleAssignmentIds.has(membership.id)}
+                title={multipleAssignmentIds.has(membership.id) ? "Use Manage role assignments to edit independent roles and scopes." : undefined}>Edit legacy access</button>
               {membership.isActive
                 ? <button type="button" className="queue-action-danger" onClick={()=>setConfirmTarget({id:membership.id,subject:membership.subject,active:true})} disabled={busy || isSelf}>Deactivate</button>
                 : <button type="button" className="clinical-secondary" onClick={()=>setConfirmTarget({id:membership.id,subject:membership.subject,active:false})} disabled={busy || isSelf}>Reactivate</button>}
