@@ -128,7 +128,7 @@ describe("TenantMembershipManagement", () => {
     render(<TenantMembershipManagement {...props} />);
 
     await screen.findByRole("option", { name: "Facility Manager" });
-    fireEvent.click(await screen.findByRole("button", { name: "Edit access" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Edit legacy access" }));
     fireEvent.change(screen.getByLabelText("Role"), { target: { value: "FacilityManager" } });
     fireEvent.click(screen.getByRole("button", { name: "Save access" }));
 
@@ -167,7 +167,7 @@ describe("TenantMembershipManagement", () => {
     render(<TenantMembershipManagement {...props} />);
 
     expect(await screen.findByText("Your account")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Edit access" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Edit legacy access" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Deactivate" })).toBeDisabled();
   });
 
