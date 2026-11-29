@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
-import type { OrganizationScope, Hospital, Department, TenantMembership, TenantMembershipScopeInput, TenantRole, TenantRoleAssignment } from "../../api/heapcare";
+import type { OrganizationScope, Hospital, Department, TenantMembership, TenantMembershipScopeInput, TenantRole, TenantRoleAssignment, TenantInvitation, TenantInvitationCreateInput } from "../../api/heapcare";
 import {
   ApiError,
   createTenantMembership,
@@ -12,6 +12,11 @@ import {
   deactivateTenantMembership,
   listDepartments,
   listTenantMemberships,
+  listTenantInvitations,
+  createTenantInvitation,
+  resendTenantInvitation,
+  revokeTenantInvitation,
+  expireTenantInvitation,
   listTenantRoles,
   reactivateTenantMembership,
   updateTenantMembership
@@ -481,6 +486,392 @@ function TenantRoleAssignmentManagement({
   </div>;
 }
 
+interface InvitationRoleDraft {
+  roleCode: string;
+  scopes: OrganizationScope[];
+  effectiveFromLocal: string;
+  effectiveUntilLocal: string;
+}
+
+interface InvitationManagerProps {
+  baseUrl: string;
+  accessToken: string;
+  tenantId: string;
+  roleOptions: TenantRole[];
+  allowedScopeTypes: OrganizationScope["scopeType"][];
+  adminScopes: OrganizationScope[];
+  hospitals: Hospital[];
+  departmentsByHospital: Record<string, Department[]>;
+  onLoadDepartments: (hospitalId: string) => void;
+  onBusyChange: (busy: boolean) => void;
+}
+
+function getInvitationErrorMessage(error: unknown): string {
+  if (error instanceof ApiError) {
+    if (error.status === 409) return "The invitation changed or a requested role is no longer assignable. Refresh and review the invitation.";
+    return error.message;
+  }
+  return error instanceof Error ? error.message : "The invitation request could not be completed.";
+}
+
+function defaultInvitationScopes(
+  adminScopes: OrganizationScope[],
+  allowedScopeTypes: OrganizationScope["scopeType"][],
+  hospitals: Hospital[]
+): OrganizationScope[] {
+  const delegatedDepartment = adminScopes.find(scope => scope.scopeType === "Department");
+  if (delegatedDepartment) return [{ ...delegatedDepartment }];
+  const delegatedHospital = adminScopes.find(scope => scope.scopeType === "Hospital");
+  if (delegatedHospital) return [{ ...delegatedHospital }];
+  if (hospitals[0]?.id && allowedScopeTypes.includes("Hospital")) {
+    return [{ scopeType: "Hospital", hospitalId: hospitals[0].id, departmentId: null }];
+  }
+  return allowedScopeTypes.includes("Tenant") ? [createScope("Tenant")] : [];
+}
+
+function localDateTimeToIso(value: string): string | null {
+  if (!value) return null;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date.toISOString();
+}
+
+function TenantInvitationManagement({
+  baseUrl, accessToken, tenantId, roleOptions, allowedScopeTypes, adminScopes,
+  hospitals, departmentsByHospital, onLoadDepartments, onBusyChange
+}: InvitationManagerProps) {
+  const [invitations, setInvitations] = useState<TenantInvitation[]>([]);
+  const [email, setEmail] = useState("");
+  const [reason, setReason] = useState("");
+  const [expiresAtLocal, setExpiresAtLocal] = useState("");
+  const [draftRoles, setDraftRoles] = useState<InvitationRoleDraft[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
+  const [createdSecret, setCreatedSecret] = useState("");
+  const [createdInvitationId, setCreatedInvitationId] = useState("");
+  const [lifecycleReasons, setLifecycleReasons] = useState<Record<string, string>>({});
+
+  const invitationScopeKey = draftRoles
+    .flatMap(role => role.scopes)
+    .filter(scope => scope.scopeType === "Department" && scope.hospitalId)
+    .map(scope => scope.hospitalId!)
+    .filter((id, index, all) => all.indexOf(id) === index)
+    .sort()
+    .join("|");
+
+  async function refreshInvitations() {
+    setLoading(true);
+    setError("");
+    try {
+      const result = await listTenantInvitations(baseUrl, accessToken, tenantId);
+      setInvitations(result.items);
+    } catch (cause) {
+      setError(getInvitationErrorMessage(cause));
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    listTenantInvitations(baseUrl, accessToken, tenantId)
+      .then(result => { if (active) setInvitations(result.items); })
+      .catch(cause => { if (active) setError(getInvitationErrorMessage(cause)); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [baseUrl, accessToken, tenantId]);
+
+  useEffect(() => {
+    if (draftRoles.length > 0 || roleOptions.filter(role => role.isActive).length === 0) return;
+    setDraftRoles([{
+      roleCode: chooseLeastPrivilegeRole(roleOptions),
+      scopes: defaultInvitationScopes(adminScopes, allowedScopeTypes, hospitals),
+      effectiveFromLocal: "",
+      effectiveUntilLocal: ""
+    }]);
+  }, [draftRoles.length, roleOptions, adminScopes, allowedScopeTypes, hospitals]);
+
+  useEffect(() => {
+    invitationScopeKey.split("|").filter(Boolean).forEach(id => onLoadDepartments(id));
+  }, [invitationScopeKey, onLoadDepartments]);
+
+  function updateDraftRole(index: number, patch: Partial<InvitationRoleDraft>) {
+    setDraftRoles(current => current.map((item, position) =>
+      position === index ? { ...item, ...patch } : item));
+  }
+
+  function addDraftRole() {
+    if (draftRoles.length >= 10) return;
+    const selected = new Set(draftRoles.map(item => item.roleCode));
+    const nextRole = roleOptions
+      .filter(role => role.isActive && !selected.has(role.code))
+      .sort((left, right) => left.permissionCodes.length - right.permissionCodes.length ||
+        left.name.localeCompare(right.name))[0];
+    if (!nextRole) return;
+    setDraftRoles(current => [...current, {
+      roleCode: nextRole.code,
+      scopes: defaultInvitationScopes(adminScopes, allowedScopeTypes, hospitals),
+      effectiveFromLocal: "",
+      effectiveUntilLocal: ""
+    }]);
+  }
+
+  function removeDraftRole(index: number) {
+    setDraftRoles(current => current.filter((_, position) => position !== index));
+  }
+
+  async function submitInvitation(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const normalizedEmail = email.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+      setError("Enter a valid invitation email address.");
+      return;
+    }
+    if (reason.trim().length < 3 || draftRoles.length < 1 || draftRoles.length > 10) {
+      setError("Enter a reason and request between one and ten role assignments.");
+      return;
+    }
+    if (draftRoles.some(role => !role.roleCode || !isValidAssignmentScopes(role.scopes))) {
+      setError("Choose a role and complete valid organization scopes for each assignment.");
+      return;
+    }
+    if (new Set(draftRoles.map(role => role.roleCode)).size !== draftRoles.length) {
+      setError("Each role can be requested only once per invitation.");
+      return;
+    }
+
+    const assignments = draftRoles.map(role => {
+      const effectiveFromUtc = localDateTimeToIso(role.effectiveFromLocal);
+      const effectiveUntilUtc = localDateTimeToIso(role.effectiveUntilLocal);
+      return {
+        roleCode: role.roleCode,
+        scopes: toAssignmentScopeInputs(role.scopes),
+        effectiveFromUtc,
+        effectiveUntilUtc
+      };
+    });
+    if (draftRoles.some((role, index) =>
+      (role.effectiveFromLocal && !assignments[index].effectiveFromUtc) ||
+      (role.effectiveUntilLocal && !assignments[index].effectiveUntilUtc) ||
+      (assignments[index].effectiveFromUtc && assignments[index].effectiveUntilUtc &&
+        new Date(assignments[index].effectiveUntilUtc!) <= new Date(assignments[index].effectiveFromUtc!)))) {
+      setError("Review the role assignment effective dates. End dates must be later than start dates.");
+      return;
+    }
+    const expiresAtUtc = localDateTimeToIso(expiresAtLocal);
+    if (expiresAtLocal && !expiresAtUtc) {
+      setError("Enter a valid invitation expiry date.");
+      return;
+    }
+
+    const input: TenantInvitationCreateInput = {
+      invitedEmail: normalizedEmail,
+      roleAssignments: assignments,
+      expiresAtUtc,
+      reason: reason.trim(),
+      idempotencyKey: crypto.randomUUID()
+    };
+
+    setBusy(true);
+    onBusyChange(true);
+    setError("");
+    setSuccess("");
+    setCreatedSecret("");
+    setCreatedInvitationId("");
+    try {
+      const created = await createTenantInvitation(baseUrl, accessToken, tenantId, input);
+      setCreatedInvitationId(created.id);
+      setCreatedSecret(created.localSecret ?? "");
+      setSuccess(created.deliveryStatus === "DevelopmentHandOff"
+        ? "Invitation created. Copy the one-time development hand-off secret now."
+        : "Invitation created. No email was sent because a delivery provider is not configured.");
+      setEmail("");
+      setReason("");
+      setExpiresAtLocal("");
+      setDraftRoles([{
+        roleCode: chooseLeastPrivilegeRole(roleOptions),
+        scopes: defaultInvitationScopes(adminScopes, allowedScopeTypes, hospitals),
+        effectiveFromLocal: "",
+        effectiveUntilLocal: ""
+      }]);
+      await refreshInvitations();
+    } catch (cause) {
+      setError(getInvitationErrorMessage(cause));
+    } finally {
+      setBusy(false);
+      onBusyChange(false);
+    }
+  }
+
+  async function runInvitationAction(
+    invitation: TenantInvitation,
+    action: "resend" | "revoke" | "expire"
+  ) {
+    const actionReason = lifecycleReasons[invitation.id]?.trim() ?? "";
+    if (action !== "expire" && actionReason.length < 3) {
+      setError("Enter a reason of at least 3 characters before resending or revoking.");
+      return;
+    }
+    setBusy(true);
+    onBusyChange(true);
+    setError("");
+    setSuccess("");
+    try {
+      if (action === "resend") {
+        const result = await resendTenantInvitation(baseUrl, accessToken, tenantId, invitation.id, actionReason);
+        setCreatedInvitationId(result.id);
+        setCreatedSecret(result.localSecret ?? "");
+        setSuccess(result.deliveryStatus === "DevelopmentHandOff"
+          ? "Invitation resent. Copy the new one-time development hand-off secret now."
+          : "Invitation resent. No email was sent because a delivery provider is not configured.");
+      } else if (action === "revoke") {
+        await revokeTenantInvitation(baseUrl, accessToken, tenantId, invitation.id, actionReason);
+        setSuccess("Invitation revoked.");
+      } else {
+        await expireTenantInvitation(baseUrl, accessToken, tenantId, invitation.id);
+        setSuccess("Invitation marked expired.");
+      }
+      setLifecycleReasons(current => ({ ...current, [invitation.id]: "" }));
+      await refreshInvitations();
+    } catch (cause) {
+      setError(getInvitationErrorMessage(cause));
+    } finally {
+      setBusy(false);
+      onBusyChange(false);
+    }
+  }
+
+  const activeRoles = roleOptions.filter(role => role.isActive);
+  const availableAdditionalRoles = activeRoles.filter(role =>
+    !draftRoles.some(draft => draft.roleCode === role.code));
+
+  return <div className="search-panel invitation-panel">
+    <div className="membership-panel-heading">
+      <div>
+        <h3>Invitations</h3>
+        <p className="helper-text">Invite by verified email and assign multiple roles with independent organization scopes. Email delivery is not configured in this environment.</p>
+      </div>
+      <button type="button" className="clinical-secondary" onClick={refreshInvitations} disabled={loading || busy}>Refresh</button>
+    </div>
+    {error && <p className="inline-error" role="alert">{error}</p>}
+    {success && <p className="registration-success" role="status">{success}</p>}
+    <form className="invitation-create-form" onSubmit={submitInvitation}>
+      <div>
+        <label htmlFor="tenant-invitation-email">Invitee email *</label>
+        <input id="tenant-invitation-email" type="email" value={email} onChange={event => setEmail(event.target.value)}
+          maxLength={254} autoComplete="email" required disabled={busy}/>
+      </div>
+      <div>
+        <label htmlFor="tenant-invitation-expires">Invitation expiry (optional)</label>
+        <input id="tenant-invitation-expires" type="datetime-local" value={expiresAtLocal}
+          onChange={event => setExpiresAtLocal(event.target.value)} disabled={busy}/>
+        <small>Default expiry is applied by the API when left blank.</small>
+      </div>
+      <div className="invitation-role-list">
+        <div className="membership-panel-heading">
+          <div><strong>Requested role assignments</strong><p className="helper-text">Each role keeps its own permissions, hospital and department scopes.</p></div>
+          <button type="button" className="clinical-secondary" onClick={addDraftRole}
+            disabled={busy || draftRoles.length >= 10 || availableAdditionalRoles.length === 0}>Add role</button>
+        </div>
+        {draftRoles.map((draft, index) => (
+          <div className="invitation-role-card" key={index}>
+            <div className="invitation-role-heading">
+              <label htmlFor={`invitation-role-${index}`}>Role {index + 1}</label>
+              {draftRoles.length > 1 && <button type="button" className="queue-action-danger"
+                onClick={() => removeDraftRole(index)} disabled={busy}>Remove</button>}
+            </div>
+            <select id={`invitation-role-${index}`} value={draft.roleCode}
+              onChange={event => updateDraftRole(index, { roleCode: event.target.value })}
+              disabled={busy || activeRoles.length === 0}>
+              <option value="">Choose role</option>
+              {activeRoles.map(role => <option key={role.code} value={role.code}
+                disabled={draftRoles.some((item, position) => position !== index && item.roleCode === role.code)}>
+                {role.name}
+              </option>)}
+            </select>
+            <div className="membership-scope-section">
+              <strong>Organization scope for {draft.roleCode || "this role"}</strong>
+              <ScopeEditor value={draft.scopes}
+                onChange={scopes => updateDraftRole(index, { scopes })}
+                allowedScopeTypes={allowedScopeTypes}
+                hospitals={hospitals}
+                departmentsByHospital={departmentsByHospital}
+                onLoadDepartments={onLoadDepartments}
+                disabled={busy}
+                idPrefix={`invitation-role-${index}`}/>
+            </div>
+            <div className="invitation-effective-dates">
+              <div><label htmlFor={`invitation-start-${index}`}>Effective from (optional)</label>
+                <input id={`invitation-start-${index}`} type="datetime-local" value={draft.effectiveFromLocal}
+                  onChange={event => updateDraftRole(index, { effectiveFromLocal: event.target.value })} disabled={busy}/></div>
+              <div><label htmlFor={`invitation-end-${index}`}>Effective until (optional)</label>
+                <input id={`invitation-end-${index}`} type="datetime-local" value={draft.effectiveUntilLocal}
+                  onChange={event => updateDraftRole(index, { effectiveUntilLocal: event.target.value })} disabled={busy}/></div>
+            </div>
+          </div>
+        ))}
+      </div>
+      <div>
+        <label htmlFor="tenant-invitation-reason">Reason *</label>
+        <textarea id="tenant-invitation-reason" value={reason} onChange={event => setReason(event.target.value)}
+          minLength={3} maxLength={500} rows={2} required disabled={busy}/>
+      </div>
+      <div className="membership-form-actions">
+        <button type="submit" disabled={busy || !email.trim() || !reason.trim() || draftRoles.length === 0}>
+          {busy ? "Creating invitation…" : "Create invitation"}
+        </button>
+      </div>
+    </form>
+    {createdSecret && <div className="invitation-secret-handoff" role="status">
+      <strong>One-time development hand-off secret</strong>
+      <p>This secret is shown only in the local Development environment. Copy it now; the API stores only its hash and will not return it again.</p>
+      <label htmlFor="tenant-invitation-secret">Invitation secret</label>
+      <textarea id="tenant-invitation-secret" value={createdSecret} readOnly rows={3} onFocus={event => event.currentTarget.select()}/>
+      <small>Invitation ID: {createdInvitationId}</small>
+    </div>}
+    <div className="invitation-list">
+      <div className="membership-panel-heading">
+        <div><h4>Recent invitations</h4><p className="helper-text">{invitations.length} invitation{invitations.length === 1 ? "" : "s"} in your manageable scope</p></div>
+      </div>
+      {loading ? <p className="inline-status" role="status">Loading invitations…</p> :
+        invitations.length === 0 ? <p className="inline-status">No invitations have been created in your manageable scope.</p> :
+        invitations.map(invitation => {
+          const isPending = invitation.status === "Pending";
+          const isExpired = invitation.status === "Expired";
+          return <article className="invitation-card" key={invitation.id}>
+            <div className="membership-card-main">
+              <div><strong>{invitation.invitedEmail}</strong><small>Created {new Date(invitation.createdAtUtc).toLocaleString()}</small></div>
+              <span className={`membership-status ${invitation.status === "Pending" ? "membership-status-active" : invitation.status === "Accepted" ? "membership-status-active" : "membership-status-inactive"}`}>{invitation.status}</span>
+            </div>
+            <p className="helper-text">Expires {new Date(invitation.expiresAtUtc).toLocaleString()}</p>
+            <div className="invitation-assignment-summary">{invitation.roleAssignments.map((assignment,index) => (
+              <div key={`${assignment.roleCode}-${index}`}>
+                <strong>{assignment.roleCode}</strong>
+                <span>{assignment.scopes.map(scope => formatScope(scope, hospitals, departmentsByHospital)).join(", ")}</span>
+              </div>
+            ))}</div>
+            <small>{invitation.deliveryStatus === "NotConfigured" ? "Email delivery is not configured; no email was sent." : invitation.deliveryStatus}</small>
+            {(isPending || isExpired) && <div className="invitation-lifecycle">
+              <label htmlFor={`invitation-reason-${invitation.id}`}>Action reason</label>
+              <input id={`invitation-reason-${invitation.id}`} value={lifecycleReasons[invitation.id] ?? ""}
+                onChange={event => setLifecycleReasons(current => ({ ...current, [invitation.id]: event.target.value }))}
+                maxLength={500} placeholder="Reason for resend or revoke" disabled={busy}/>
+              <div className="membership-form-actions">
+                <button type="button" className="clinical-secondary" onClick={() => runInvitationAction(invitation, "resend")}
+                  disabled={busy || (lifecycleReasons[invitation.id]?.trim().length ?? 0) < 3}>Resend</button>
+                {isPending && <button type="button" className="queue-action-danger" onClick={() => runInvitationAction(invitation, "revoke")}
+                  disabled={busy || (lifecycleReasons[invitation.id]?.trim().length ?? 0) < 3}>Revoke</button>}
+                {isExpired && <button type="button" className="clinical-secondary" onClick={() => runInvitationAction(invitation, "expire")} disabled={busy}>Mark expired</button>}
+              </div>
+            </div>}
+          </article>;
+        })}
+    </div>
+  </div>;
+}
+
 export function TenantMembershipManagement({
   baseUrl, accessToken, tenantId, currentIssuer, currentSubject, permissions, scopes, hospitals, roleRevision, onBusyChange
 }: Props) {
@@ -688,6 +1079,19 @@ export function TenantMembershipManagement({
         <div className="membership-form-actions"><button type="submit" disabled={busy || !currentIssuer || !newSubject.trim() || !newRole || !validScopes(newScopes)}>{busy ? "Saving…" : "Create membership"}</button></div>
       </form>
     </div>
+
+    <TenantInvitationManagement
+      baseUrl={baseUrl}
+      accessToken={accessToken}
+      tenantId={tenantId}
+      roleOptions={roleOptions}
+      allowedScopeTypes={allowedScopeTypes}
+      adminScopes={scopes}
+      hospitals={hospitals}
+      departmentsByHospital={departmentsByHospital}
+      onLoadDepartments={loadDepartmentsForHospital}
+      onBusyChange={onBusyChange}
+    />
 
     <div className="membership-list-panel">
       <div className="membership-panel-heading"><div><h3>Current memberships</h3><p className="helper-text">{totalCount} membership{totalCount === 1 ? "" : "s"} in your manageable scope</p></div><button type="button" className="clinical-secondary" onClick={refreshMemberships} disabled={loading || busy}>Refresh</button></div>
