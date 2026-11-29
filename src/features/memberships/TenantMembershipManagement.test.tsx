@@ -77,6 +77,16 @@ describe("TenantMembershipManagement", () => {
     vi.clearAllMocks();
     vi.mocked(listTenantMemberships).mockResolvedValue(page([membership]));
     vi.mocked(listTenantRoles).mockResolvedValue(availableRoles);
+    vi.mocked(listTenantRoleAssignments).mockResolvedValue([{
+      id: "assignment-viewer",
+      roleId: "role-viewer",
+      roleCode: "FacilityViewer",
+      status: "Active",
+      effectiveFromUtc: "2026-11-26T00:00:00Z",
+      effectiveUntilUtc: null,
+      scopes: hospitalScope,
+      reason: "Initial access"
+    }]);
     vi.mocked(listDepartments).mockResolvedValue({
       items: [{ id: "department-1", hospitalId: hospital.id, name: "Medicine", code: "MED" }],
       page: 1, pageSize: 100, totalCount: 1, totalPages: 1
