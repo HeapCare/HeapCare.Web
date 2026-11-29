@@ -6,6 +6,11 @@ import {
   deactivateTenantMembership,
   expireTenantRoleAssignment,
   listDepartments,
+  listTenantInvitations,
+  createTenantInvitation,
+  resendTenantInvitation,
+  revokeTenantInvitation,
+  expireTenantInvitation,
   listTenantMemberships,
   listTenantRoleAssignments,
   listTenantRoles,
@@ -28,6 +33,11 @@ vi.mock("../../api/heapcare", () => ({
   deactivateTenantMembership: vi.fn(),
   expireTenantRoleAssignment: vi.fn(),
   listDepartments: vi.fn(),
+  listTenantInvitations: vi.fn(),
+  createTenantInvitation: vi.fn(),
+  resendTenantInvitation: vi.fn(),
+  revokeTenantInvitation: vi.fn(),
+  expireTenantInvitation: vi.fn(),
   listTenantMemberships: vi.fn(),
   listTenantRoleAssignments: vi.fn(),
   listTenantRoles: vi.fn(),
@@ -75,6 +85,37 @@ const props = {
 describe("TenantMembershipManagement", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(listTenantInvitations).mockResolvedValue({
+      items: [], page: 1, pageSize: 50, totalCount: 0, totalPages: 0
+    });
+    vi.mocked(createTenantInvitation).mockResolvedValue({
+      id: "invitation-1", invitedEmail: "new.staff@example.test", status: "Pending",
+      expiresAtUtc: "2026-12-06T00:00:00Z", createdAtUtc: "2026-11-29T00:00:00Z",
+      acceptedAtUtc: null, revokedAtUtc: null, reason: "Invite a facility viewer for onboarding.",
+      roleAssignments: [{ roleCode: "FacilityViewer", effectiveFromUtc: "2026-11-29T00:00:00Z",
+        effectiveUntilUtc: null, scopes: hospitalScope }],
+      localSecret: null, deliveryStatus: "NotConfigured"
+    });
+    vi.mocked(resendTenantInvitation).mockResolvedValue({
+      id: "invitation-1", invitedEmail: "new.staff@example.test", status: "Pending",
+      expiresAtUtc: "2026-12-06T00:00:00Z", createdAtUtc: "2026-11-29T00:00:00Z",
+      acceptedAtUtc: null, revokedAtUtc: null, reason: "Resent",
+      roleAssignments: [{ roleCode: "FacilityViewer", effectiveFromUtc: "2026-11-29T00:00:00Z",
+        effectiveUntilUtc: null, scopes: hospitalScope }],
+      localSecret: null, deliveryStatus: "NotConfigured"
+    });
+    vi.mocked(revokeTenantInvitation).mockResolvedValue({
+      id: "invitation-1", invitedEmail: "new.staff@example.test", status: "Revoked",
+      expiresAtUtc: "2026-12-06T00:00:00Z", createdAtUtc: "2026-11-29T00:00:00Z",
+      acceptedAtUtc: null, revokedAtUtc: "2026-11-29T00:00:00Z", reason: "Revoked",
+      roleAssignments: [], localSecret: null, deliveryStatus: "NotConfigured"
+    });
+    vi.mocked(expireTenantInvitation).mockResolvedValue({
+      id: "invitation-1", invitedEmail: "new.staff@example.test", status: "Expired",
+      expiresAtUtc: "2026-11-28T00:00:00Z", createdAtUtc: "2026-11-20T00:00:00Z",
+      acceptedAtUtc: null, revokedAtUtc: null, reason: "Expired",
+      roleAssignments: [], localSecret: null, deliveryStatus: "NotConfigured"
+    });
     vi.mocked(listTenantMemberships).mockResolvedValue(page([membership]));
     vi.mocked(listTenantRoles).mockResolvedValue(availableRoles);
     vi.mocked(listTenantRoleAssignments).mockResolvedValue([{
