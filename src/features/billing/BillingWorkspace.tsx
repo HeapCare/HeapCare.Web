@@ -1,4 +1,4 @@
-import { useEffect,useState } from "react";
+import { useCallback,useEffect,useRef,useState } from "react";
 import type { FormEvent } from "react";
 import {
   ApiError,
@@ -24,13 +24,13 @@ const localBusinessDate=()=>new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolk
 const money=(value:number)=>new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:2}).format(value);
 const errorMessage=(error:unknown)=>error instanceof ApiError?error.message:error instanceof Error?error.message:"The billing request could not be completed.";
 
-export function BillingWorkspace({baseUrl,accessToken,tenantId,hospitalId,departments,permissions}:{baseUrl:string;accessToken:string;tenantId:string;hospitalId:string;departments:Department[];permissions:string[]}) {
+export function BillingWorkspace({baseUrl,accessToken,tenantId,hospitalId,departments,permissions,preferredDepartmentId,isActive}:{baseUrl:string;accessToken:string;tenantId:string;hospitalId:string;departments:Department[];permissions:string[];preferredDepartmentId:string;isActive:boolean}) {
   const canManageInvoice=permissions.includes("billing.invoice.manage");
   const canReadInvoice=permissions.includes("billing.invoice.read")||canManageInvoice;
   const canManagePayment=permissions.includes("billing.payment.manage");
   const canManageCatalogue=permissions.includes("billing.catalogue.manage");
   const canReadReport=permissions.includes("billing.report.read");
-  const [departmentId,setDepartmentId]=useState("");
+  const [departmentId,setDepartmentId]=useState(preferredDepartmentId);
   const [businessDate,setBusinessDate]=useState(localBusinessDate());
   const [queueEntries,setQueueEntries]=useState<QueueEntry[]>([]);
   const [selectedQueueEntryId,setSelectedQueueEntryId]=useState("");
@@ -52,8 +52,16 @@ export function BillingWorkspace({baseUrl,accessToken,tenantId,hospitalId,depart
   const [serviceName,setServiceName]=useState("");
   const [serviceCategory,setServiceCategory]=useState("Consultation");
   const [servicePrice,setServicePrice]=useState("");
+  const lastAutoLoadContext=useRef("");
+  const queueLoadVersion=useRef(0);
 
-  useEffect(()=>{setDepartmentId(current=>departments.some(x=>x.id===current)?current:departments[0]?.id??"");},[departments]);
+  useEffect(()=>{
+    setDepartmentId(current=>{
+      if(departments.some(x=>x.id===preferredDepartmentId))return preferredDepartmentId;
+      if(departments.some(x=>x.id===current))return current;
+      return departments.length===1?departments[0].id:"";
+    });
+  },[departments,preferredDepartmentId]);
 
   useEffect(()=>{
     if(!canReadInvoice||!hospitalId)return;
@@ -85,17 +93,38 @@ export function BillingWorkspace({baseUrl,accessToken,tenantId,hospitalId,depart
     return ()=>{active=false;};
   },[baseUrl,accessToken,tenantId,hospitalId,selectedQueueEntryId,canReadInvoice]);
 
-  async function refreshVisits(){
-    if(!departmentId)return;
+  const refreshVisits=useCallback(async()=>{
+    if(!departmentId||!businessDate)return;
+    const requestVersion=++queueLoadVersion.current;
     setQueueLoading(true);setError("");setSuccess("");setQueueEntries([]);setSelectedQueueEntryId("");setInvoice(null);
     try{
       const page=await listQueue(baseUrl,accessToken,tenantId,hospitalId,departmentId,businessDate);
+      if(requestVersion!==queueLoadVersion.current)return;
       const eligible=page.items.filter(x=>x.status==="InProgress"||x.status==="Completed");
       setQueueEntries(eligible);
       if(eligible.length===0)setSuccess("No in-progress or completed visits are available for billing on this date.");
-    }catch(error){setError(errorMessage(error));}
-    finally{setQueueLoading(false);}
-  }
+    }catch(error){
+      if(requestVersion===queueLoadVersion.current)setError(errorMessage(error));
+    }
+    finally{
+      if(requestVersion===queueLoadVersion.current)setQueueLoading(false);
+    }
+  },[baseUrl,accessToken,tenantId,hospitalId,departmentId,businessDate]);
+
+  useEffect(()=>{
+    if(!isActive){
+      lastAutoLoadContext.current="";
+      return;
+    }
+    if(!canReadInvoice||!departmentId||!businessDate){
+      lastAutoLoadContext.current="";
+      return;
+    }
+    const contextKey=`${departmentId}:${businessDate}`;
+    if(lastAutoLoadContext.current===contextKey)return;
+    lastAutoLoadContext.current=contextKey;
+    void refreshVisits();
+  },[isActive,canReadInvoice,departmentId,businessDate,refreshVisits]);
 
   async function refreshCatalogue(){
     const items=await listBillingServiceItems(baseUrl,accessToken,tenantId,hospitalId);
