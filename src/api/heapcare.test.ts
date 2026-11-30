@@ -300,7 +300,6 @@ describe("OPD encounter API client",()=>{
    expect(url).toBe("https://api.example.test/api/v1/hospitals/hospital-456/opd/patients/patient-1/clinical-history?page=1&pageSize=25");
   });
  });
-});
 
 
 describe("clinical patient identity API client",()=>{
