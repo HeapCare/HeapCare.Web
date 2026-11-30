@@ -1,17 +1,28 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { getDailyCollectionReport, listAppointments, listQueue } from "../../api/heapcare";
+import { ApiError, getDailyCollectionReport, getPatientIdentifierPolicy, listAppointments, listBillingServiceItems, listQueue, listStaffProfiles, listTenantMemberships } from "../../api/heapcare";
 import { HospitalOverview } from "./HospitalOverview";
 
 vi.mock("../../api/heapcare", () => ({
+  ApiError: class ApiError extends Error {
+    constructor(readonly status: number) { super(`API ${status}`); }
+  },
   getDailyCollectionReport: vi.fn(),
+  getPatientIdentifierPolicy: vi.fn(),
   listAppointments: vi.fn(),
-  listQueue: vi.fn()
+  listBillingServiceItems: vi.fn(),
+  listQueue: vi.fn(),
+  listStaffProfiles: vi.fn(),
+  listTenantMemberships: vi.fn()
 }));
 
 const appointments = vi.mocked(listAppointments);
 const queue = vi.mocked(listQueue);
 const collection = vi.mocked(getDailyCollectionReport);
+const mrnPolicy = vi.mocked(getPatientIdentifierPolicy);
+const billingItems = vi.mocked(listBillingServiceItems);
+const staffProfiles = vi.mocked(listStaffProfiles);
+const memberships = vi.mocked(listTenantMemberships);
 const props = {
   baseUrl: "https://api.example.test",
   accessToken: "token",
@@ -25,7 +36,11 @@ const props = {
   canReadCollection: true,
   canReadBilling: true,
   canReadPatients: true,
-  canReadStaff: true
+  canReadStaff: true,
+  canReadFacilities: true,
+  canReadIdentifierPolicy: true,
+  canReadBillingCatalogue: true,
+  canManageMemberships: true
 };
 
 describe("hospital operations overview", () => {
@@ -34,6 +49,32 @@ describe("hospital operations overview", () => {
     appointments.mockResolvedValue({ items: [], page: 1, pageSize: 25, totalCount: 14, totalPages: 1 });
     queue.mockResolvedValue({ items: [], page: 1, pageSize: 50, totalCount: 7, totalPages: 1 });
     collection.mockResolvedValue({ businessDate: "2026-11-26", timeZoneId: "Asia/Kolkata", totalCollected: 2500, byMethod: { Cash: 1500, UPI: 1000 }, paymentCount: 5 });
+    mrnPolicy.mockResolvedValue({ hospitalId: "hospital-1", prefix: "AKL", numberLength: 6 });
+    staffProfiles.mockResolvedValue({
+      items: [{
+        id: "staff-1", staffCode: "S-001", givenName: "Hidden", middleName: null, familyName: "Name",
+        providerDesignation: "Consultant", isActive: true, createdAtUtc: "2026-01-01T00:00:00Z",
+        updatedAtUtc: "2026-01-01T00:00:00Z",
+        assignments: [{
+          id: "assignment-1", hospitalId: "hospital-1", departmentId: "department-1",
+          effectiveFrom: "2026-01-01", effectiveTo: null, isActive: true
+        }]
+      }],
+      page: 1, pageSize: 100, totalCount: 1, totalPages: 1
+    });
+    billingItems.mockResolvedValue([{
+      id: "service-1", hospitalId: "hospital-1", code: "CONSULT", name: "Consultation",
+      category: "Clinical", unitPrice: 500, isActive: true
+    }]);
+    memberships.mockResolvedValue({
+      items: [{
+        id: "membership-1", issuer: "https://id.example.test", subject: "private-subject",
+        role: "FacilityManager", isActive: true,
+        createdAtUtc: "2026-01-01T00:00:00Z", updatedAtUtc: "2026-01-01T00:00:00Z",
+        scopes: [{ scopeType: "Hospital", hospitalId: "hospital-1", departmentId: null }]
+      }],
+      page: 1, pageSize: 50, totalCount: 1, totalPages: 1
+    });
   });
 
   it("shows department appointment and queue totals plus hospital-wide collection", async () => {
@@ -55,6 +96,48 @@ describe("hospital operations overview", () => {
         expect.any(String), "Asia/Kolkata"
       );
     });
+  });
+
+
+  it("shows permission-aware setup checks without exposing staff or membership identities", async () => {
+    render(<HospitalOverview {...props} isActive />);
+
+    expect(await screen.findByRole("heading", { name: "Hospital setup checklist" })).toBeInTheDocument();
+    expect(await screen.findByText("An MRN policy is configured with a 6-digit sequence.")).toBeInTheDocument();
+    expect(await screen.findByText(/active profile\(s\) in the visible page have a current assignment at this hospital/)).toBeInTheDocument();
+    expect(await screen.findByText(/1 active service item\(s\) are visible/)).toBeInTheDocument();
+    expect(await screen.findByText(/1 active of 1 membership\(s\) are visible/)).toBeInTheDocument();
+    expect(screen.queryByText("Hidden Name")).not.toBeInTheDocument();
+    expect(screen.queryByText("private-subject")).not.toBeInTheDocument();
+    expect(mrnPolicy).toHaveBeenCalledWith(props.baseUrl, props.accessToken, props.tenantId, props.hospitalId);
+    expect(staffProfiles).toHaveBeenCalledWith(props.baseUrl, props.accessToken, props.tenantId);
+    expect(billingItems).toHaveBeenCalledWith(props.baseUrl, props.accessToken, props.tenantId, props.hospitalId);
+    expect(memberships).toHaveBeenCalledWith(props.baseUrl, props.accessToken, props.tenantId);
+  });
+
+  it("marks a missing MRN policy as setup needed instead of treating it as an API failure", async () => {
+    mrnPolicy.mockRejectedValue(new ApiError(404));
+    render(<HospitalOverview {...props} isActive />);
+
+    expect(await screen.findByText("No MRN policy is configured for this hospital.")).toBeInTheDocument();
+  });
+
+  it("does not call setup APIs when the current membership lacks the corresponding permission", async () => {
+    render(<HospitalOverview
+      {...props}
+      isActive
+      canReadFacilities={false}
+      canReadIdentifierPolicy={false}
+      canReadStaff={false}
+      canReadBillingCatalogue={false}
+      canManageMemberships={false}
+    />);
+
+    expect(await screen.findAllByText("Not verified")).toHaveLength(5);
+    expect(mrnPolicy).not.toHaveBeenCalled();
+    expect(staffProfiles).not.toHaveBeenCalled();
+    expect(billingItems).not.toHaveBeenCalled();
+    expect(memberships).not.toHaveBeenCalled();
   });
 
   it("refreshes metrics when the user returns to the Overview workspace", async () => {
