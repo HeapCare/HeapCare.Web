@@ -300,9 +300,10 @@ test("cashier issues an invoice, records payment, reloads and reprints the recei
   await expect(page.getByText("PAYMENT RECEIPT", { exact: true })).toBeVisible();
   await expect(page.getByText("Reconciliation reference: E2E-UPI-001")).toBeVisible();
   await page.getByRole("button", { name: "Print receipt" }).click();
+  // The preceding page.reload() creates a new document and reinitializes the test-only counter.
   await expect.poll(() => page.evaluate(() =>
     (window as Window & { __heapCarePrintCount?: number }).__heapCarePrintCount ?? 0
-  )).toBe(2);
+  )).toBe(1);
 });
 
 test("a membership without billing permissions does not expose the billing workspace", async ({ page }) => {
