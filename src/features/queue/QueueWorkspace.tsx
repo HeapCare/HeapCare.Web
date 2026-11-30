@@ -10,7 +10,7 @@ export interface QueueWorkspaceProps {
   onQueueDateChange:(value:string)=>void; onLoadQueue:()=>void; onQueueActionReasonChange:(value:string)=>void; onQueueAction:(entry:QueueEntry,action:QueueAction)=>void;
 }
 export function QueueWorkspace(props:QueueWorkspaceProps) {
-  const {hasSelectedPatient,selectedPatientName,selectedDepartmentName,selectedDepartmentId,departments,departmentsLoading,isActive,hospitalTimeZone,walkInLoading,walkInError,queueEntry,bookedAppointment,queueDate,queueLoading,queueError,canManageQueue,canReadQueue,queueEntries,queueActionReason,queueActionError,queueActionLoadingId,onHospitalTimeZoneChange,onWalkIn,onDepartmentChange,onQueueDateChange,onLoadQueue,onQueueActionReasonChange,onQueueAction}=props;
+  const {hasSelectedPatient,selectedPatientName,selectedDepartmentName,selectedDepartmentId,departments,departmentsLoading,isWorkflowBusy,isActive,hospitalTimeZone,walkInLoading,walkInError,queueEntry,bookedAppointment,queueDate,queueLoading,queueError,canManageQueue,canReadQueue,queueEntries,queueActionReason,queueActionError,queueActionLoadingId,onHospitalTimeZoneChange,onWalkIn,onDepartmentChange,onQueueDateChange,onLoadQueue,onQueueActionReasonChange,onQueueAction}=props;
   const walkInPrerequisite = !hasSelectedPatient
     ? "Select a patient in Reception before adding a walk-in to the queue."
     : departmentsLoading
