@@ -5,7 +5,7 @@ import { addStaffAssignment, createStaffProfile, endStaffAssignment, setStaffPro
 import { cancelAppointment, createAvailabilitySession, listAppointments, listStaffProfiles, rescheduleAppointment } from "./heapcare";
 import { activatePlatformTenant,bootstrapPlatformOperator,closePlatformTenant,createDepartment,createHospital,createPlatformTenant,getPlatformOperatorStatus,listPlatformTenants,provisionInitialTenantAdministrator,suspendPlatformTenant } from "./heapcare";
 import { createBed, createRoom, createWard, deleteBed, deleteDepartment, deleteHospital, deleteRoom, deleteWard, getDepartment, getHospital, listBeds, listRooms, listWards, updateBed, updateDepartment, updateHospital, updateRoom, updateWard } from "./heapcare";
-import { createTenantMembership, createTenantRoleAssignment, deactivateTenantMembership, expireTenantRoleAssignment, listTenantMemberships, listTenantRoleAssignments, reactivateTenantMembership, revokeTenantRoleAssignment, updateTenantMembership, updateTenantRoleAssignmentScopes } from "./heapcare";
+import { createTenantMembership, createTenantRoleAssignment, deactivateTenantMembership, expireTenantRoleAssignment, listTenantMemberships, listTenantRoleAssignments, listTenantRoleAssignmentHistory, reactivateTenantMembership, revokeTenantRoleAssignment, updateTenantMembership, updateTenantRoleAssignmentScopes } from "./heapcare";
 import { addOpdEncounterAmendment,cancelOpdEncounter,closeOpdEncounter,createOpdEncounterFromQueue,getDepartmentPatient,getHospitalPatient,getInvoiceForVisit,listBillingPayments,getOpdEncounterForQueue,signOpdEncounter,updateOpdEncounterNote,assignPatientMedicalRecordNumber,findPatientByMrn,bookAppointment,checkInAppointment,checkPatientDuplicateCandidates,createWalkIn,getAppointmentSlots,getCurrentUserTenantContexts,getHospitals,listAvailabilitySessions,listDepartments,listQueue,registerPatient,searchPatients,transitionQueueEntry } from "./heapcare";
 
 describe("HeapCare API client",()=>{
@@ -648,4 +648,18 @@ describe("platform onboarding API client",()=>{
   expect(new Headers(expireOptions.headers).get("X-Tenant-ID")).toBe("tenant-1");
   expect(JSON.parse(String(expireOptions.body))).toEqual({reason:"Scheduled period ended"});
  });
+
+ it("lists append-only role assignment history with tenant context and pagination",async()=>{
+  const history={items:[{id:"audit-1",action:"ScopesUpdated",actorIssuer:"https://identity.example.test",actorSubject:"admin-subject",reason:"Department transfer",previousState:{roleCode:"FacilityManager",status:"Active",effectiveFromUtc:"2026-11-28T00:00:00Z",effectiveUntilUtc:null,scopes:[{scopeType:"Department",hospitalId:"hospital-1",departmentId:"department-1"}]},newState:{roleCode:"FacilityManager",status:"Active",effectiveFromUtc:"2026-11-28T00:00:00Z",effectiveUntilUtc:null,scopes:[{scopeType:"Department",hospitalId:"hospital-1",departmentId:"department-2"}]},changedAtUtc:"2026-11-29T10:00:00Z"}],page:1,pageSize:50,totalCount:1,totalPages:1};
+  fetchMock.mockResolvedValueOnce(new Response(JSON.stringify(history),{status:200}));
+  const result=await listTenantRoleAssignmentHistory("https://api.example.test","token","tenant-1","membership-1","assignment-1");
+  expect(result.items[0].action).toBe("ScopesUpdated");
+  expect(result.items[0].previousState?.scopes[0].departmentId).toBe("department-1");
+  const [url,options]=fetchMock.mock.calls[0] as [string,RequestInit];
+  expect(url).toBe("https://api.example.test/api/v1/tenant/memberships/membership-1/role-assignments/assignment-1/history?page=1&pageSize=50");
+  expect(new Headers(options.headers).get("X-Tenant-ID")).toBe("tenant-1");
+  expect(new Headers(options.headers).get("Authorization")).toBe("Bearer token");
+  expect(options.credentials).toBe("omit");
+ });
+
 });
