@@ -16,6 +16,17 @@ describe("QueueWorkspace",()=>{
     rerender(<QueueWorkspace {...props} hasSelectedPatient={true}/>);
     expect(screen.getByRole("button",{name:"Add to queue"})).toBeEnabled();
   });
+  it("explains patient and Department prerequisites before walk-in and queue actions", () => {
+    const { rerender, props } = renderWorkspace({ hasSelectedPatient: false });
+    expect(screen.getByText("Select a patient in Reception before adding a walk-in to the queue.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Add to queue" })).toHaveAttribute("aria-describedby", "walkin-prerequisite");
+
+    rerender(<QueueWorkspace {...props} hasSelectedPatient={true} selectedDepartmentId="" selectedDepartmentName="" />);
+    expect(screen.getAllByText("Choose a department before adding the patient to the queue.").length).toBeGreaterThan(0);
+    expect(screen.getByText("Choose a department before refreshing the queue.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Refresh queue" })).toHaveAttribute("aria-describedby", "queue-refresh-prerequisite");
+  });
+
   it("auto-loads on opening Queue and when the selected Department or date changes",()=>{
     const {rerender,props}=renderWorkspace({isActive:false});
     expect(props.onLoadQueue).not.toHaveBeenCalled();
