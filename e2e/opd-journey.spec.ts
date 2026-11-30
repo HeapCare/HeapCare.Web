@@ -544,8 +544,9 @@ test("reception can call a waiting token and start consultation using the keyboa
   const department = page.locator("#queue-department");
   await expect(department).toBeVisible();
   await department.selectOption(departmentId);
-  await page.getByRole("button", { name: "Refresh queue" }).click();
 
+  // QueueWorkspace auto-loads when a valid Department/date context becomes active.
+  // Wait for the loaded action instead of clicking Refresh while auto-load disables it.
   const call = page.getByRole("button", { name: "Call" });
   await expect(call).toBeVisible();
   await call.focus();
