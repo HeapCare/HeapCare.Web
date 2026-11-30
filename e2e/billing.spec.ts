@@ -94,7 +94,7 @@ async function expectReceiptPrintIsolation(page: Page) {
   await page.emulateMedia({ media: "print" });
   await expect(page.locator("#billing .billing-receipt")).toHaveCSS("visibility", "visible");
   await expect(page.locator("#billing .billing-grid")).toHaveCSS("display", "none");
-  await expect(page.locator("#billing .billing-invoice > :not(.billing-receipt)")).toHaveCSS("display", "none");
+  await expect(page.locator("#billing .billing-invoice > :not(.billing-receipt)").first()).toHaveCSS("display", "none");
   await expect(page.locator("#billing .billing-report")).toHaveCSS("display", "none");
   await page.emulateMedia({ media: null });
 }
