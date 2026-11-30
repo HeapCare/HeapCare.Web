@@ -745,6 +745,7 @@ export interface Appointment {
   reason: string | null;
   createdAtUtc: string;
   rescheduledFromAppointmentId: string | null;
+  timeZoneId?: string | null;
 }
 
 export interface AppointmentBookInput {
@@ -935,12 +936,15 @@ export function listAppointments(
   tenantId: string,
   hospitalId: string,
   departmentId: string,
-  date: string,
+  fromDate: string,
+  toDate: string,
   status?: string,
+  providerStaffId?: string,
   page = 1
 ): Promise<AppointmentPage> {
-  const parameters = new URLSearchParams({ departmentId, date, page: String(page), pageSize: "25" });
+  const parameters = new URLSearchParams({ departmentId, fromDate, toDate, page: String(page), pageSize: "25" });
   if (status) parameters.set("status", status);
+  if (providerStaffId) parameters.set("providerStaffId", providerStaffId);
   return getJson(baseUrl, `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/appointments?${parameters.toString()}`, accessToken, tenantId);
 }
 
