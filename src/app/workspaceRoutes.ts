@@ -40,3 +40,11 @@ export function getCanonicalWorkspaceLocation(
 export function isWorkspaceSectionActive(activeSection: string, section: WorkspaceModuleSection): boolean {
   return activeSection === section;
 }
+
+export function resolveAuthorizedWorkspaceSection(
+  requestedSection: string,
+  allowedSections: readonly string[],
+  defaultSection: string
+): string {
+  return allowedSections.includes(requestedSection) ? requestedSection : defaultSection;
+}
