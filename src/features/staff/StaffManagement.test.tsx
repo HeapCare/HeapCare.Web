@@ -74,6 +74,15 @@ describe("staff management workspace", () => {
     expect(props.onDirectoryChanged).toHaveBeenCalledTimes(1);
   });
 
+  it("explains when department assignment cannot be started because no departments exist", async () => {
+    render(<StaffManagement {...props} departments={[]} />);
+
+    const action = await screen.findByRole("button", { name: "Add department assignment" });
+    expect(action).toBeDisabled();
+    expect(action).toHaveAttribute("aria-describedby", "staff-assignment-prerequisite-staff-1");
+    expect(screen.getByText("No departments are available for this hospital. Ask a facility administrator to configure a department before assigning this staff member.")).toBeInTheDocument();
+  });
+
   it("adds a department assignment with an effective date", async () => {
     addAssignment.mockResolvedValue({
       id: "assignment-2", hospitalId: "hospital-1", departmentId: "department-1",
