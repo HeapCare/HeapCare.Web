@@ -75,6 +75,7 @@ function renderBilling(overrides: Partial<ComponentProps<typeof BillingWorkspace
     accessToken: "test-access-token",
     tenantId: "tenant-1",
     hospitalId: "hospital-1",
+    hospitalName: "Akola General Hospital",
     departments: [departmentA, departmentB],
     departmentsLoading: false,
     hospitalName: "Akola General Hospital",
@@ -178,6 +179,7 @@ describe("BillingWorkspace automatic visit loading", () => {
       accessToken="test-access-token"
       tenantId="tenant-1"
       hospitalId="hospital-1"
+      hospitalName="Akola General Hospital"
       departments={[departmentA, departmentB]}
       departmentsLoading={false}
       permissions={["billing.invoice.manage"]}
