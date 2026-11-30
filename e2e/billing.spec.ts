@@ -86,7 +86,7 @@ async function expectInvoicePrintIsolation(page: Page) {
   await expect(page.locator("#billing .billing-invoice .billing-line").first()).toHaveCSS("break-inside", "avoid");
   await expect(page.locator("#billing .billing-invoice .billing-line > div").first()).toHaveCSS("overflow-wrap", "anywhere");
   await expect(page.locator("#billing .billing-invoice .billing-totals")).toHaveCSS("break-inside", "avoid");
-  await expect(page.locator("#billing .billing-invoice .billing-document-actions")).toHaveCSS("display", "none");
+  await expect(page.locator("#billing .billing-invoice > .billing-document-actions")).toHaveCSS("display", "none");
   await expect(page.locator("#billing .billing-grid")).toHaveCSS("display", "none");
   const paymentForm = page.locator("#billing .billing-payment-form");
   if (await paymentForm.count()) {
