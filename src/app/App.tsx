@@ -215,6 +215,14 @@ function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,departments,
     }catch(error){setActionError(getErrorMessage(error));}
     finally{setBusy(false);}
   }
+  const clinicalQueuePrerequisite = !departmentId
+    ? "Select a department before refreshing the clinical queue."
+    : "";
+  const signEncounterPrerequisite = !chiefComplaint.trim()
+    ? "Enter a chief complaint before reviewing and signing this encounter."
+    : !assessment.trim()
+      ? "Enter an assessment before reviewing and signing this encounter."
+      : "";
   return <section className="section clinical-section" id="clinical">
     <div className="section-heading"><div><label>CLINICAL WORKSPACE</label><h2>Outpatient consultations</h2><p className="helper-text">Clinical records are separate from queue operations. Only authorized ClinicalUser memberships can access this workspace.</p></div></div>
     <div className="search-panel clinical-panel">
@@ -222,7 +230,7 @@ function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,departments,
         <div><label htmlFor="clinical-department">Department</label><select id="clinical-department" value={departmentId} onChange={e=>{setDepartmentId(e.target.value);onDepartmentChange(e.target.value);setQueue([]);setEncounter(null);}} disabled={actionBusy||loadingQueue}><option value="">Select department</option>{departments.map(d=><option key={d.id} value={d.id}>{d.name}{d.code?" · "+d.code:""}</option>)}</select></div>
         <div><label htmlFor="clinical-queue-date">Queue date</label><input id="clinical-queue-date" type="date" value={queueDate} onChange={e=>{setQueueDate(e.target.value);setQueue([]);setEncounter(null);}} disabled={actionBusy||loadingQueue}/></div>
       </div>
-      <div className="registration-actions"><button type="button" onClick={refreshQueue} disabled={!departmentId||loadingQueue||actionBusy}>{loadingQueue?"Loading clinical queue…":"Refresh clinical queue"}</button></div>
+      {clinicalQueuePrerequisite && <ActionPrerequisiteHint id="clinical-queue-prerequisite">{clinicalQueuePrerequisite}</ActionPrerequisiteHint>}<div className="registration-actions"><button type="button" aria-describedby={clinicalQueuePrerequisite ? "clinical-queue-prerequisite" : undefined} onClick={refreshQueue} disabled={!departmentId||loadingQueue||actionBusy}>{loadingQueue?"Loading clinical queue…":"Refresh clinical queue"}</button></div>
       <p className="helper-text">The queue view contains operational tokens only. Patient identity and clinical details are not exposed in queue rows.</p>
       {queueError&&<p className="inline-error" role="alert">{queueError}</p>}
       {queue.length>0?<div className="clinical-queue" aria-label="Clinical queue and recent completed visits">
@@ -249,7 +257,7 @@ function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,departments,
         <div><label htmlFor="clinical-assessment">Assessment *</label><textarea id="clinical-assessment" rows={3} maxLength={2000} value={assessment} onChange={e=>setAssessment(e.target.value)} disabled={!editable||actionBusy}/><small>{assessment.length}/2000</small></div>
         <div className="clinical-plan"><label htmlFor="clinical-plan">Plan</label><textarea id="clinical-plan" rows={4} maxLength={4000} value={plan} onChange={e=>setPlan(e.target.value)} disabled={!editable||actionBusy}/><small>{plan.length}/4000</small></div>
       </div>
-      {editable&&<div className="clinical-actions">{canManageEncounter&&<button type="button" className="clinical-secondary" onClick={saveDraft} disabled={actionBusy}>{actionBusy?"Saving…":"Save draft"}</button>}{canSignEncounter&&<button type="button" onClick={signEncounter} disabled={actionBusy||!chiefComplaint.trim()||!assessment.trim()}>Review and sign</button>}</div>}
+      {editable&&<div className="clinical-actions">{canManageEncounter&&<button type="button" className="clinical-secondary" onClick={saveDraft} disabled={actionBusy}>{actionBusy?"Saving…":"Save draft"}</button>}{canSignEncounter&&{signEncounterPrerequisite && <ActionPrerequisiteHint id="clinical-sign-prerequisite">{signEncounterPrerequisite}</ActionPrerequisiteHint>}<button type="button" aria-describedby={signEncounterPrerequisite ? "clinical-sign-prerequisite" : undefined} onClick={signEncounter} disabled={actionBusy||!chiefComplaint.trim()||!assessment.trim()}>Review and sign</button>}</div>}
       {editable&&<div className="clinical-cancel"><label htmlFor="clinical-cancel-reason">Cancellation reason (required to cancel an unsigned encounter)</label><input id="clinical-cancel-reason" value={cancelReason} maxLength={250} onChange={e=>setCancelReason(e.target.value)} disabled={actionBusy}/><button type="button" className="queue-action-danger" onClick={cancelEncounter} disabled={actionBusy||!cancelReason.trim()}>Cancel encounter</button></div>}
       {encounter.status==="Signed"&&canManageEncounter&&<div className="clinical-actions"><button type="button" onClick={closeEncounter} disabled={actionBusy}>{actionBusy?"Closing…":"Close encounter"}</button></div>}
       {(encounter.status==="Signed"||encounter.status==="Closed")&&<div className="amendment-panel">
