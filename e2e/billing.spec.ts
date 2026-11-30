@@ -290,8 +290,8 @@ test("cashier issues an invoice, records payment, reloads and reprints the recei
   await expect(page.getByRole("button", { name: "Issue invoice" })).toHaveCount(0);
 
   await page.getByRole("button", { name: "View receipt" }).click();
-  await expect(page.getByText("PAYMENT RECEIPT")).toBeVisible();
-  await expect(page.getByText("Reference: E2E-UPI-001")).toBeVisible();
+  await expect(page.getByText("PAYMENT RECEIPT", { exact: true })).toBeVisible();
+  await expect(page.getByText("Reconciliation reference: E2E-UPI-001")).toBeVisible();
   await page.getByRole("button", { name: "Print receipt" }).click();
   const printCount = await page.evaluate(() =>
     (window as Window & { __heapCarePrintCount?: number }).__heapCarePrintCount ?? 0
