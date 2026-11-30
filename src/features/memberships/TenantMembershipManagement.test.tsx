@@ -236,6 +236,61 @@ describe("TenantMembershipManagement", () => {
     expect(await screen.findByText("Role assignment created.")).toBeInTheDocument();
   });
 
+  it("keeps expanded role assignments mounted while the parent membership list refreshes", async () => {
+    let resolveMembershipRefresh!: (result: ReturnType<typeof page>) => void;
+    const viewerAssignment: TenantRoleAssignment = {
+      id: "assignment-viewer",
+      roleId: "role-viewer",
+      roleCode: "FacilityViewer",
+      status: "Active",
+      effectiveFromUtc: "2026-11-26T00:00:00Z",
+      effectiveUntilUtc: null,
+      scopes: hospitalScope,
+      reason: "Initial access"
+    };
+    const managerAssignment: TenantRoleAssignment = {
+      id: "assignment-manager",
+      roleId: "role-manager",
+      roleCode: "FacilityManager",
+      status: "Active",
+      effectiveFromUtc: "2026-11-29T00:00:00Z",
+      effectiveUntilUtc: null,
+      scopes: hospitalScope,
+      reason: "Approved additional facility duties"
+    };
+
+    vi.mocked(listTenantMemberships)
+      .mockReset()
+      .mockResolvedValueOnce(page([membership]))
+      .mockImplementationOnce(() => new Promise(resolve => { resolveMembershipRefresh = resolve; }));
+    vi.mocked(listTenantRoleAssignments)
+      .mockReset()
+      .mockResolvedValueOnce([viewerAssignment])
+      .mockResolvedValueOnce([viewerAssignment, managerAssignment]);
+
+    render(<TenantMembershipManagement {...props} />);
+    expect(await screen.findByRole("heading", { name: "People & access" })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Manage role assignments" }));
+    expect(await screen.findByText("Reason: Initial access")).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText("Role *"), { target: { value: "FacilityManager" } });
+    fireEvent.change(document.getElementById("assignment-create-reason-membership-1")!, {
+      target: { value: "Approved additional facility duties" }
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Add role assignment" }));
+
+    await waitFor(() => expect(listTenantMemberships).toHaveBeenCalledTimes(2));
+    expect(screen.getByText("Refreshing memberships…")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Hide assignments" })).toBeInTheDocument();
+    expect(screen.getByText("Reason: Approved additional facility duties")).toBeInTheDocument();
+
+    resolveMembershipRefresh(page([membership]));
+    expect(await screen.findByText("Role assignment created.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Hide assignments" })).toBeInTheDocument();
+    expect(screen.getByText("Reason: Approved additional facility duties")).toBeInTheDocument();
+  });
+
   it("does not let an older initial assignment load overwrite a newer post-create refresh", async () => {
     let resolveInitialLoad!: (assignments: TenantRoleAssignment[]) => void;
     const initialAssignment: TenantRoleAssignment = {

@@ -997,6 +997,7 @@ export function TenantMembershipManagement({
   [tenantWide, hospitalScoped]);
 
   const [memberships, setMemberships] = useState<TenantMembership[]>([]);
+  const [membershipSnapshotKey, setMembershipSnapshotKey] = useState("");
   const [roleOptions, setRoleOptions] = useState<TenantRole[]>([]);
   const [page, setPage] = useState(1);
   const [totalCount, setTotalCount] = useState(0);
@@ -1016,6 +1017,8 @@ export function TenantMembershipManagement({
   const [editingScopes, setEditingScopes] = useState<OrganizationScope[]>([]);
   const [confirmTarget, setConfirmTarget] = useState<{ id: string; subject: string; active: boolean } | null>(null);
   const [multipleAssignmentIds, setMultipleAssignmentIds] = useState<Set<string>>(new Set());
+  const membershipQueryKey = JSON.stringify([tenantId, page]);
+  const hasCurrentMembershipSnapshot = membershipSnapshotKey === membershipQueryKey;
 
   const departmentScopeKey = [...newScopes, ...editingScopes, ...memberships.flatMap(membership => membership.scopes)]
     .filter(scope => scope.scopeType === "Department" && scope.hospitalId)
@@ -1062,6 +1065,7 @@ export function TenantMembershipManagement({
       setMemberships(result.items);
       setTotalCount(result.totalCount);
       setTotalPages(result.totalPages);
+      setMembershipSnapshotKey(membershipQueryKey);
     } catch (cause) {
       setError(getErrorMessage(cause));
     } finally {
@@ -1082,6 +1086,7 @@ export function TenantMembershipManagement({
         setMemberships(result.items);
         setTotalCount(result.totalCount);
         setTotalPages(result.totalPages);
+        setMembershipSnapshotKey(membershipQueryKey);
         setRoleOptions(availableRoles);
         setNewRole(current => current && availableRoles.some(role => role.code === current && role.isActive)
           ? current
@@ -1243,7 +1248,10 @@ export function TenantMembershipManagement({
 
     <div className="membership-list-panel" id="tenant-memberships-list">
       <div className="membership-panel-heading"><div><h3>Current memberships</h3><p className="helper-text">{totalCount} membership{totalCount === 1 ? "" : "s"} in your manageable scope</p></div><button type="button" className="clinical-secondary" onClick={refreshMemberships} disabled={loading || busy}>Refresh</button></div>
-      {loading ? <p className="inline-status" role="status">Loading memberships…</p> : memberships.length === 0 ? <p className="inline-status">No memberships are available in your administrative scope.</p> :
+      {loading && !hasCurrentMembershipSnapshot && <p className="inline-status" role="status">Loading memberships…</p>}
+      {loading && hasCurrentMembershipSnapshot && <p className="inline-status" role="status">Refreshing memberships…</p>}
+      {!loading && hasCurrentMembershipSnapshot && memberships.length === 0 && <p className="inline-status">No memberships are available in your administrative scope.</p>}
+      {hasCurrentMembershipSnapshot && memberships.length > 0 &&
         <div className="membership-list">{memberships.map(membership => {
           const isSelf = membership.issuer === currentIssuer && membership.subject === currentSubject;
           return <article className="membership-card" key={membership.id}>
