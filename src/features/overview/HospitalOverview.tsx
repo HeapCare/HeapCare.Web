@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import {
-  getDailyCollectionReport, listAppointments, listQueue
+  ApiError, getDailyCollectionReport, getPatientIdentifierPolicy, listAppointments,
+  listBillingServiceItems, listQueue, listStaffProfiles, listTenantMemberships
 } from "../../api/heapcare";
 import type { DailyCollectionReport, Department } from "../../api/heapcare";
 
@@ -18,6 +19,10 @@ interface Props {
   canReadBilling: boolean;
   canReadPatients: boolean;
   canReadStaff: boolean;
+  canReadFacilities: boolean;
+  canReadIdentifierPolicy: boolean;
+  canReadBillingCatalogue: boolean;
+  canManageMemberships: boolean;
   isActive?: boolean;
 }
 
@@ -27,13 +32,34 @@ const today = () => {
 };
 const currency = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 });
 
+type SetupCheckState = "ready" | "review" | "needs-action" | "not-verified";
+interface SetupCheck {
+  key: string;
+  title: string;
+  state: SetupCheckState;
+  detail: string;
+  href?: string;
+}
+
+function setupCheck(
+  key: string,
+  title: string,
+  state: SetupCheckState,
+  detail: string,
+  href?: string
+): SetupCheck {
+  return { key, title, state, detail, href };
+}
+
+
 function failure(error: unknown): string {
   return error instanceof Error ? error.message : "This metric could not be loaded.";
 }
 
 export function HospitalOverview({
   baseUrl, accessToken, tenantId, hospitalId, hospitalName, departments, timeZoneId,
-  canReadAppointments, canReadQueue, canReadCollection, canReadBilling, canReadPatients, canReadStaff, isActive = false
+  canReadAppointments, canReadQueue, canReadCollection, canReadBilling, canReadPatients, canReadStaff,
+  canReadFacilities, canReadIdentifierPolicy, canReadBillingCatalogue, canManageMemberships, isActive = false
 }: Props) {
   const [departmentId, setDepartmentId] = useState("");
   const [date, setDate] = useState(today());
@@ -44,6 +70,8 @@ export function HospitalOverview({
   const [queueError, setQueueError] = useState("");
   const [collectionError, setCollectionError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [setupChecks, setSetupChecks] = useState<SetupCheck[]>([]);
+  const [setupLoading, setSetupLoading] = useState(false);
   const requestSequence = useRef(0);
   const wasActive = useRef(isActive);
 
@@ -86,6 +114,160 @@ export function HospitalOverview({
     wasActive.current = isActive;
   }, [isActive]);
 
+  useEffect(() => {
+    if (!isActive) return;
+    let current = true;
+    setSetupLoading(true);
+
+    const tasks: Promise<SetupCheck>[] = [];
+
+    tasks.push(Promise.resolve(canReadFacilities
+      ? setupCheck(
+          "facility",
+          "Hospital structure",
+          departments.length > 0 ? "review" : "needs-action",
+          departments.length > 0
+            ? `${departments.length} department(s) are visible. Review wards, rooms and beds where inpatient services are operated.`
+            : "No departments are visible for this hospital in your authorized scope.",
+          "#facilities"
+        )
+      : setupCheck(
+          "facility",
+          "Hospital structure",
+          "not-verified",
+          "Facility read access is not assigned; ask an administrator to verify the hospital structure."
+        )));
+
+    if (canReadIdentifierPolicy) {
+      tasks.push(getPatientIdentifierPolicy(baseUrl, accessToken, tenantId, hospitalId)
+        .then(policy => setupCheck(
+          "mrn",
+          "Patient identifier policy",
+          "ready",
+          `An MRN policy is configured with a ${policy.numberLength}-digit sequence.`,
+          "#mrn-policy"
+        ))
+        .catch(error => error instanceof ApiError && error.status === 404
+          ? setupCheck("mrn", "Patient identifier policy", "needs-action", "No MRN policy is configured for this hospital.", "#mrn-policy")
+          : setupCheck("mrn", "Patient identifier policy", "not-verified", "The policy could not be verified with the current API response.", "#mrn-policy")));
+    } else {
+      tasks.push(Promise.resolve(setupCheck(
+        "mrn",
+        "Patient identifier policy",
+        "not-verified",
+        "Patient identifier policy read access is not assigned; ask an administrator to verify it."
+      )));
+    }
+
+    if (canReadStaff) {
+      tasks.push(listStaffProfiles(baseUrl, accessToken, tenantId)
+        .then(page => {
+          const activeProfiles = page.items.filter(profile => profile.isActive);
+          const assignedProfiles = activeProfiles.filter(profile => profile.assignments.some(assignment =>
+            assignment.hospitalId === hospitalId &&
+            assignment.isActive &&
+            !assignment.effectiveTo &&
+            new Date(assignment.effectiveFrom).getTime() <= Date.now()
+          ));
+          return setupCheck(
+            "staff",
+            "Staff and provider assignments",
+            assignedProfiles.length > 0 ? "review" : "needs-action",
+            assignedProfiles.length > 0
+              ? `${assignedProfiles.length} active profile(s) in the visible page have a current assignment at this hospital. Review department coverage and provider availability.`
+              : "No active hospital assignment was found in the staff records visible to this membership.",
+            "#staff-management"
+          );
+        })
+        .catch(() => setupCheck(
+          "staff",
+          "Staff and provider assignments",
+          "not-verified",
+          "The staff directory could not be verified with the current API response.",
+          "#staff-management"
+        )));
+    } else {
+      tasks.push(Promise.resolve(setupCheck(
+        "staff",
+        "Staff and provider assignments",
+        "not-verified",
+        "Staff directory read access is not assigned; ask an administrator to verify staffing."
+      )));
+    }
+
+    if (canReadBillingCatalogue) {
+      tasks.push(listBillingServiceItems(baseUrl, accessToken, tenantId, hospitalId)
+        .then(items => {
+          const activeItems = items.filter(item => item.isActive).length;
+          return setupCheck(
+            "billing",
+            "Billing service catalogue",
+            activeItems > 0 ? "review" : "needs-action",
+            activeItems > 0
+              ? `${activeItems} active service item(s) are visible. Review descriptions, prices and billing rules before use.`
+              : "No active billing service items are visible for this hospital.",
+            "#billing"
+          );
+        })
+        .catch(() => setupCheck(
+          "billing",
+          "Billing service catalogue",
+          "not-verified",
+          "The billing catalogue could not be verified with the current API response.",
+          "#billing"
+        )));
+    } else {
+      tasks.push(Promise.resolve(setupCheck(
+        "billing",
+        "Billing service catalogue",
+        "not-verified",
+        "Billing catalogue read access is not assigned; ask an authorized billing administrator to verify it."
+      )));
+    }
+
+    if (canManageMemberships) {
+      tasks.push(listTenantMemberships(baseUrl, accessToken, tenantId)
+        .then(page => {
+          const activeMemberships = page.items.filter(membership => membership.isActive).length;
+          return setupCheck(
+            "team",
+            "Team access",
+            page.totalCount > 0 ? "review" : "needs-action",
+            page.totalCount > 0
+              ? `${activeMemberships} active of ${page.totalCount} membership(s) are visible in your manageable scope. Review each role and organization scope.`
+              : "No memberships are visible in your manageable scope.",
+            "#memberships"
+          );
+        })
+        .catch(() => setupCheck(
+          "team",
+          "Team access",
+          "not-verified",
+          "Memberships could not be verified with the current API response.",
+          "#memberships"
+        )));
+    } else {
+      tasks.push(Promise.resolve(setupCheck(
+        "team",
+        "Team access",
+        "not-verified",
+        "Membership administration access is not assigned; ask a tenant administrator to review team access."
+      )));
+    }
+
+    void Promise.all(tasks).then(results => {
+      if (current) setSetupChecks(results);
+    }).finally(() => {
+      if (current) setSetupLoading(false);
+    });
+
+    return () => { current = false; };
+  }, [
+    isActive, baseUrl, accessToken, tenantId, hospitalId, departments,
+    canReadFacilities, canReadIdentifierPolicy, canReadStaff,
+    canReadBillingCatalogue, canManageMemberships
+  ]);
+
   return <section className="section hospital-overview-section" id="overview">
     <div className="section-heading overview-heading">
       <div><label>HOSPITAL OPERATIONS</label><h2>Today at a glance</h2><p className="helper-text">{hospitalName} · Date and collection use {timeZoneId}</p></div>
@@ -113,6 +295,37 @@ export function HospitalOverview({
         <p>{collectionError || (collection ? `${collection.paymentCount.toLocaleString("en-IN")} payments · hospital-wide` : "Daily collection summary is not available")}</p>
       </article>}
     </div>
+
+    <section className="overview-setup-panel" aria-labelledby="overview-setup-title">
+      <div className="overview-setup-heading">
+        <div>
+          <span className="overview-setup-eyebrow">GETTING STARTED</span>
+          <h3 id="overview-setup-title">Hospital setup checklist</h3>
+          <p>Read-only checks based on the permissions available to your current membership. A visible record is a prompt to review, not a certification that the setup is complete.</p>
+        </div>
+        <span className="overview-setup-count">
+          {setupLoading ? "Checking…" : `${setupChecks.filter(item => item.state === "ready").length} configured · ${setupChecks.filter(item => item.state === "needs-action").length} need attention`}
+        </span>
+      </div>
+      {setupLoading && setupChecks.length === 0
+        ? <p className="overview-setup-loading" role="status">Checking available setup information…</p>
+        : <div className="overview-setup-list">
+            {setupChecks.map(item => (
+              <article className="overview-setup-item" key={item.key}>
+                <div className="overview-setup-item-copy">
+                  <strong>{item.title}</strong>
+                  <p>{item.detail}</p>
+                </div>
+                <div className="overview-setup-item-action">
+                  <span className={`overview-setup-status overview-setup-status-${item.state}`}>
+                    {item.state === "ready" ? "Configured" : item.state === "review" ? "Review" : item.state === "needs-action" ? "Setup needed" : "Not verified"}
+                  </span>
+                  {item.href && <a href={item.href}>Open</a>}
+                </div>
+              </article>
+            ))}
+          </div>}
+    </section>
 
     <div className="overview-shortcuts">
       <span>QUICK ACCESS</span>
