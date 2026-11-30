@@ -1149,20 +1149,9 @@ export function TenantMembershipManagement({
   if (!canManage) return null;
 
   return <section className="section membership-section" id="memberships">
-    <div className="section-heading"><div><label>TENANT ACCESS</label><h2>Membership administration</h2><p className="helper-text">Manage tenant roles and organization scopes. Changes are audited by the API and never grant access outside your own administrative scope.</p></div></div>
+    <div className="section-heading"><div><label>TENANT ACCESS</label><h2>People &amp; access</h2><p className="helper-text">Invite new people to this tenant, review existing memberships and manage each person’s independently scoped role assignments. The API remains the authority for every permission and scope.</p></div></div>
     {error && <p className="inline-error" role="alert">{error}</p>}
     {success && <p className="registration-success" role="status">{success}</p>}
-
-    <div className="search-panel membership-create-panel">
-      <div className="membership-panel-heading"><div><h3>Add a membership</h3><p className="helper-text">The person must already exist in the configured identity provider. Use their exact OIDC subject, not their email address. HeapCare creates the tenant membership; it does not create identity-provider users.</p></div></div>
-      <form onSubmit={submitCreate} className="membership-create-form">
-        <div><label htmlFor="membership-issuer">Identity issuer</label><input id="membership-issuer" value={currentIssuer} readOnly disabled/></div>
-        <div><label htmlFor="membership-subject">OIDC subject *</label><input id="membership-subject" value={newSubject} onChange={event=>setNewSubject(event.target.value)} maxLength={255} required disabled={busy}/></div>
-        <div><label htmlFor="membership-role">Tenant role</label><select id="membership-role" value={newRole} onChange={event=>setNewRole(event.target.value)} disabled={busy || roleOptions.filter(role => role.isActive).length === 0}><option value="">Choose an available role</option>{roleOptions.filter(role => role.isActive).map(role=><option key={role.code} value={role.code}>{role.name}</option>)}</select></div>
-        <div className="membership-scope-section"><strong>Organization scope</strong><ScopeEditor value={newScopes} onChange={setNewScopes} allowedScopeTypes={allowedScopeTypes} hospitals={hospitals} departmentsByHospital={departmentsByHospital} onLoadDepartments={loadDepartmentsForHospital} disabled={busy} idPrefix="membership-create"/></div>
-        <div className="membership-form-actions"><button type="submit" disabled={busy || !currentIssuer || !newSubject.trim() || !newRole || !validScopes(newScopes)}>{busy ? "Saving…" : "Create membership"}</button></div>
-      </form>
-    </div>
 
     <TenantInvitationManagement
       baseUrl={baseUrl}
@@ -1176,6 +1165,21 @@ export function TenantMembershipManagement({
       onLoadDepartments={loadDepartmentsForHospital}
       onBusyChange={onBusyChange}
     />
+    <details className="membership-advanced-create">
+      <summary>Manually link an existing identity</summary>
+      <div className="membership-advanced-body">
+        <div className="search-panel membership-create-panel">
+          <div className="membership-panel-heading"><div><h3>Link an existing identity</h3><p className="helper-text">Use this only when the person already has an account in the configured identity provider. Enter the exact OIDC subject; email addresses are not identity keys. For new users, use the invitation workflow above.</p></div></div>
+          <form onSubmit={submitCreate} className="membership-create-form">
+            <div><label htmlFor="membership-issuer">Identity issuer</label><input id="membership-issuer" value={currentIssuer} readOnly disabled/></div>
+            <div><label htmlFor="membership-subject">OIDC subject *</label><input id="membership-subject" value={newSubject} onChange={event=>setNewSubject(event.target.value)} maxLength={255} required disabled={busy}/></div>
+            <div><label htmlFor="membership-role">Tenant role</label><select id="membership-role" value={newRole} onChange={event=>setNewRole(event.target.value)} disabled={busy || roleOptions.filter(role => role.isActive).length === 0}><option value="">Choose an available role</option>{roleOptions.filter(role => role.isActive).map(role=><option key={role.code} value={role.code}>{role.name}</option>)}</select></div>
+            <div className="membership-scope-section"><strong>Organization scope</strong><ScopeEditor value={newScopes} onChange={setNewScopes} allowedScopeTypes={allowedScopeTypes} hospitals={hospitals} departmentsByHospital={departmentsByHospital} onLoadDepartments={loadDepartmentsForHospital} disabled={busy} idPrefix="membership-create"/></div>
+            <div className="membership-form-actions"><button type="submit" disabled={busy || !currentIssuer || !newSubject.trim() || !newRole || !validScopes(newScopes)}>{busy ? "Saving…" : "Create membership"}</button></div>
+          </form>
+        </div>
+      </div>
+    </details>
 
     <div className="membership-list-panel">
       <div className="membership-panel-heading"><div><h3>Current memberships</h3><p className="helper-text">{totalCount} membership{totalCount === 1 ? "" : "s"} in your manageable scope</p></div><button type="button" className="clinical-secondary" onClick={refreshMemberships} disabled={loading || busy}>Refresh</button></div>
@@ -1184,10 +1188,10 @@ export function TenantMembershipManagement({
           const isSelf = membership.issuer === currentIssuer && membership.subject === currentSubject;
           return <article className="membership-card" key={membership.id}>
             <div className="membership-card-main">
-              <div><strong>{membership.subject}</strong>{isSelf && <span className="membership-self">Your account</span>}<small>{membership.issuer}</small></div>
+              <div className="membership-identity-details"><span className="membership-identity-label">OIDC identity</span><strong className="membership-subject">{membership.subject}</strong>{isSelf && <span className="membership-self">Your account</span>}<small>Issuer: {membership.issuer}</small></div>
               <span className={membership.isActive ? "membership-status membership-status-active" : "membership-status membership-status-inactive"}>{membership.isActive ? "Active" : "Inactive"}</span>
             </div>
-            <div className="membership-card-meta"><span>Legacy role: <strong>{membership.role}</strong></span><span>{membership.scopes.map(scope => formatScope(scope, hospitals, departmentsByHospital)).join(" · ")}</span></div>
+            <p className="membership-access-hint">Access is granted through the role assignments below. Each assignment keeps its own role, scope and effective dates.</p>
             <TenantRoleAssignmentManagement
               baseUrl={baseUrl}
               accessToken={accessToken}
@@ -1219,7 +1223,7 @@ export function TenantMembershipManagement({
             </form> : <div className="membership-actions">
               <button type="button" className="clinical-secondary" onClick={()=>beginEdit(membership)}
                 disabled={busy || isSelf || multipleAssignmentIds.has(membership.id)}
-                title={multipleAssignmentIds.has(membership.id) ? "Use Manage role assignments to edit independent roles and scopes." : undefined}>Edit legacy access</button>
+                title={multipleAssignmentIds.has(membership.id) ? "Use Manage role assignments to edit the person’s independent roles and scopes." : undefined}>Edit membership access</button>
               {membership.isActive
                 ? <button type="button" className="queue-action-danger" onClick={()=>setConfirmTarget({id:membership.id,subject:membership.subject,active:true})} disabled={busy || isSelf}>Deactivate</button>
                 : <button type="button" className="clinical-secondary" onClick={()=>setConfirmTarget({id:membership.id,subject:membership.subject,active:false})} disabled={busy || isSelf}>Reactivate</button>}
