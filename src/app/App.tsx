@@ -1,4 +1,4 @@
-import { useCallback,useEffect,useState } from "react";
+import { useCallback,useEffect,useRef,useState } from "react";
 import type { FormEvent } from "react";
 import { Link,Route,Routes,useLocation,useNavigate } from "react-router-dom";
 import type { User } from "oidc-client-ts";
@@ -128,6 +128,7 @@ function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,departments,
   const [patientHistoryLoading,setPatientHistoryLoading]=useState(false);
   const [patientHistoryLoadingMore,setPatientHistoryLoadingMore]=useState(false);
   const [patientHistoryError,setPatientHistoryError]=useState("");
+  const patientHistoryRequestVersion=useRef(0);
   const [openingId,setOpeningId]=useState("");
   const [actionBusy,setActionBusy]=useState(false);
   const [actionError,setActionError]=useState("");
@@ -145,6 +146,7 @@ function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,departments,
 
   useEffect(()=>{
     if(!encounter||!identityConfirmed||!clinicalPatient||clinicalPatient.id!==encounter.patientId){
+      patientHistoryRequestVersion.current++;
       setPatientHistoryItems([]);
       setPatientHistoryTotalCount(0);
       setPatientHistoryPage(1);
@@ -155,6 +157,7 @@ function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,departments,
     }
 
     let cancelled=false;
+    const requestVersion=++patientHistoryRequestVersion.current;
     setPatientHistoryItems([]);
     setPatientHistoryTotalCount(0);
     setPatientHistoryPage(1);
@@ -164,17 +167,17 @@ function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,departments,
     listOpdPatientClinicalHistory(
       baseUrl,accessToken,tenantId,hospitalId,encounter.patientId,encounter.departmentId,1,25
     ).then(page=>{
-      if(cancelled)return;
+      if(cancelled||requestVersion!==patientHistoryRequestVersion.current)return;
       setPatientHistoryItems(page.items);
       setPatientHistoryTotalCount(page.totalCount);
       setPatientHistoryPage(page.page);
     }).catch(error=>{
-      if(!cancelled)setPatientHistoryError(getErrorMessage(error));
+      if(!cancelled&&requestVersion===patientHistoryRequestVersion.current)setPatientHistoryError(getErrorMessage(error));
     }).finally(()=>{
-      if(!cancelled)setPatientHistoryLoading(false);
+      if(!cancelled&&requestVersion===patientHistoryRequestVersion.current)setPatientHistoryLoading(false);
     });
 
-    return ()=>{cancelled=true;};
+    return ()=>{cancelled=true;if(patientHistoryRequestVersion.current===requestVersion)patientHistoryRequestVersion.current++;};
   },[
     baseUrl,accessToken,tenantId,hospitalId,
     encounter?.id,encounter?.patientId,encounter?.departmentId,
@@ -196,20 +199,22 @@ function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,departments,
     if(!encounter||!clinicalPatient||clinicalPatient.id!==encounter.patientId||!identityConfirmed||
       patientHistoryLoading||patientHistoryLoadingMore||patientHistoryItems.length>=patientHistoryTotalCount)return;
     const nextPage=patientHistoryPage+1;
+    const requestVersion=patientHistoryRequestVersion.current;
     setPatientHistoryLoadingMore(true);
     setPatientHistoryError("");
     try{
       const result=await listOpdPatientClinicalHistory(
         baseUrl,accessToken,tenantId,hospitalId,encounter.patientId,encounter.departmentId,nextPage,25
       );
+      if(requestVersion!==patientHistoryRequestVersion.current)return;
       setPatientHistoryItems(current=>{
         const known=new Set(current.map(item=>item.id));
         return [...current,...result.items.filter(item=>!known.has(item.id))];
       });
       setPatientHistoryTotalCount(result.totalCount);
       setPatientHistoryPage(result.page);
-    }catch(error){setPatientHistoryError(getErrorMessage(error));}
-    finally{setPatientHistoryLoadingMore(false);}
+    }catch(error){if(requestVersion===patientHistoryRequestVersion.current)setPatientHistoryError(getErrorMessage(error));}
+    finally{if(requestVersion===patientHistoryRequestVersion.current)setPatientHistoryLoadingMore(false);}
   }
 
   async function refreshQueue(){
