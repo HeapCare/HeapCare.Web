@@ -857,6 +857,118 @@ test("real Keycloak PlatformOperator can reach the control plane and close a pro
   await expect(tenantCard).toContainText("Closed tenants are terminal and cannot be reactivated.");
 });
 
+test("real Keycloak HospitalAdmin can add and revoke a separately scoped role assignment with the keyboard", async ({ page, browserName }) => {
+  test.skip(browserName !== "chromium", "This mutation test runs only in the disposable Chromium full-stack fixture.");
+
+  const manifest = loadBrowserUserManifest();
+  const credentials = loadBrowserUserForRole("tenant-a-admin");
+  const tenantId = manifest.tenantAId;
+  const hospitalId = manifest.hospitalAId;
+  expect(tenantId).toBeTruthy();
+  expect(hospitalId).toBeTruthy();
+
+  await signInWithKeycloak(page, credentials);
+  const tenantSelect = page.locator("#tenant-select");
+  await expect(tenantSelect.locator("option[value='" + tenantId + "']")).toHaveCount(1);
+  await tenantSelect.selectOption(tenantId!);
+
+  const membershipsResponsePromise = page.waitForResponse(response => {
+    const url = new URL(response.url());
+    return url.origin === "http://localhost:8081" &&
+      url.pathname === "/api/v1/tenant/memberships" &&
+      response.request().method() === "GET" &&
+      response.ok();
+  });
+  const membershipsLink = page.getByRole("link", { name: "Memberships" });
+  await membershipsLink.focus();
+  await expect(membershipsLink).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("heading", { name: "People & access" })).toBeVisible();
+
+  const membershipPage = await membershipsResponsePromise;
+  const membershipPayload = await membershipPage.json() as {
+    items: Array<{ id: string; subject: string; role: string; isActive: boolean }>;
+  };
+  const targetMembership = membershipPayload.items.find(item =>
+    item.isActive && item.role === "FacilityManager"
+  );
+  expect(targetMembership, "A separate synthetic FacilityManager membership must exist in tenant A").toBeTruthy();
+
+  const membershipCard = page.locator("article.membership-card").filter({ hasText: targetMembership!.subject });
+  await expect(membershipCard).toBeVisible();
+  const assignmentsResponsePromise = page.waitForResponse(response => {
+    const url = new URL(response.url());
+    return url.origin === "http://localhost:8081" &&
+      url.pathname === "/api/v1/tenant/memberships/" + targetMembership!.id + "/role-assignments" &&
+      response.request().method() === "GET";
+  });
+  const manageAssignments = membershipCard.getByRole("button", { name: "Manage role assignments" });
+  await manageAssignments.focus();
+  await expect(manageAssignments).toBeFocused();
+  await page.keyboard.press("Enter");
+  expect((await assignmentsResponsePromise).status()).toBe(200);
+
+  const initialManagerAssignment = membershipCard.locator(".membership-role-assignment-row").filter({ hasText: "FacilityManager" });
+  await expect(initialManagerAssignment).toContainText("Active");
+
+  const roleSelect = page.locator("#assignment-role-" + targetMembership!.id);
+  await expect(roleSelect).toBeEnabled();
+  await roleSelect.selectOption("FacilityViewer");
+  await page.locator("#assignment-create-scope-type-0").selectOption("Hospital");
+  const hospitalSelect = page.locator("#assignment-create-scope-hospital-0");
+  await expect(hospitalSelect).toBeEnabled();
+  await hospitalSelect.selectOption(hospitalId!);
+  await page.locator("#assignment-create-reason-" + targetMembership!.id).fill(
+    "Temporary read-only facility support"
+  );
+
+  const createAssignmentResponse = page.waitForResponse(response => {
+    const url = new URL(response.url());
+    return url.origin === "http://localhost:8081" &&
+      url.pathname === "/api/v1/tenant/memberships/" + targetMembership!.id + "/role-assignments" &&
+      response.request().method() === "POST";
+  });
+  const addAssignment = membershipCard.getByRole("button", { name: "Add role assignment" });
+  await addAssignment.focus();
+  await expect(addAssignment).toBeFocused();
+  await page.keyboard.press("Enter");
+  const createdAssignmentResponse = await createAssignmentResponse;
+  expect(createdAssignmentResponse.status()).toBe(201);
+  const createdAssignment = await createdAssignmentResponse.json() as { id: string; roleCode: string; status: string };
+  expect(createdAssignment.roleCode).toBe("FacilityViewer");
+  expect(createdAssignment.status).toBe("Active");
+
+  const viewerAssignment = membershipCard.locator(".membership-role-assignment-row").filter({ hasText: "FacilityViewer" });
+  await expect(viewerAssignment).toContainText("Temporary read-only facility support");
+  await expect(viewerAssignment).toContainText("Active");
+  await expect(initialManagerAssignment).toContainText("Active");
+  await expect(membershipCard.getByRole("button", { name: "Edit membership access" })).toBeDisabled();
+  await expect(membershipCard).toContainText("multiple active assignments");
+
+  const revokeRole = viewerAssignment.getByRole("button", { name: "Revoke role" });
+  await revokeRole.focus();
+  await expect(revokeRole).toBeFocused();
+  await page.keyboard.press("Enter");
+  const revokeReason = viewerAssignment.getByLabel("Reason *");
+  await revokeReason.fill("Temporary read-only facility support completed");
+  const revokeResponse = page.waitForResponse(response => {
+    const url = new URL(response.url());
+    return url.origin === "http://localhost:8081" &&
+      url.pathname === "/api/v1/tenant/memberships/" + targetMembership!.id +
+        "/role-assignments/" + createdAssignment.id + "/revoke" &&
+      response.request().method() === "POST";
+  });
+  const confirmRevoke = viewerAssignment.getByRole("button", { name: "Confirm revoke" });
+  await confirmRevoke.focus();
+  await expect(confirmRevoke).toBeFocused();
+  await page.keyboard.press("Enter");
+  expect((await revokeResponse).status()).toBe(200);
+
+  await expect(viewerAssignment).toContainText("Revoked");
+  await expect(initialManagerAssignment).toContainText("Active");
+  await expect(membershipCard.getByRole("button", { name: "Edit membership access" })).toBeEnabled();
+});
+
 test("real Keycloak HospitalAdmin can create, resend and revoke a tenant invitation in People & access", async ({ page, browserName }) => {
   test.skip(
     browserName !== "chromium",
