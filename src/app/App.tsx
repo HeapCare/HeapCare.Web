@@ -1073,6 +1073,10 @@ function Workspace() {
           canReadBilling={canReadBilling}
           canReadPatients={canReadPatients}
           canReadStaff={canReadStaff}
+          canReadFacilities={canReadFacilities}
+          canReadIdentifierPolicy={canReadIdentifierPolicy}
+          canReadBillingCatalogue={hasPermission("billing.invoice.read")}
+          canManageMemberships={canManageMemberships}
           isActive={activeSection === "overview"}
         /></div>}
 
