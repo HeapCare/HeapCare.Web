@@ -17,7 +17,7 @@ import { PatientIdentifierPolicyManagement } from "../features/reception/Patient
 import { TenantMembershipManagement } from "../features/memberships/TenantMembershipManagement";
 import { TenantRoleManagement } from "../features/memberships/TenantRoleManagement";
 import { PlatformTenantManagement } from "../features/platform/PlatformTenantManagement";
-import { readWorkspaceSelection, resolveHospitalSelection, resolveTenantSelection, writeWorkspaceSelection, WORKSPACE_TENANT_SELECTION_KEY, workspaceHospitalSelectionKey } from "./workspaceSelection";
+import { readWorkspaceSelection, resolveDepartmentSelection, resolveHospitalSelection, resolveTenantSelection, writeWorkspaceSelection, WORKSPACE_TENANT_SELECTION_KEY, workspaceDepartmentSelectionKey, workspaceHospitalSelectionKey } from "./workspaceSelection";
 import { getCanonicalWorkspaceLocation, getRequestedWorkspaceSection, isWorkspaceModuleSection } from "./workspaceRoutes";
 import {
   ApiError,
@@ -109,7 +109,7 @@ function patientName(patient: Patient): string {
 }
 
 
-function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,departments,permissions,onBusyChange}:{baseUrl:string;accessToken:string;tenantId:string;hospitalId:string;departments:Department[];permissions:string[];onBusyChange:(busy:boolean)=>void}) {
+function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,departments,permissions,preferredDepartmentId,onDepartmentChange,onBusyChange}:{baseUrl:string;accessToken:string;tenantId:string;hospitalId:string;departments:Department[];permissions:string[];preferredDepartmentId:string;onDepartmentChange:(departmentId:string)=>void;onBusyChange:(busy:boolean)=>void}) {
   const [departmentId,setDepartmentId]=useState("");
   const [queueDate,setQueueDate]=useState(localDateToday());
   const [queue,setQueue]=useState<QueueEntry[]>([]);
@@ -131,7 +131,7 @@ function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,departments,
   const [amendmentReason,setAmendmentReason]=useState("");
   const [amendmentContent,setAmendmentContent]=useState("");
 
-  useEffect(()=>{setDepartmentId(current=>departments.some(x=>x.id===current)?current:departments.length===1?departments[0].id:"");},[departments]);
+  useEffect(()=>{setDepartmentId(current=>departments.some(x=>x.id===preferredDepartmentId)?preferredDepartmentId:departments.some(x=>x.id===current)?current:departments.length===1?departments[0].id:"");},[departments,preferredDepartmentId]);
   const clinicalQueue=queue.filter(x=>x.status==="InProgress"||x.status==="Completed");
   const canManageEncounter=permissions.includes("encounter.manage");
   const canSignEncounter=permissions.includes("encounter.sign");
@@ -219,7 +219,7 @@ function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,departments,
     <div className="section-heading"><div><label>CLINICAL WORKSPACE</label><h2>Outpatient consultations</h2><p className="helper-text">Clinical records are separate from queue operations. Only authorized ClinicalUser memberships can access this workspace.</p></div></div>
     <div className="search-panel clinical-panel">
       <div className="appointment-grid">
-        <div><label htmlFor="clinical-department">Department</label><select id="clinical-department" value={departmentId} onChange={e=>{setDepartmentId(e.target.value);setQueue([]);setEncounter(null);}} disabled={actionBusy||loadingQueue}><option value="">Select department</option>{departments.map(d=><option key={d.id} value={d.id}>{d.name}{d.code?" · "+d.code:""}</option>)}</select></div>
+        <div><label htmlFor="clinical-department">Department</label><select id="clinical-department" value={departmentId} onChange={e=>{setDepartmentId(e.target.value);onDepartmentChange(e.target.value);setQueue([]);setEncounter(null);}} disabled={actionBusy||loadingQueue}><option value="">Select department</option>{departments.map(d=><option key={d.id} value={d.id}>{d.name}{d.code?" · "+d.code:""}</option>)}</select></div>
         <div><label htmlFor="clinical-queue-date">Queue date</label><input id="clinical-queue-date" type="date" value={queueDate} onChange={e=>{setQueueDate(e.target.value);setQueue([]);setEncounter(null);}} disabled={actionBusy||loadingQueue}/></div>
       </div>
       <div className="registration-actions"><button type="button" onClick={refreshQueue} disabled={!departmentId||loadingQueue||actionBusy}>{loadingQueue?"Loading clinical queue…":"Refresh clinical queue"}</button></div>
@@ -400,6 +400,7 @@ function Workspace() {
   const [departmentsLoading,setDepartmentsLoading] = useState(false);
   const [departmentsError,setDepartmentsError] = useState("");
   const [selectedDepartmentId,setSelectedDepartmentId] = useState("");
+  const [departmentListContextKey,setDepartmentListContextKey] = useState("");
   const [selectedPatient,setSelectedPatient] = useState<Patient|null>(null);
   const [appointmentDate,setAppointmentDate] = useState(localDateToday());
   const [availabilitySessions,setAvailabilitySessions] = useState<AvailabilitySession[]>([]);
@@ -437,6 +438,9 @@ function Workspace() {
   const [tenantRoleRevision,setTenantRoleRevision] = useState(0);
   const [platformBusy,setPlatformBusy] = useState(false);
   const [activeSection,setActiveSection] = useState("");
+  const departmentSelectionKey = user && selectedTenantId && selectedHospitalId
+    ? workspaceDepartmentSelectionKey(selectedTenantId,selectedHospitalId,String(user.profile.iss ?? ""),String(user.profile.sub ?? ""))
+    : "";
 
   useEffect(() => {
     const manager = userManager;
@@ -573,16 +577,35 @@ function Workspace() {
 
   useEffect(() => {
     if (!user || !apiBaseUrl || !selectedTenantId || !selectedHospitalId) {
-      setDepartments([]); setSelectedDepartmentId(""); return;
+      setDepartments([]);
+      setSelectedDepartmentId("");
+      setDepartmentListContextKey("");
+      return;
     }
     let active=true;
+    const currentContextDepartmentId = departmentListContextKey === departmentSelectionKey
+      ? selectedDepartmentId
+      : "";
+    const storedDepartmentId = departmentSelectionKey ? readWorkspaceSelection(departmentSelectionKey) : "";
+    setDepartmentListContextKey("");
     setDepartmentsLoading(true); setDepartmentsError("");
     listDepartments(apiBaseUrl,user.access_token,selectedTenantId,selectedHospitalId)
-      .then(page=>{if(active){setDepartments(page.items);setSelectedDepartmentId(current=>page.items.some(x=>x.id===current)?current:page.items.length===1?page.items[0].id:"");}})
+      .then(page=>{if(active){
+        const nextDepartmentId = resolveDepartmentSelection(page.items,currentContextDepartmentId,storedDepartmentId);
+        setDepartments(page.items);
+        setSelectedDepartmentId(nextDepartmentId);
+        setDepartmentListContextKey(departmentSelectionKey);
+      }})
       .catch(error=>{if(active)setDepartmentsError(getErrorMessage(error));})
       .finally(()=>{if(active)setDepartmentsLoading(false);});
     return ()=>{active=false;};
-  },[user,selectedTenantId,selectedHospitalId]);
+  },[user,selectedTenantId,selectedHospitalId,departmentSelectionKey]);
+
+  useEffect(() => {
+    if (!departmentSelectionKey || departmentListContextKey !== departmentSelectionKey) return;
+    const isAccessible = departments.some(item => item.id === selectedDepartmentId);
+    writeWorkspaceSelection(departmentSelectionKey,isAccessible ? selectedDepartmentId : "");
+  },[departments,departmentListContextKey,departmentSelectionKey,selectedDepartmentId]);
 
   const selectedContext = contexts.find(value => value.tenantId === selectedTenantId);
   const selectedHospital = hospitals.find(value => value.id === selectedHospitalId);
@@ -960,17 +983,19 @@ function Workspace() {
     if (!user || !apiBaseUrl || !selectedTenantId || !selectedHospitalId) {
       setDepartments([]);
       setSelectedDepartmentId("");
+      setDepartmentListContextKey("");
       setDepartmentsLoading(false);
       return;
     }
     setDepartmentsLoading(true);
     try {
+      const storedDepartmentId = departmentSelectionKey ? readWorkspaceSelection(departmentSelectionKey) : "";
+      const currentDepartmentId = departmentListContextKey === departmentSelectionKey ? selectedDepartmentId : "";
       const page = await listDepartments(apiBaseUrl,user.access_token,selectedTenantId,selectedHospitalId);
+      const nextDepartmentId = resolveDepartmentSelection(page.items,currentDepartmentId,storedDepartmentId);
       setDepartments(page.items);
-      setSelectedDepartmentId(current =>
-        page.items.some(item => item.id === current)
-          ? current
-          : page.items.length === 1 ? page.items[0].id : "");
+      setSelectedDepartmentId(nextDepartmentId);
+      setDepartmentListContextKey(departmentSelectionKey);
     } finally {
       setDepartmentsLoading(false);
     }
@@ -1190,6 +1215,7 @@ function Workspace() {
           departments={departments}
           preferredDepartmentId={selectedDepartmentId}
           isActive={activeSection === "appointment-management"}
+          onDepartmentChange={setSelectedDepartmentId}
           canRead={canReadAppointments}
           canManage={canManageAppointments}
           canPublishAvailability={canPublishAvailability}
@@ -1203,9 +1229,9 @@ function Workspace() {
           />
         </div>}
 
-        {canReadBilling && selectedTenantId && selectedHospitalId && user && <div className="workspace-route" hidden={activeSection !== "billing"}><BillingWorkspace baseUrl={apiBaseUrl} accessToken={user.access_token} tenantId={selectedTenantId} hospitalId={selectedHospitalId} departments={departments} permissions={selectedContext?.permissions??[]} preferredDepartmentId={selectedDepartmentId} isActive={activeSection === "billing"}/></div>}
+        {canReadBilling && selectedTenantId && selectedHospitalId && user && <div className="workspace-route" hidden={activeSection !== "billing"}><BillingWorkspace baseUrl={apiBaseUrl} accessToken={user.access_token} tenantId={selectedTenantId} hospitalId={selectedHospitalId} departments={departments} permissions={selectedContext?.permissions??[]} preferredDepartmentId={selectedDepartmentId} onDepartmentChange={setSelectedDepartmentId} isActive={activeSection === "billing"}/></div>}
 
-        {isClinicalWorkspace && selectedTenantId && selectedHospitalId && user && <div className="workspace-route" hidden={activeSection !== "clinical"}><ClinicalWorkspace baseUrl={apiBaseUrl} accessToken={user.access_token} tenantId={selectedTenantId} hospitalId={selectedHospitalId} departments={departments} permissions={selectedContext?.permissions??[]} onBusyChange={setClinicalBusy}/></div>}
+        {isClinicalWorkspace && selectedTenantId && selectedHospitalId && user && <div className="workspace-route" hidden={activeSection !== "clinical"}><ClinicalWorkspace baseUrl={apiBaseUrl} accessToken={user.access_token} tenantId={selectedTenantId} hospitalId={selectedHospitalId} departments={departments} permissions={selectedContext?.permissions??[]} preferredDepartmentId={selectedDepartmentId} onDepartmentChange={setSelectedDepartmentId} onBusyChange={setClinicalBusy}/></div>}
 
         {canRegisterPatients && <div className="workspace-route" hidden={activeSection !== "patient-registration"}>
           <PatientRegistrationWorkspace
