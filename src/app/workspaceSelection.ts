@@ -1,10 +1,21 @@
 export const WORKSPACE_TENANT_SELECTION_KEY = "heapcare.workspace.tenantId";
 const WORKSPACE_HOSPITAL_SELECTION_PREFIX = "heapcare.workspace.hospitalId.";
+const WORKSPACE_DEPARTMENT_SELECTION_PREFIX = "heapcare.workspace.departmentId.";
 const LEGACY_TENANT_SELECTION_KEY = "compile" + "care.workspace.tenantId";
 const LEGACY_HOSPITAL_SELECTION_PREFIX = "compile" + "care.workspace.hospitalId.";
 
 export function workspaceHospitalSelectionKey(tenantId: string): string {
   return `${WORKSPACE_HOSPITAL_SELECTION_PREFIX}${tenantId}`;
+}
+
+export function workspaceDepartmentSelectionKey(
+  tenantId: string,
+  hospitalId: string,
+  issuer: string,
+  subject: string
+): string {
+  return `${WORKSPACE_DEPARTMENT_SELECTION_PREFIX}${[tenantId, hospitalId, issuer, subject]
+    .map(value => encodeURIComponent(value)).join(".")}`;
 }
 
 function legacySelectionKey(key: string): string | null {
@@ -58,4 +69,16 @@ export function resolveHospitalSelection<T extends { id: string }>(
 ): string {
   if (storedHospitalId && hospitals.some(hospital => hospital.id === storedHospitalId)) return storedHospitalId;
   return hospitals.length === 1 ? hospitals[0].id : "";
+}
+
+export function resolveDepartmentSelection<T extends { id: string }>(
+  departments: T[],
+  currentDepartmentId: string,
+  storedDepartmentId: string
+): string {
+  if (currentDepartmentId && departments.some(department => department.id === currentDepartmentId))
+    return currentDepartmentId;
+  if (storedDepartmentId && departments.some(department => department.id === storedDepartmentId))
+    return storedDepartmentId;
+  return departments.length === 1 ? departments[0].id : "";
 }
