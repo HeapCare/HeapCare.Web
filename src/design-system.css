@@ -1877,6 +1877,15 @@ a {
 .membership-history-entry > p { margin: 0; overflow-wrap: anywhere; }
 .membership-history-entry .membership-card-main { align-items: flex-start; }
 .membership-history-entry .helper-text { overflow-wrap: anywhere; }
+.membership-history-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--cc-border);
+}
 @media (max-width: 760px) {
   .membership-role-assignment-row .membership-card-meta { grid-template-columns: minmax(0, 1fr); }
   .membership-role-assignment-panel > .membership-panel-heading { align-items: flex-start; flex-direction: column; }
