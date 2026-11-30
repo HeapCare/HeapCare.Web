@@ -242,15 +242,27 @@
   #billing[data-print-target="invoice"] .billing-invoice *,
   #billing[data-print-target="receipt"] .billing-receipt,
   #billing[data-print-target="receipt"] .billing-receipt *{visibility:visible!important}
-  #billing[data-print-target="invoice"] .billing-invoice,
-  #billing[data-print-target="receipt"] .billing-receipt{
-    position:fixed;left:0;top:0;width:100%;margin:0;padding:0;border:0;border-radius:0;
-    background:#fff;box-shadow:none;color:#111
-  }
+  #billing[data-print-target="invoice"] .section-heading,
+  #billing[data-print-target="invoice"] .billing-toolbar,
+  #billing[data-print-target="invoice"] .billing-grid,
+  #billing[data-print-target="invoice"] .billing-catalogue,
+  #billing[data-print-target="invoice"] .billing-report,
   #billing[data-print-target="invoice"] .billing-payment-form,
   #billing[data-print-target="invoice"] .billing-payment-history,
   #billing[data-print-target="invoice"] .billing-receipt,
-  .billing-document-actions{display:none!important}
+  #billing[data-print-target="invoice"] .billing-document-actions,
+  #billing[data-print-target="receipt"] .section-heading,
+  #billing[data-print-target="receipt"] .billing-toolbar,
+  #billing[data-print-target="receipt"] .billing-grid,
+  #billing[data-print-target="receipt"] .billing-catalogue,
+  #billing[data-print-target="receipt"] .billing-report,
+  #billing[data-print-target="receipt"] .billing-invoice > :not(.billing-receipt){display:none!important}
+  #billing[data-print-target="invoice"] .billing-invoice,
+  #billing[data-print-target="receipt"] .billing-invoice,
+  #billing[data-print-target="receipt"] .billing-receipt{
+    position:static!important;width:auto;margin:0;padding:0;border:0;border-radius:0;
+    background:#fff;box-shadow:none;color:#111
+  }
   .billing-document-header{break-inside:avoid;border-bottom:1px solid #888;margin-bottom:12px;padding-bottom:10px}
   .billing-document-header h2{font-size:17px;color:#111}
   .billing-document-kicker,.billing-document-header p,.billing-document-meta,.billing-document-disclaimer{color:#444}
