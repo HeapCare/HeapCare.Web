@@ -1,4 +1,5 @@
 import { render,screen } from "@testing-library/react";
+import type { ComponentProps } from "react";
 import { describe,expect,it,vi } from "vitest";
 import type { Department } from "../../api/heapcare";
 import { ClinicalWorkspace } from "./ClinicalWorkspace";
@@ -8,10 +9,10 @@ const departments: Department[] = [
   { id: "department-b", hospitalId: "hospital-a", name: "Cardiology", code: "CARD" }
 ];
 
-function renderWorkspace(values: Partial<React.ComponentProps<typeof ClinicalWorkspace>> = {}) {
+function renderWorkspace(values: Partial<ComponentProps<typeof ClinicalWorkspace>> = {}) {
   const onDepartmentChange = vi.fn();
   const onBusyChange = vi.fn();
-  const props: React.ComponentProps<typeof ClinicalWorkspace> = {
+  const props: ComponentProps<typeof ClinicalWorkspace> = {
     baseUrl: "https://api.example.test",
     accessToken: "synthetic-test-token",
     tenantId: "tenant-a",
