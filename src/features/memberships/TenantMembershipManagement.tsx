@@ -118,6 +118,7 @@ function ScopeEditor({
 }
 
 interface Props {
+  isActive?: boolean;
   baseUrl: string;
   accessToken: string;
   tenantId: string;
@@ -578,6 +579,7 @@ interface InvitationRoleDraft {
 }
 
 interface InvitationManagerProps {
+  isActive: boolean;
   baseUrl: string;
   accessToken: string;
   tenantId: string;
@@ -630,7 +632,7 @@ function localDateTimeToIso(value: string): string | null {
 }
 
 function TenantInvitationManagement({
-  baseUrl, accessToken, tenantId, roleOptions, allowedScopeTypes, adminScopes,
+  isActive, baseUrl, accessToken, tenantId, roleOptions, allowedScopeTypes, adminScopes,
   hospitals, departmentsByHospital, onLoadDepartments, onBusyChange
 }: InvitationManagerProps) {
   const [invitations, setInvitations] = useState<TenantInvitation[]>([]);
@@ -668,6 +670,7 @@ function TenantInvitationManagement({
   }
 
   useEffect(() => {
+    if (!isActive) return;
     let active = true;
     setLoading(true);
     listTenantInvitations(baseUrl, accessToken, tenantId)
@@ -675,7 +678,7 @@ function TenantInvitationManagement({
       .catch(cause => { if (active) setError(getInvitationErrorMessage(cause)); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [baseUrl, accessToken, tenantId]);
+  }, [isActive, baseUrl, accessToken, tenantId]);
 
   useEffect(() => {
     if (draftRoles.length > 0 || roleOptions.filter(role => role.isActive).length === 0) return;
@@ -688,8 +691,9 @@ function TenantInvitationManagement({
   }, [draftRoles.length, roleOptions, adminScopes, allowedScopeTypes, hospitals]);
 
   useEffect(() => {
+    if (!isActive) return;
     invitationScopeKey.split("|").filter(Boolean).forEach(id => onLoadDepartments(id));
-  }, [invitationScopeKey, onLoadDepartments]);
+  }, [isActive, invitationScopeKey, onLoadDepartments]);
 
   function updateDraftRole(index: number, patch: Partial<InvitationRoleDraft>) {
     setDraftRoles(current => current.map((item, position) =>
@@ -967,6 +971,7 @@ function TenantInvitationManagement({
 }
 
 export function TenantMembershipManagement({
+  isActive = true,
   baseUrl, accessToken, tenantId, currentIssuer, currentSubject, permissions, scopes, hospitals, roleRevision, onBusyChange
 }: Props) {
   const canManage = permissions.includes("membership.manage");
@@ -1005,7 +1010,7 @@ export function TenantMembershipManagement({
     .join("|");
 
   async function loadDepartmentsForHospital(hospitalId: string) {
-    if (!hospitalId || departmentsByHospital[hospitalId] || departmentLoads.includes(hospitalId)) return;
+    if (!isActive || !hospitalId || departmentsByHospital[hospitalId] || departmentLoads.includes(hospitalId)) return;
     setDepartmentLoads(current => [...current, hospitalId]);
     try {
       const result = await listDepartments(baseUrl, accessToken, tenantId, hospitalId);
@@ -1030,8 +1035,9 @@ export function TenantMembershipManagement({
   }, [allowedScopeTypes, hospitals, scopes, newScopes.length]);
 
   useEffect(() => {
+    if (!isActive) return;
     departmentScopeKey.split("|").filter(Boolean).forEach(id => { void loadDepartmentsForHospital(id); });
-  }, [departmentScopeKey]);
+  }, [isActive, departmentScopeKey]);
 
   async function refreshMemberships() {
     setLoading(true);
@@ -1049,6 +1055,7 @@ export function TenantMembershipManagement({
   }
 
   useEffect(() => {
+    if (!isActive) return;
     let active = true;
     setLoading(true);
     Promise.all([
@@ -1068,7 +1075,7 @@ export function TenantMembershipManagement({
       .catch(cause => { if (active) setError(getErrorMessage(cause)); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [baseUrl, accessToken, tenantId, page, roleRevision]);
+  }, [isActive, baseUrl, accessToken, tenantId, page, roleRevision]);
 
   async function runMutation(action: () => Promise<void>, message: string) {
     setBusy(true);
@@ -1164,6 +1171,7 @@ export function TenantMembershipManagement({
     {success && <p className="registration-success" role="status">{success}</p>}
 
     <TenantInvitationManagement
+      isActive={isActive}
       baseUrl={baseUrl}
       accessToken={accessToken}
       tenantId={tenantId}
