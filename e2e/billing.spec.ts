@@ -1688,12 +1688,12 @@ test("receipt omits an empty optional reconciliation reference", async ({ page }
     (window as Window & { __heapCarePrintCount?: number }).__heapCarePrintCount ?? 0
   )).toBe(2);
   await expectInvoicePrintIsolation(page);
-  await page.evaluate(() => window.dispatchEvent(new Event("afterprint")));
 
   const pdf = await page.pdf({ format: "A4", printBackground: true, preferCSSPageSize: true });
   const pdfSource = pdf.toString("latin1");
   const printedPageCount = (pdfSource.match(/\/Type\s*\/Page\b/g) ?? []).length;
   expect(printedPageCount, "The long selected invoice should produce multiple A4 print pages").toBeGreaterThan(1);
+  await page.evaluate(() => window.dispatchEvent(new Event("afterprint")));
 
   await page.getByRole("button", { name: "View receipt" }).click();
   await expect(page.getByText(secondReceiptNumber)).toBeVisible();
