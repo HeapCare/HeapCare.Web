@@ -1130,6 +1130,18 @@ export interface OpdEncounter {
   closedAtUtc:string|null; cancellationReason:string|null; amendments:OpdEncounterAmendment[];
 }
 export interface OpdEncounterNoteInput { chiefComplaint:string|null; history:string|null; examination:string|null; assessment:string|null; plan:string|null; }
+export interface OpdEncounterHistoryItem {
+  id:string;
+  departmentId:string;
+  departmentName:string;
+  status:OpdEncounterStatus;
+  startedAtUtc:string;
+  signedAtUtc:string|null;
+  closedAtUtc:string|null;
+  hasAmendments:boolean;
+}
+export interface OpdEncounterHistoryPage extends Page<OpdEncounterHistoryItem> {}
+
 export interface OpdEncounterAmendmentInput { reason:string; content:string; }
 export interface OpdEncounterCancelInput { reason:string; }
 
@@ -1176,6 +1188,26 @@ export function closeOpdEncounter(baseUrl:string,accessToken:string,tenantId:str
 }
 export function cancelOpdEncounter(baseUrl:string,accessToken:string,tenantId:string,hospitalId:string,encounterId:string,input:OpdEncounterCancelInput):Promise<OpdEncounter>{
   return postJson(baseUrl,`${opdEncounterPath(hospitalId,encounterId)}/cancel`,accessToken,tenantId,input);
+}
+
+export function listOpdPatientClinicalHistory(
+  baseUrl:string,
+  accessToken:string,
+  tenantId:string,
+  hospitalId:string,
+  patientId:string,
+  departmentId?:string,
+  page=1,
+  pageSize=25
+):Promise<OpdEncounterHistoryPage>{
+  const query=new URLSearchParams({page:String(page),pageSize:String(pageSize)});
+  if(departmentId)query.set("departmentId",departmentId);
+  return getJson(
+    baseUrl,
+    `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/opd/patients/${encodeURIComponent(patientId)}/clinical-history?${query.toString()}`,
+    accessToken,
+    tenantId
+  );
 }
 
 
