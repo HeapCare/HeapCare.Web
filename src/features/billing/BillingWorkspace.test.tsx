@@ -1,8 +1,8 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ComponentProps } from "react";
-import { listBillingServiceItems, listQueue } from "../../api/heapcare";
-import type { Department } from "../../api/heapcare";
+import { getBillingReceipt, getInvoiceForVisit, listBillingPayments, listBillingServiceItems, listQueue } from "../../api/heapcare";
+import type { BillingInvoice, BillingPayment, BillingReceipt, Department, QueueEntry } from "../../api/heapcare";
 import { BillingWorkspace } from "./BillingWorkspace";
 
 vi.mock("../../api/heapcare", () => ({
@@ -39,6 +39,35 @@ const departmentB: Department = {
 
 const listQueueMock = vi.mocked(listQueue);
 const listServicesMock = vi.mocked(listBillingServiceItems);
+const getInvoiceMock = vi.mocked(getInvoiceForVisit);
+const listPaymentsMock = vi.mocked(listBillingPayments);
+const getReceiptMock = vi.mocked(getBillingReceipt);
+
+const billableVisit: QueueEntry = {
+  id: "queue-visit-1", hospitalId: "hospital-1", departmentId: departmentA.id,
+  queueDateLocal: "2026-11-30", tokenNumber: 17, status: "Completed",
+  checkedInAtUtc: "2026-11-30T04:00:00Z", calledAtUtc: null,
+  startedAtUtc: "2026-11-30T04:05:00Z", completedAtUtc: "2026-11-30T04:30:00Z"
+};
+const operationalInvoice: BillingInvoice = {
+  id: "invoice-1", hospitalId: "hospital-1", queueEntryId: billableVisit.id,
+  patientId: "patient-private-123", invoiceNumber: "INV-20261130-A1B2C3D4",
+  issuedAtUtc: "2026-11-30T04:40:00Z", status: "PartiallyPaid",
+  subtotal: 1500, amountPaid: 500, balanceDue: 1000,
+  lines: [{
+    id: "line-1", serviceCode: "CONSULT", description: "Consultation",
+    quantity: 1, unitPrice: 1500, lineTotal: 1500
+  }]
+};
+const operationalPayment: BillingPayment = {
+  id: "payment-1", invoiceId: operationalInvoice.id, receiptNumber: "RCP-20261130-0001",
+  amount: 500, method: "UPI", reference: "TXN-REF-01", paidAtUtc: "2026-11-30T05:00:00Z"
+};
+const operationalReceipt: BillingReceipt = {
+  receiptNumber: operationalPayment.receiptNumber, invoiceNumber: operationalInvoice.invoiceNumber,
+  hospitalId: "hospital-1", patientId: "patient-private-123", amount: 500,
+  method: "UPI", reference: "TXN-REF-01", paidAtUtc: operationalPayment.paidAtUtc
+};
 
 function renderBilling(overrides: Partial<ComponentProps<typeof BillingWorkspace>> = {}) {
   const props: ComponentProps<typeof BillingWorkspace> = {
@@ -46,6 +75,7 @@ function renderBilling(overrides: Partial<ComponentProps<typeof BillingWorkspace
     accessToken: "test-access-token",
     tenantId: "tenant-1",
     hospitalId: "hospital-1",
+    hospitalName: "Akola General Hospital",
     departments: [departmentA, departmentB],
     departmentsLoading: false,
     permissions: ["billing.invoice.read"],
@@ -62,6 +92,9 @@ describe("BillingWorkspace automatic visit loading", () => {
   beforeEach(() => {
     vi.resetAllMocks();
     listServicesMock.mockResolvedValue([]);
+    getInvoiceMock.mockResolvedValue(operationalInvoice);
+    listPaymentsMock.mockResolvedValue([]);
+    getReceiptMock.mockResolvedValue(operationalReceipt);
     listQueueMock.mockResolvedValue({
       items: [],
       page: 1,
@@ -145,6 +178,7 @@ describe("BillingWorkspace automatic visit loading", () => {
       accessToken="test-access-token"
       tenantId="tenant-1"
       hospitalId="hospital-1"
+      hospitalName="Akola General Hospital"
       departments={[departmentA, departmentB]}
       departmentsLoading={false}
       permissions={["billing.invoice.manage"]}
@@ -154,6 +188,69 @@ describe("BillingWorkspace automatic visit loading", () => {
     />);
     expect(await screen.findByText("Select an eligible OPD visit before issuing an invoice.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Issue invoice" })).toHaveAttribute("aria-describedby", "billing-invoice-prerequisite");
+  });
+
+  it("prints only the selected operational invoice without displaying internal patient identifiers", async () => {
+    listQueueMock.mockResolvedValue({
+      items: [billableVisit], page: 1, pageSize: 50, totalCount: 1, totalPages: 1
+    });
+    const print = vi.fn();
+    Object.defineProperty(window, "print", { configurable: true, value: print });
+    renderBilling({
+      preferredDepartmentId: departmentA.id,
+      permissions: ["billing.invoice.read", "billing.invoice.manage"],
+      isActive: false
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Load billable visits" }));
+    fireEvent.change(await screen.findByLabelText("In-progress or completed visit"), {
+      target: { value: billableVisit.id }
+    });
+
+    expect(await screen.findByRole("heading", { name: operationalInvoice.invoiceNumber })).toBeInTheDocument();
+    expect(screen.getByText("Akola General Hospital")).toBeInTheDocument();
+    expect(screen.getByText("Consultation")).toBeInTheDocument();
+    expect(screen.getByText("Operational invoice · Not a statutory tax invoice")).toBeInTheDocument();
+    expect(screen.queryByText(operationalInvoice.patientId)).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Print invoice" }));
+    await waitFor(() => expect(print).toHaveBeenCalledTimes(1));
+    expect(document.querySelector("#billing")).toHaveAttribute("data-print-target", "invoice");
+
+    window.dispatchEvent(new Event("afterprint"));
+    await waitFor(() => expect(document.querySelector("#billing")).not.toHaveAttribute("data-print-target"));
+  });
+
+  it("prints only the selected payment receipt and does not expose PatientId", async () => {
+    listQueueMock.mockResolvedValue({
+      items: [billableVisit], page: 1, pageSize: 50, totalCount: 1, totalPages: 1
+    });
+    listPaymentsMock.mockResolvedValue([operationalPayment]);
+    const print = vi.fn();
+    Object.defineProperty(window, "print", { configurable: true, value: print });
+    renderBilling({
+      preferredDepartmentId: departmentA.id,
+      permissions: ["billing.invoice.read", "billing.invoice.manage"],
+      isActive: false
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Load billable visits" }));
+    fireEvent.change(await screen.findByLabelText("In-progress or completed visit"), {
+      target: { value: billableVisit.id }
+    });
+    fireEvent.click(await screen.findByRole("button", { name: "View receipt" }));
+
+    expect(await screen.findByText(operationalReceipt.receiptNumber)).toBeInTheDocument();
+    expect(screen.getByText("Operational payment receipt · Not a tax invoice")).toBeInTheDocument();
+    expect(screen.getByText("Reconciliation reference: TXN-REF-01")).toBeInTheDocument();
+    expect(screen.queryByText(operationalReceipt.patientId)).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Print receipt" }));
+    await waitFor(() => expect(print).toHaveBeenCalledTimes(1));
+    expect(document.querySelector("#billing")).toHaveAttribute("data-print-target", "receipt");
+
+    window.dispatchEvent(new Event("afterprint"));
+    await waitFor(() => expect(document.querySelector("#billing")).not.toHaveAttribute("data-print-target"));
   });
 
   it("does not load visits when the workspace is inactive", () => {

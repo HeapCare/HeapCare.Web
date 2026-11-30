@@ -220,11 +220,66 @@
 .billing-receipt button{justify-self:start;margin-top:6px;background:#0e827c;border-color:#0e827c;color:#fff}
 .billing-receipt{display:grid;gap:6px}
 @media(max-width:600px){.billing-payment-history-row{align-items:flex-start;flex-direction:column}.billing-payment-history-row button{width:100%;min-height:38px}}
+.billing-document-header{
+  display:flex;justify-content:space-between;align-items:flex-start;gap:20px;
+  padding-bottom:14px;border-bottom:1px solid #e3eaee;margin-bottom:14px
+}
+.billing-document-header>div{display:grid;gap:5px}
+.billing-document-kicker{font-size:9px;font-weight:850;letter-spacing:1.1px;color:#758b98}
+.billing-document-header h2{font-size:18px;margin:0;color:#18364a}
+.billing-document-header p{font-size:10px;margin:0;color:#6f8491}
+.billing-document-type{font-size:11px;font-weight:850;letter-spacing:1px;color:#31566b}
+.billing-document-meta{display:flex;flex-wrap:wrap;gap:12px;margin:10px 0 4px;color:#687f8c;font-size:10px}
+.billing-document-disclaimer{margin:16px 0 0;padding-top:10px;border-top:1px solid #e4eaee;color:#748894;font-size:9px;line-height:1.5}
+.billing-document-actions{display:flex;justify-content:flex-end;margin-top:14px}
+.billing-print-action{border:0;border-radius:8px;background:#0e827c;color:#fff;padding:9px 13px;font-size:11px;font-weight:750;cursor:pointer}
+.billing-print-action:hover{background:#0b716c}
 @media print{
+  @page{size:A4;margin:14mm}
+  html,body{min-height:0!important;background:#fff!important}
   body *{visibility:hidden!important}
-  .billing-receipt,.billing-receipt *{visibility:visible!important}
-  .billing-receipt{position:absolute;left:0;top:0;width:100%;margin:0;padding:24px;border:0;border-radius:0;background:#fff;box-shadow:none;color:#111}
-  .billing-receipt button{display:none!important}
+  #billing[data-print-target="invoice"] .billing-invoice,
+  #billing[data-print-target="invoice"] .billing-invoice *,
+  #billing[data-print-target="receipt"] .billing-receipt,
+  #billing[data-print-target="receipt"] .billing-receipt *{visibility:visible!important}
+  #billing[data-print-target="invoice"] .section-heading,
+  #billing[data-print-target="invoice"] .billing-toolbar,
+  #billing[data-print-target="invoice"] .billing-grid,
+  #billing[data-print-target="invoice"] .billing-catalogue,
+  #billing[data-print-target="invoice"] .billing-report,
+  #billing[data-print-target="invoice"] .billing-payment-form,
+  #billing[data-print-target="invoice"] .billing-payment-history,
+  #billing[data-print-target="invoice"] .billing-receipt,
+  #billing[data-print-target="invoice"] .billing-document-actions,
+  #billing[data-print-target="receipt"] .section-heading,
+  #billing[data-print-target="receipt"] .billing-toolbar,
+  #billing[data-print-target="receipt"] .billing-grid,
+  #billing[data-print-target="receipt"] .billing-catalogue,
+  #billing[data-print-target="receipt"] .billing-report,
+  #billing[data-print-target="receipt"] .billing-invoice > :not(.billing-receipt){display:none!important}
+  #billing[data-print-target="invoice"] .billing-invoice,
+  #billing[data-print-target="receipt"] .billing-invoice,
+  #billing[data-print-target="receipt"] .billing-receipt{
+    position:static!important;width:auto;margin:0;padding:0;border:0;border-radius:0;
+    background:#fff;box-shadow:none;color:#111
+  }
+  .billing-document-header{break-inside:avoid;border-bottom:1px solid #888;margin-bottom:12px;padding-bottom:10px}
+  .billing-document-header h2{font-size:17px;color:#111}
+  .billing-document-kicker,.billing-document-header p,.billing-document-meta,.billing-document-disclaimer{color:#444}
+  .billing-document-type{color:#111}
+  .billing-invoice{border:0!important;padding:0!important;margin:0!important}
+  .billing-invoice-heading{break-inside:avoid}
+  .billing-invoice-heading h3{font-size:16px;color:#111}
+  .invoice-status{border:1px solid #aaa;background:#fff!important;color:#111!important}
+  .billing-lines{display:block;border-top:1px solid #888}
+  .billing-line{break-inside:avoid;border-bottom:1px solid #ccc;padding:9px 0}
+  .billing-line strong,.billing-line b,.billing-line small,.billing-totals,.billing-totals b{color:#111}
+  .billing-totals{break-inside:avoid}
+  .billing-totals .billing-balance{border-top:1px solid #888}
+  .billing-receipt{border:0!important;border-radius:0!important;padding:0!important;margin:0!important;background:#fff!important;color:#111!important}
+  .billing-receipt label,.billing-receipt strong,.billing-receipt span{color:#111!important}
+  .billing-receipt .billing-document-header{display:flex}
+  .billing-receipt .billing-document-disclaimer{border-top:1px solid #aaa}
 }
 
 

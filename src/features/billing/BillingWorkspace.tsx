@@ -25,7 +25,7 @@ const localBusinessDate=()=>new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolk
 const money=(value:number)=>new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:2}).format(value);
 const errorMessage=(error:unknown)=>error instanceof ApiError?error.message:error instanceof Error?error.message:"The billing request could not be completed.";
 
-export function BillingWorkspace({baseUrl,accessToken,tenantId,hospitalId,departments,departmentsLoading,permissions,preferredDepartmentId,onDepartmentChange,isActive}:{baseUrl:string;accessToken:string;tenantId:string;hospitalId:string;departments:Department[];departmentsLoading:boolean;permissions:string[];preferredDepartmentId:string;onDepartmentChange:(departmentId:string)=>void;isActive:boolean}) {
+export function BillingWorkspace({baseUrl,accessToken,tenantId,hospitalId,hospitalName,departments,departmentsLoading,permissions,preferredDepartmentId,onDepartmentChange,isActive}:{baseUrl:string;accessToken:string;tenantId:string;hospitalId:string;hospitalName:string;departments:Department[];departmentsLoading:boolean;permissions:string[];preferredDepartmentId:string;onDepartmentChange:(departmentId:string)=>void;isActive:boolean}) {
   const canManageInvoice=permissions.includes("billing.invoice.manage");
   const canReadInvoice=permissions.includes("billing.invoice.read")||canManageInvoice;
   const canManagePayment=permissions.includes("billing.payment.manage");
@@ -44,6 +44,7 @@ export function BillingWorkspace({baseUrl,accessToken,tenantId,hospitalId,depart
   const [paymentMethod,setPaymentMethod]=useState("Cash");
   const [paymentReference,setPaymentReference]=useState("");
   const [receipt,setReceipt]=useState<BillingReceipt|null>(null);
+  const [printTarget,setPrintTarget]=useState<"invoice"|"receipt"|null>(null);
   const [payments,setPayments]=useState<BillingPayment[]>([]);
   const [receiptLoadingId,setReceiptLoadingId]=useState("");
   const [dailyReport,setDailyReport]=useState<DailyCollectionReport|null>(null);
@@ -54,6 +55,14 @@ export function BillingWorkspace({baseUrl,accessToken,tenantId,hospitalId,depart
   const [serviceName,setServiceName]=useState("");
   const [serviceCategory,setServiceCategory]=useState("Consultation");
   const [servicePrice,setServicePrice]=useState("");
+  useEffect(()=>{
+    if(!printTarget)return;
+    const handleAfterPrint=()=>setPrintTarget(null);
+    window.addEventListener("afterprint",handleAfterPrint);
+    window.print();
+    return ()=>window.removeEventListener("afterprint",handleAfterPrint);
+  },[printTarget]);
+
   const lastAutoLoadContext=useRef("");
   const queueLoadVersion=useRef(0);
 
@@ -204,6 +213,7 @@ export function BillingWorkspace({baseUrl,accessToken,tenantId,hospitalId,depart
   }
 
   const eligibleSelected=queueEntries.find(x=>x.id===selectedQueueEntryId);
+  const selectedDepartmentName=departments.find(item=>item.id===departmentId)?.name ?? "";
   const visitsPrerequisite = departmentsLoading
     ? ""
     : !departmentId
@@ -221,7 +231,7 @@ export function BillingWorkspace({baseUrl,accessToken,tenantId,hospitalId,depart
       : !activeServiceItems.some(item => (quantities[item.id] ?? 0) > 0)
         ? "Choose at least one active service and enter a quantity before issuing the invoice."
         : "";
-  return <section className="section billing-section" id="billing">
+  return <section className="section billing-section" id="billing" data-print-target={printTarget ?? undefined}>
     <div className="section-heading"><div><label>REVENUE OPERATIONS</label><h2>OPD billing and settlement</h2></div></div>
     <div className="billing-panel">
       <div className="billing-toolbar">
@@ -250,9 +260,23 @@ export function BillingWorkspace({baseUrl,accessToken,tenantId,hospitalId,depart
       </div>
       {canManageCatalogue&&<details className="billing-catalogue"><summary>Manage service catalogue</summary><form onSubmit={createService} className="billing-toolbar"><div><label htmlFor="billing-service-code">Service code</label><input id="billing-service-code" value={serviceCode} onChange={e=>setServiceCode(e.target.value)} maxLength={40} required/></div><div><label htmlFor="billing-service-name">Service name</label><input id="billing-service-name" value={serviceName} onChange={e=>setServiceName(e.target.value)} maxLength={160} required/></div><div><label htmlFor="billing-service-category">Category</label><input id="billing-service-category" value={serviceCategory} onChange={e=>setServiceCategory(e.target.value)} maxLength={80} required/></div><div><label htmlFor="billing-service-price">Unit price (INR)</label><input id="billing-service-price" type="number" min="0" step="0.01" value={servicePrice} onChange={e=>setServicePrice(e.target.value)} required/></div><button type="submit" disabled={loading}>Add service</button></form></details>}
       {invoice&&<div className="billing-invoice">
-        <div className="billing-invoice-heading"><div><label>INVOICE</label><h3>{invoice.invoiceNumber}</h3><small>{new Date(invoice.issuedAtUtc).toLocaleString()}</small></div><span className={"invoice-status invoice-status-"+invoice.status.toLowerCase()}>{invoice.status}</span></div>
+        <div className="billing-document-header">
+          <div>
+            <span className="billing-document-kicker">HEAPCARE · OPERATIONAL BILLING</span>
+            <h2>{hospitalName || "Hospital"}</h2>
+            <p>Operational invoice · Not a statutory tax invoice</p>
+          </div>
+          <span className="billing-document-type">INVOICE</span>
+        </div>
+        <div className="billing-invoice-heading"><div><label>INVOICE REFERENCE</label><h3>{invoice.invoiceNumber}</h3><small>Issued {new Date(invoice.issuedAtUtc).toLocaleString("en-IN",{dateStyle:"medium",timeStyle:"short",timeZone:"Asia/Kolkata"})}</small></div><span className={"invoice-status invoice-status-"+invoice.status.toLowerCase()}>{invoice.status}</span></div>
+        <div className="billing-document-meta">
+          {selectedDepartmentName && <span>Department: {selectedDepartmentName}</span>}
+          {eligibleSelected && <span>OPD visit: Token #{String(eligibleSelected.tokenNumber).padStart(2,"0")}</span>}
+        </div>
         <div className="billing-lines">{invoice.lines.map(line=><div className="billing-line" key={line.id}><div><strong>{line.description}</strong><small>{line.serviceCode} · Qty {line.quantity} × {money(line.unitPrice)}</small></div><b>{money(line.lineTotal)}</b></div>)}</div>
         <div className="billing-totals"><div><span>Subtotal</span><b>{money(invoice.subtotal)}</b></div><div><span>Paid</span><b>{money(invoice.amountPaid)}</b></div><div className="billing-balance"><span>Balance due</span><b>{money(invoice.balanceDue)}</b></div></div>
+        <p className="billing-document-disclaimer">This is an operational billing document generated from the recorded invoice and line snapshots. Tax treatment and statutory invoice numbering are not included in this initial release.</p>
+        <div className="billing-document-actions"><button type="button" className="billing-print-action" onClick={()=>setPrintTarget("invoice")}>Print invoice</button></div>
         {canManagePayment&&invoice.balanceDue>0&&<form className="billing-payment-form" onSubmit={acceptPayment}>
           <h3>Record payment</h3>
           <div><label htmlFor="billing-payment-amount">Amount (INR)</label><input id="billing-payment-amount" type="number" min="0.01" max={invoice.balanceDue} step="0.01" value={paymentAmount} onChange={e=>setPaymentAmount(e.target.value)} required/></div>
@@ -268,11 +292,23 @@ export function BillingWorkspace({baseUrl,accessToken,tenantId,hospitalId,depart
           </div>)}
         </div>}
         {receipt&&<div className="billing-receipt">
-          <label>PAYMENT RECEIPT</label><strong>{receipt.receiptNumber}</strong>
-          <span>Invoice {receipt.invoiceNumber}</span>
-          <span>{money(receipt.amount)} · {receipt.method} · {new Date(receipt.paidAtUtc).toLocaleString()}</span>
-          {receipt.reference&&<span>Reference: {receipt.reference}</span>}
-          <button type="button" onClick={()=>window.print()}>Print receipt</button>
+          <div className="billing-document-header">
+            <div>
+              <span className="billing-document-kicker">HEAPCARE · OPERATIONAL BILLING</span>
+              <h2>{hospitalName || "Hospital"}</h2>
+              <p>Operational payment receipt · Not a tax invoice</p>
+            </div>
+            <span className="billing-document-type">RECEIPT</span>
+          </div>
+          <label>PAYMENT RECEIPT</label>
+          <strong>{receipt.receiptNumber}</strong>
+          <span>Invoice reference: {receipt.invoiceNumber}</span>
+          <span>Payment date: {new Date(receipt.paidAtUtc).toLocaleString("en-IN",{dateStyle:"medium",timeStyle:"short",timeZone:"Asia/Kolkata"})}</span>
+          <span>Amount received: {money(receipt.amount)}</span>
+          <span>Payment method: {receipt.method}</span>
+          {receipt.reference&&<span>Reconciliation reference: {receipt.reference}</span>}
+          <p className="billing-document-disclaimer">This operational receipt confirms a recorded payment. It does not constitute a statutory tax invoice.</p>
+          <div className="billing-document-actions"><button type="button" className="billing-print-action" onClick={()=>setPrintTarget("receipt")}>Print receipt</button></div>
         </div>}
       </div>}
     </div>
