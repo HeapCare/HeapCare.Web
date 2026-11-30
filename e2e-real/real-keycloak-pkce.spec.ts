@@ -183,7 +183,8 @@ test("real Keycloak Authorization Code + PKCE sign-in loads persisted tenant wor
 
   await page.getByRole("link", { name: "Reception" }).click();
   await page.getByLabel("Patient name").fill(uniqueGivenName);
-  await page.getByRole("button", { name: "Search patients" }).click();
+  await page.getByRole("button", { name: "Search patients" }).focus();
+  await page.keyboard.press("Enter");
   await expect(page.locator(".patient-result-selectable")).toHaveCount(1);
   await expect(page.locator(".patient-result-selectable")).toContainText(
     uniqueGivenName + " Browser Acceptance"
@@ -207,6 +208,29 @@ test("real Keycloak Authorization Code + PKCE sign-in loads persisted tenant wor
   await expect(page.getByRole("link", { name: "Patient registration" })).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Reception" })).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Find a registered patient" })).toHaveCount(0);
+
+  // FacilityViewer is allowed to read the selected facility hierarchy, but
+  // must not receive any mutation or delete controls in the real OIDC UI.
+  const facilitiesLink = page.getByRole("link", { name: "Facilities" });
+  await facilitiesLink.focus();
+  await expect(facilitiesLink).toBeFocused();
+  await page.keyboard.press("Enter");
+  const facilitiesSection = page.locator("#facilities");
+  await expect(facilitiesSection.getByRole("heading", { name: "Facility hierarchy" })).toBeVisible();
+  for (const action of [
+    "Create hospital",
+    "Edit hospital",
+    "Delete hospital",
+    "Create department",
+    "Create ward",
+    "Create room",
+    "Create bed"
+  ]) {
+    await expect(facilitiesSection.getByRole("button", { name: action, exact: true })).toHaveCount(0);
+  }
+  await expect(facilitiesSection.locator(".facility-selected-item").getByRole("button", { name: "Edit", exact: true })).toHaveCount(0);
+  await expect(facilitiesSection.locator(".facility-selected-item").getByRole("button", { name: "Delete", exact: true })).toHaveCount(0);
+
 
   await expect.poll(
     () => hospitalRequests.some(item => item.tenantId === tenantBId && item.hasBearerToken)
@@ -295,6 +319,20 @@ for (const roleCase of persistedRoleBrowserCases) {
       await expect(page.getByRole("link", { name: label }), roleCase.name + " must not see " + label).toHaveCount(0);
     }
 
+    if (roleCase.name === "FacilityManager") {
+      const facilitiesLink = page.getByRole("link", { name: "Facilities" });
+      await facilitiesLink.focus();
+      await expect(facilitiesLink).toBeFocused();
+      await page.keyboard.press("Enter");
+      const facilitiesSection = page.locator("#facilities");
+      await expect(facilitiesSection.getByRole("heading", { name: "Facility hierarchy" })).toBeVisible();
+      await expect(facilitiesSection.getByRole("button", { name: "Edit hospital" })).toBeVisible();
+      await expect(facilitiesSection.getByRole("button", { name: "Create department" })).toBeVisible();
+      await expect(facilitiesSection.getByRole("button", { name: "Delete hospital" })).toHaveCount(0);
+      await expect(facilitiesSection.getByRole("button", { name: "Delete department" })).toHaveCount(0);
+    }
+
+
     await expect.poll(
       () => hospitalRequests.some(item => item.tenantId === tenantAId && item.hasBearerToken)
     ).toBe(true);
@@ -343,7 +381,9 @@ for (const roleCase of persistedRoleBrowserCases) {
       await expect(page.locator(".clinical-patient-banner"))
         .toContainText("Date of birth: 1990-01-02");
 
-      await page.getByLabel("I have verified the patient identity before documenting").check();
+      await page.getByLabel("I have verified the patient identity before documenting").focus();
+      await page.keyboard.press("Space");
+      await expect(page.getByLabel("I have verified the patient identity before documenting")).toBeChecked();
       await expect(page.locator("#clinical-chief")).toBeVisible();
       await expect(page.locator("#clinical-assessment")).toBeVisible();
       // The browser acceptance deliberately does not enter clinical content.
@@ -385,7 +425,9 @@ for (const roleCase of persistedRoleBrowserCases) {
         .toContainText("CI Synthetic " + manifest.clinicalPatientFamilyName);
       await expect(page.locator(".clinical-patient-banner"))
         .toContainText("Date of birth: 1991-05-14");
-      await page.getByLabel("I have verified the patient identity before documenting").check();
+      await page.getByLabel("I have verified the patient identity before documenting").focus();
+      await page.keyboard.press("Space");
+      await expect(page.getByLabel("I have verified the patient identity before documenting")).toBeChecked();
 
       await expect(page.locator("#clinical-chief")).toHaveValue("CI synthetic encounter fixture");
       await expect(page.locator("#clinical-history")).toHaveValue("Automated acceptance placeholder; no real patient history.");
@@ -433,12 +475,14 @@ for (const roleCase of persistedRoleBrowserCases) {
         new URL(response.url()).pathname === "/api/v1/hospitals/" + manifest.hospitalAId + "/patients" &&
         response.request().method() === "GET"
       );
-      await page.getByRole("button", { name: "Search patients" }).click();
+      await page.getByRole("button", { name: "Search patients" }).focus();
+      await page.keyboard.press("Enter");
       expect((await patientSearchResponse).status()).toBe(200);
       const appointmentPatientResult = page.getByRole("group", { name: "Patient search results" })
         .getByRole("button").filter({ hasText: manifest.appointmentPatientFamilyName! });
       await expect(appointmentPatientResult).toHaveCount(1);
-      await appointmentPatientResult.click();
+      await appointmentPatientResult.focus();
+      await page.keyboard.press("Enter");
 
       await page.getByRole("link", { name: "Appointments" }).click();
       await expect(page.getByRole("heading", { name: "Book a consultation" })).toBeVisible();
@@ -450,7 +494,8 @@ for (const roleCase of persistedRoleBrowserCases) {
         new URL(response.url()).pathname === "/api/v1/hospitals/" + manifest.hospitalAId + "/availability-sessions" &&
         response.request().method() === "GET"
       );
-      await page.getByRole("button", { name: "Find available appointments" }).click();
+      await page.getByRole("button", { name: "Find available appointments" }).focus();
+      await page.keyboard.press("Enter");
       expect((await availabilityResponse).status()).toBe(200);
       const slotsResponse = page.waitForResponse(response =>
         new URL(response.url()).origin === "http://localhost:8081" &&
@@ -470,14 +515,16 @@ for (const roleCase of persistedRoleBrowserCases) {
       const availableSlot = page.getByRole("group", { name: "Available appointment slots" })
         .getByRole("button", { name: slotLabel + ", Available" });
       await expect(availableSlot).toBeEnabled();
-      await availableSlot.click();
+      await availableSlot.focus();
+      await page.keyboard.press("Enter");
       await page.locator("#appointment-reason").fill("Synthetic browser acceptance");
       const bookingResponse = page.waitForResponse(response =>
         new URL(response.url()).origin === "http://localhost:8081" &&
         new URL(response.url()).pathname === "/api/v1/hospitals/" + manifest.hospitalAId + "/appointments" &&
         response.request().method() === "POST"
       );
-      await page.getByRole("button", { name: "Confirm appointment" }).click();
+      await page.getByRole("button", { name: "Confirm appointment" }).focus();
+      await page.keyboard.press("Enter");
       const bookedResponse = await bookingResponse;
       expect(bookedResponse.status()).toBe(201);
       await expect(page.locator(".arrival-success")).toContainText("Appointment confirmed");
@@ -488,7 +535,8 @@ for (const roleCase of persistedRoleBrowserCases) {
         new URL(response.url()).pathname.includes("/appointments/") && new URL(response.url()).pathname.endsWith("/check-in") &&
         response.request().method() === "POST"
       );
-      await page.locator(".arrival-success").getByRole("button", { name: "Check in patient" }).click();
+      await page.locator(".arrival-success").getByRole("button", { name: "Check in patient" }).focus();
+      await page.keyboard.press("Enter");
       const checkedInResponse = await checkInResponse;
       expect(checkedInResponse.status()).toBe(200);
       await expect(page.locator(".token-card")).toBeVisible();
@@ -521,7 +569,8 @@ for (const roleCase of persistedRoleBrowserCases) {
         new URL(response.url()).pathname.endsWith("/queue") &&
         response.request().method() === "GET"
       );
-      await page.getByRole("button", { name: "Load billable visits" }).click();
+      await page.getByRole("button", { name: "Load billable visits" }).focus();
+      await page.keyboard.press("Enter");
       const liveQueueResponse = await queueResponse;
       expect(liveQueueResponse.status()).toBe(200);
 
@@ -535,7 +584,8 @@ for (const roleCase of persistedRoleBrowserCases) {
 
       // Billing visit selection and invoice rendering must not expose patient identity.
       await expect(visitSelect).not.toContainText(manifest.patientFamilyName ?? "");
-      await page.getByRole("button", { name: "View receipt" }).last().click();
+      await page.getByRole("button", { name: "View receipt" }).last().focus();
+      await page.keyboard.press("Enter");
       const receiptPanel = page.locator(".billing-receipt");
       await expect(receiptPanel).toContainText(manifest.billingReceiptNumber!);
       await expect(receiptPanel).toContainText(manifest.billingInvoiceNumber!);
@@ -558,7 +608,8 @@ for (const roleCase of persistedRoleBrowserCases) {
         new URL(response.url()).pathname === "/api/v1/hospitals/" + manifest.hospitalAId + "/appointments" &&
         response.request().method() === "GET"
       );
-      await page.getByRole("button", { name: "Load appointments" }).click();
+      await page.getByRole("button", { name: "Load appointments" }).focus();
+      await page.keyboard.press("Enter");
       expect((await appointmentsResponse).status()).toBe(200);
 
       const cancellationCard = page.locator(".appointment-record").filter({
@@ -568,7 +619,8 @@ for (const roleCase of persistedRoleBrowserCases) {
       await expect(cancellationCard.locator(".appointment-status")).toHaveText("Booked");
       await expect(cancellationCard).not.toContainText(manifest.appointmentManagementCancelPatientFamilyName ?? "");
 
-      await cancellationCard.getByRole("button", { name: "Cancel appointment" }).click();
+      await cancellationCard.getByRole("button", { name: "Cancel appointment" }).focus();
+      await page.keyboard.press("Enter");
       await expect(cancellationCard.getByRole("button", { name: "Confirm cancellation" })).toBeVisible();
 
       const cancellationResponse = page.waitForResponse(response =>
@@ -577,7 +629,8 @@ for (const roleCase of persistedRoleBrowserCases) {
           "/appointments/" + manifest.appointmentManagementCancelAppointmentId + "/cancel" &&
         response.request().method() === "POST"
       );
-      await cancellationCard.getByRole("button", { name: "Confirm cancellation" }).click();
+      await cancellationCard.getByRole("button", { name: "Confirm cancellation" }).focus();
+      await page.keyboard.press("Enter");
       const cancelledResponse = await cancellationResponse;
       expect(cancelledResponse.status()).toBe(200);
       await expect(cancellationCard.locator(".appointment-status")).toHaveText("Cancelled");
@@ -588,7 +641,118 @@ for (const roleCase of persistedRoleBrowserCases) {
 }
 
 
-test("real Keycloak Authorization Code + PKCE exposes tenant membership alongside the PlatformOperator control plane", async ({ page }) => {
+test("real Keycloak PatientRegistrar can print a settled receipt using keyboard navigation", async ({ page }) => {
+  const manifest = loadBrowserUserManifest();
+  const credentials = loadBrowserUserForRole("patient-registrar");
+  expect(manifest.tenantAId).toBeTruthy();
+  expect(manifest.hospitalAId).toBeTruthy();
+  expect(manifest.departmentAId).toBeTruthy();
+  expect(manifest.queueEntryId).toBeTruthy();
+  expect(manifest.queueDateLocal).toBeTruthy();
+  expect(manifest.billingInvoiceNumber).toBeTruthy();
+  expect(manifest.billingReceiptNumber).toBeTruthy();
+
+  await page.addInitScript(() => {
+    const target = window as Window & { __heapCarePrintCount?: number };
+    target.__heapCarePrintCount = 0;
+    window.print = () => {
+      target.__heapCarePrintCount = (target.__heapCarePrintCount ?? 0) + 1;
+    };
+  });
+  await signInWithKeycloak(page, credentials);
+
+  const tenantSelect = page.locator("#tenant-select");
+  await expect(tenantSelect.locator("option[value='" + manifest.tenantAId + "']")).toHaveCount(1);
+  await tenantSelect.selectOption(manifest.tenantAId!);
+  await expect(page.locator("#hospital-select")).toHaveValue(manifest.hospitalAId!);
+
+  // Start from the first keyboard stop and move focus into the main workspace.
+  await page.evaluate(() => {
+    const active = document.activeElement;
+    if (active instanceof HTMLElement) active.blur();
+  });
+  const skipLink = page.getByRole("link", { name: "Skip to main content" });
+  await page.keyboard.press("Tab");
+  await expect(skipLink).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("main")).toBeFocused();
+
+  // Reach Billing through the actual shell tab order; do not activate it with a pointer.
+  const billingLink = page.getByRole("link", { name: "Billing" });
+  let billingFocused = false;
+  for (let index = 0; index < 40 && !billingFocused; index += 1) {
+    await page.keyboard.press("Tab");
+    billingFocused = await billingLink.evaluate(element => element === document.activeElement);
+  }
+  expect(billingFocused, "PatientRegistrar must be able to reach Billing using Tab").toBe(true);
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("heading", { name: "OPD billing and settlement" })).toBeVisible();
+
+  await page.locator("#billing-department").selectOption(manifest.departmentAId!);
+  await page.locator("#billing-date").fill(manifest.queueDateLocal!);
+
+  const queueResponse = page.waitForResponse(response =>
+    new URL(response.url()).origin === "http://localhost:8081" &&
+    new URL(response.url()).pathname.endsWith("/queue") &&
+    response.request().method() === "GET"
+  );
+  const loadVisits = page.getByRole("button", { name: "Load billable visits" });
+  await loadVisits.focus();
+  await expect(loadVisits).toBeFocused();
+  await page.keyboard.press("Enter");
+  expect((await queueResponse).status()).toBe(200);
+
+  const visitSelect = page.locator("#billing-visit");
+  await expect(visitSelect).toBeEnabled();
+  await visitSelect.selectOption(manifest.queueEntryId!);
+  const invoicePanel = page.locator(".billing-invoice");
+  await expect(invoicePanel).toContainText(manifest.billingInvoiceNumber!);
+  await expect(invoicePanel.locator(".invoice-status")).toHaveText("Paid");
+  await expect(visitSelect).not.toContainText(manifest.patientFamilyName ?? "");
+
+  const receiptButton = page.getByRole("button", { name: "View receipt" }).last();
+  await receiptButton.focus();
+  await expect(receiptButton).toBeFocused();
+  await page.keyboard.press("Enter");
+  const receiptPanel = page.locator(".billing-receipt");
+  await expect(receiptPanel).toContainText(manifest.billingReceiptNumber!);
+  await expect(receiptPanel).toContainText(manifest.billingInvoiceNumber!);
+  await expect(receiptPanel).not.toContainText(manifest.patientFamilyName ?? "");
+
+  // The receipt follows the focused View receipt action in DOM order, so one
+  // Tab must reach Print receipt without scripting focus onto the print control.
+  const printReceipt = receiptPanel.getByRole("button", { name: "Print receipt" });
+  await page.keyboard.press("Tab");
+  await expect(printReceipt).toBeFocused();
+  const printFocus = await printReceipt.evaluate(element => {
+    const style = window.getComputedStyle(element);
+    return {
+      focusVisible: element.matches(":focus-visible"),
+      outlineStyle: style.outlineStyle,
+      outlineWidth: Number.parseFloat(style.outlineWidth),
+      outlineColor: style.outlineColor
+    };
+  });
+  expect(printFocus.focusVisible).toBe(true);
+  expect(printFocus.outlineStyle).not.toBe("none");
+  expect(printFocus.outlineWidth).toBeGreaterThan(0);
+  expect(printFocus.outlineColor).not.toBe("rgba(0, 0, 0, 0)");
+
+  await page.keyboard.press("Enter");
+  await expect.poll(() => page.evaluate(() =>
+    (window as Window & { __heapCarePrintCount?: number }).__heapCarePrintCount ?? 0
+  )).toBe(1);
+
+  await page.emulateMedia({ media: "print" });
+  await expect(receiptPanel).toHaveCSS("visibility", "visible");
+  await expect(receiptPanel.locator(".billing-document-actions")).toHaveCSS("display", "none");
+  await expect(page.locator("#billing .billing-grid")).toHaveCSS("display", "none");
+  await expect(page.locator("#billing .billing-report")).toHaveCSS("display", "none");
+  await page.emulateMedia({ media: null });
+
+});
+
+test("real Keycloak PlatformOperator can reach the control plane and close a provisioning tenant with the keyboard", async ({ page }) => {
   const credentials = loadBrowserUserForRole("platform");
   const platformRequests: Array<{ path: string; hasBearerToken: boolean }> = [];
 
@@ -627,7 +791,10 @@ test("real Keycloak Authorization Code + PKCE exposes tenant membership alongsid
 
   // Navigate explicitly to the global platform area. A tenant membership
   // must neither hide nor replace the independent PlatformOperator surface.
-  await page.getByRole("link", { name: "Tenant lifecycle" }).click();
+  const tenantLifecycleLink = page.getByRole("link", { name: "Tenant lifecycle" });
+  await tenantLifecycleLink.focus();
+  await expect(tenantLifecycleLink).toBeFocused();
+  await page.keyboard.press("Enter");
   await expect(page.getByRole("heading", { name: "Tenant lifecycle administration" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Create tenant" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Registered tenants" })).toBeVisible();
@@ -641,6 +808,53 @@ test("real Keycloak Authorization Code + PKCE exposes tenant membership alongsid
       item.path === "/api/v1/platform/tenants" && item.hasBearerToken
     )
   ).toBe(true);
+
+  const tenantName = "Keyboard Acceptance " + Date.now();
+  const tenantSlug = "keyboard-acceptance-" + Date.now();
+  await page.getByLabel("Tenant name *").fill(tenantName);
+  await page.getByLabel("Tenant slug *").fill(tenantSlug);
+
+  const createResponsePromise = page.waitForResponse(response => {
+    const url = new URL(response.url());
+    return url.origin === "http://localhost:8081" &&
+      url.pathname === "/api/v1/platform/tenants" &&
+      response.request().method() === "POST";
+  });
+  const createButton = page.getByRole("button", { name: "Create tenant" });
+  await createButton.focus();
+  await expect(createButton).toBeFocused();
+  await page.keyboard.press("Enter");
+  const createResponse = await createResponsePromise;
+  expect(createResponse.status()).toBe(201);
+  const createdTenant = await createResponse.json() as { id: string; status: string };
+  expect(createdTenant.id).toBeTruthy();
+  expect(createdTenant.status).toBe("Provisioning");
+
+  const tenantCard = page.locator("article.platform-tenant-card").filter({ hasText: tenantSlug });
+  await expect(tenantCard).toBeVisible();
+  await expect(tenantCard.locator(".platform-status")).toHaveText("Provisioning");
+
+  const closeButton = tenantCard.getByRole("button", { name: "Close tenant" });
+  await closeButton.focus();
+  await expect(closeButton).toBeFocused();
+  await page.keyboard.press("Enter");
+  const confirmation = tenantCard.getByRole("group");
+  await expect(confirmation).toContainText("Permanently close");
+  const confirmClose = confirmation.getByRole("button", { name: "Confirm close" });
+
+  const closeResponsePromise = page.waitForResponse(response => {
+    const url = new URL(response.url());
+    return url.origin === "http://localhost:8081" &&
+      url.pathname === "/api/v1/platform/tenants/" + createdTenant.id + "/close" &&
+      response.request().method() === "POST";
+  });
+  await confirmClose.focus();
+  await expect(confirmClose).toBeFocused();
+  await page.keyboard.press("Enter");
+  const closeResponse = await closeResponsePromise;
+  expect(closeResponse.status()).toBe(200);
+  await expect(tenantCard.locator(".platform-status")).toHaveText("Closed");
+  await expect(tenantCard).toContainText("Closed tenants are terminal and cannot be reactivated.");
 });
 
 test("real Keycloak HospitalAdmin can create, resend and revoke a tenant invitation in People & access", async ({ page, browserName }) => {
