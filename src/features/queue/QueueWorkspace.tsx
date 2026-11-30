@@ -33,15 +33,18 @@ export function QueueWorkspace(props:QueueWorkspaceProps) {
       lastAutoLoadContext.current="";
       return;
     }
-    if(!canReadQueue||isWorkflowBusy||!selectedDepartmentId||!queueDate){
+    if(!canReadQueue||!selectedDepartmentId||!queueDate){
       lastAutoLoadContext.current="";
       return;
     }
+    // A load toggles isWorkflowBusy/queueLoading. Do not clear the context
+    // for that transient state, otherwise the completion render immediately
+    // schedules another load and the idle queue tab loops indefinitely.
     const contextKey=`${selectedDepartmentId}:${queueDate}`;
     if(lastAutoLoadContext.current===contextKey)return;
     lastAutoLoadContext.current=contextKey;
     onLoadQueue();
-  },[isActive,canReadQueue,isWorkflowBusy,selectedDepartmentId,queueDate,onLoadQueue]);
+  },[isActive,canReadQueue,selectedDepartmentId,queueDate,onLoadQueue]);
   return <>
     {canManageQueue&&<section className="section walkin-section"><div className="section-heading"><div><label>WALK-IN ARRIVAL</label><h2>Register a walk-in</h2><p className="helper-text">Walk-ins are registered directly into the department queue. The API assigns the token.</p></div></div>
       <div className="search-panel walkin-panel"><div className="workflow-step"><span>02</span><div><strong>Selected patient</strong><small>{hasSelectedPatient?selectedPatientName:"Select a patient from search results"}</small></div></div>
