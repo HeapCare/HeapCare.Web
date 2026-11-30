@@ -141,7 +141,7 @@ describe("appointment management workspace", () => {
       page: 1, pageSize: 100, totalCount: 1, totalPages: 1
     });
     render(<AppointmentManagement {...baseProps} canPublishAvailability preferredDepartmentId="department-1" isActive />);
-    fireEvent.change(await screen.findByLabelText("Provider"), { target: { value: "provider-1" } });
+    fireEvent.change(document.getElementById("appointment-list-provider")!, { target: { value: "provider-1" } });
     await waitFor(() => expect(list).toHaveBeenLastCalledWith(
       baseProps.baseUrl, baseProps.accessToken, baseProps.tenantId, baseProps.hospitalId,
       "department-1", expect.any(String), expect.any(String), undefined, "provider-1", 1
