@@ -55,7 +55,10 @@ export function AppointmentManagement({
   const lastAutoLoadContext = useRef("");
   const listRequestVersion = useRef(0);
   const [date, setDate] = useState(today());
+  const [fromDate, setFromDate] = useState(today());
+  const [toDate, setToDate] = useState(today());
   const [status, setStatus] = useState("");
+  const [providerFilterStaffId, setProviderFilterStaffId] = useState("");
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [sessionTimeZones, setSessionTimeZones] = useState<Record<string, string>>({});
   const [totalCount, setTotalCount] = useState(0);
@@ -95,6 +98,15 @@ export function AppointmentManagement({
     )
   ), [staff, hospitalId, departmentId, date]);
 
+  const searchableProviders = useMemo(() => staff.filter(item =>
+    item.isActive && !!item.providerDesignation && item.assignments.some(assignment =>
+      assignment.isActive && assignment.hospitalId === hospitalId &&
+      assignment.departmentId === departmentId &&
+      assignment.effectiveFrom <= toDate &&
+      (!assignment.effectiveTo || assignment.effectiveTo >= fromDate)
+    )
+  ), [staff, hospitalId, departmentId, fromDate, toDate]);
+
   const publishPrerequisite = departmentsLoading
     ? ""
     : !departmentId
@@ -115,15 +127,22 @@ export function AppointmentManagement({
                 ? "Enter the hospital time zone before publishing availability."
                 : "";
 
+  const appointmentRangeDays = fromDate && toDate
+    ? Math.floor((Date.parse(`${toDate}T00:00:00Z`) - Date.parse(`${fromDate}T00:00:00Z`)) / 86_400_000) + 1
+    : 0;
   const appointmentListPrerequisite = departmentsLoading
     ? ""
     : !departmentId
       ? departments.length === 0
       ? "No departments are available in this hospital context. Ask a facility administrator to configure departments or review your access."
       : "Choose a department before loading appointments."
-    : !date
-      ? "Choose a local date before loading appointments."
-      : "";
+    : !fromDate || !toDate
+      ? "Choose both a start and end date before loading appointments."
+      : toDate < fromDate
+        ? "The end date must be on or after the start date."
+        : appointmentRangeDays > 31
+          ? "Appointment searches are limited to 31 inclusive calendar days."
+          : "";
 
 
   useEffect(() => {
@@ -163,21 +182,20 @@ export function AppointmentManagement({
   }, [hospitalId, tenantId, departmentId, date, status]);
 
   const refreshAppointments = useCallback(async (nextPage = 1) => {
-    if (!canRead || !departmentId || !date) return;
+    if (!canRead || !departmentId || !fromDate || !toDate || appointmentListPrerequisite) return;
     const requestVersion = ++listRequestVersion.current;
     setLoading(true); setError(""); setNotice(""); setConfirmCancelId("");
     try {
-      const result = await listAppointments(baseUrl, accessToken, tenantId, hospitalId, departmentId, date, status || undefined, nextPage);
+      const result = await listAppointments(
+        baseUrl, accessToken, tenantId, hospitalId, departmentId,
+        fromDate, toDate, status || undefined, providerFilterStaffId || undefined, nextPage
+      );
       if (requestVersion !== listRequestVersion.current) return;
       setAppointments(result.items);
-      try {
-        const sessions = await listAvailabilitySessions(baseUrl, accessToken, tenantId, hospitalId, date, departmentId);
-        if (requestVersion === listRequestVersion.current)
-          setSessionTimeZones(Object.fromEntries(sessions.items.map(session => [session.id, session.timeZoneId])));
-      } catch {
-        if (requestVersion === listRequestVersion.current) setSessionTimeZones({});
-      }
-      if (requestVersion !== listRequestVersion.current) return;
+      const zoneEntries: [string, string][] = result.items
+        .filter(item => !!item.timeZoneId)
+        .map(item => [item.availabilitySessionId, item.timeZoneId as string]);
+      setSessionTimeZones(Object.fromEntries(zoneEntries));
       setTotalCount(result.totalCount);
       setPage(result.page);
       setTotalPages(result.totalPages);
@@ -185,27 +203,34 @@ export function AppointmentManagement({
       if (requestVersion !== listRequestVersion.current) return;
       setError(errorMessage(cause));
       setAppointments([]);
+      setSessionTimeZones({});
       setTotalCount(0);
       setTotalPages(0);
     } finally {
       if (requestVersion === listRequestVersion.current) setLoading(false);
     }
-  }, [canRead, baseUrl, accessToken, tenantId, hospitalId, departmentId, date, status]);
+  }, [
+    canRead, baseUrl, accessToken, tenantId, hospitalId, departmentId,
+    fromDate, toDate, status, providerFilterStaffId, appointmentListPrerequisite
+  ]);
 
   useEffect(() => {
     if (!isActive) {
       lastAutoLoadContext.current = "";
       return;
     }
-    if (!canRead || !departmentId || !date) {
+    if (!canRead || !departmentId || appointmentListPrerequisite) {
       lastAutoLoadContext.current = "";
       return;
     }
-    const contextKey = `${departmentId}:${date}:${status}`;
+    const contextKey = `${departmentId}:${fromDate}:${toDate}:${status}:${providerFilterStaffId}`;
     if (lastAutoLoadContext.current === contextKey) return;
     lastAutoLoadContext.current = contextKey;
     void refreshAppointments(1);
-  }, [isActive, canRead, departmentId, date, status, refreshAppointments]);
+  }, [
+    isActive, canRead, departmentId, fromDate, toDate, status, providerFilterStaffId,
+    appointmentListPrerequisite, refreshAppointments
+  ]);
 
   async function publishAvailability(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -310,14 +335,16 @@ export function AppointmentManagement({
     {canRead && <div className="search-panel appointment-list-panel">
       <div className="appointment-list-toolbar">
         <div><label htmlFor="appointment-list-department">Department</label><select id="appointment-list-department" value={departmentId} onChange={event => { setDepartmentId(event.target.value); onDepartmentChange(event.target.value); }} disabled={loading}><option value="">Select department</option>{departments.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></div>
-        <div><label htmlFor="appointment-list-date">Local date</label><input id="appointment-list-date" type="date" value={date} onChange={event => setDate(event.target.value)} disabled={loading} /></div>
+        <div><label htmlFor="appointment-list-from-date">From local date</label><input id="appointment-list-from-date" type="date" value={fromDate} onChange={event => setFromDate(event.target.value)} disabled={loading} /></div>
+        <div><label htmlFor="appointment-list-to-date">To local date</label><input id="appointment-list-to-date" type="date" min={fromDate || undefined} value={toDate} onChange={event => setToDate(event.target.value)} disabled={loading} /></div>
         <div><label htmlFor="appointment-list-status">Status</label><select id="appointment-list-status" value={status} onChange={event => setStatus(event.target.value)} disabled={loading}><option value="">All statuses</option><option value="Booked">Booked</option><option value="Cancelled">Cancelled</option><option value="Completed">Completed</option><option value="NoShow">No-show</option></select></div>
-        {appointmentListPrerequisite && <ActionPrerequisiteHint id="appointment-list-prerequisite">{appointmentListPrerequisite}</ActionPrerequisiteHint>}<button type="button" aria-describedby={appointmentListPrerequisite ? "appointment-list-prerequisite" : undefined} onClick={() => refreshAppointments(1)} disabled={!departmentId || !date || loading}>{loading ? "Loading…" : "Load appointments"}</button>
+        {canPublishAvailability && <div><label htmlFor="appointment-list-provider">Provider</label><select id="appointment-list-provider" value={providerFilterStaffId} onChange={event => setProviderFilterStaffId(event.target.value)} disabled={loading || staffLoading || !departmentId}><option value="">All providers</option>{searchableProviders.map(provider => <option key={provider.id} value={provider.id}>{providerName(provider)} · {provider.providerDesignation}</option>)}</select></div>}
+        {appointmentListPrerequisite && <ActionPrerequisiteHint id="appointment-list-prerequisite">{appointmentListPrerequisite}</ActionPrerequisiteHint>}<button type="button" aria-describedby={appointmentListPrerequisite ? "appointment-list-prerequisite" : undefined} onClick={() => refreshAppointments(1)} disabled={!departmentId || !!appointmentListPrerequisite || loading}>{loading ? "Loading…" : "Load appointments"}</button>
       </div>
       {error && <p className="inline-error" role="alert">{error}</p>}
       {notice && <p className="registration-success" role="status">{notice}</p>}
       {appointments.length > 0 && <p className="result-count" role="status">{totalCount} appointment{totalCount === 1 ? "" : "s"} · page {page} of {Math.max(totalPages, 1)}</p>}
-      {appointments.length === 0 && !loading && !error && <p className="inline-status">Select a department and date, then load appointments.</p>}
+      {appointments.length === 0 && !loading && !error && <p className="inline-status">Select a department and an inclusive date range, then load appointments.</p>}
       {appointments.length > 0 && <div className="appointment-record-list">
         {appointments.map(appointment => <article className="appointment-record" key={appointment.id}>
           <div className="appointment-record-main">
