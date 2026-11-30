@@ -283,12 +283,20 @@ test("real Keycloak HospitalAdmin can create, edit and manage a custom tenant ro
   await expect(page.locator("article.tenant-role-card").filter({ hasText: "CI Identity Reader Custom" })).toBeVisible();
 
   const roleName = "CI Browser Role Manager";
-  await page.getByRole("button", { name: "Create custom role" }).click();
+  const createRole = page.getByRole("button", { name: "Create custom role" });
+  await createRole.focus();
+  await expect(createRole).toBeFocused();
+  await page.keyboard.press("Enter");
   await page.getByLabel("Role name *").fill(roleName);
   await page.getByLabel("Description *").fill("Created through the real Keycloak role workspace.");
-  await page.getByLabel(/View facility structure/).check();
+  const viewFacilityPermission = page.getByLabel(/View facility structure/);
+  await viewFacilityPermission.focus();
+  await page.keyboard.press("Space");
+  await expect(viewFacilityPermission).toBeChecked();
   await page.getByLabel("Reason for this change *").fill("Verify browser-based custom role creation.");
-  await page.getByRole("button", { name: "Create role" }).click();
+  const createRoleSubmit = page.getByRole("button", { name: "Create role" });
+  await createRoleSubmit.focus();
+  await page.keyboard.press("Enter");
 
   await expect(
     page.getByRole("status").filter({ hasText: "Custom role created." })
@@ -297,28 +305,43 @@ test("real Keycloak HospitalAdmin can create, edit and manage a custom tenant ro
   await expect(roleCard).toBeVisible();
   await expect(roleCard.locator(".membership-status")).toHaveText("Active");
 
-  await roleCard.getByRole("button", { name: "Edit role" }).click();
-  await page.getByLabel(/Create and update facilities/).check();
+  const editRole = roleCard.getByRole("button", { name: "Edit role" });
+  await editRole.focus();
+  await page.keyboard.press("Enter");
+  const createFacilityPermission = page.getByLabel(/Create and update facilities/);
+  await createFacilityPermission.focus();
+  await page.keyboard.press("Space");
+  await expect(createFacilityPermission).toBeChecked();
   await page.getByLabel("Reason for this change *").fill("Verify browser-based custom role permission update.");
-  await page.getByRole("button", { name: "Save role changes" }).click();
+  const saveRole = page.getByRole("button", { name: "Save role changes" });
+  await saveRole.focus();
+  await page.keyboard.press("Enter");
   await expect(
     page.getByRole("status").filter({ hasText: "Role permissions updated." })
   ).toBeVisible();
   await expect(roleCard).toContainText("Create and update facilities");
 
-  await roleCard.getByRole("button", { name: "Deactivate" }).click();
+  const deactivateRole = roleCard.getByRole("button", { name: "Deactivate" });
+  await deactivateRole.focus();
+  await page.keyboard.press("Enter");
   let confirmation = roleCard.getByRole("group", {
     name: roleName + " lifecycle confirmation"
   });
   await confirmation.getByLabel("Reason *").fill("Verify browser-based custom role deactivation.");
-  await confirmation.getByRole("button", { name: "Confirm deactivation" }).click();
+  const confirmDeactivate = confirmation.getByRole("button", { name: "Confirm deactivation" });
+  await confirmDeactivate.focus();
+  await page.keyboard.press("Enter");
   await expect(roleCard.locator(".membership-status")).toHaveText("Inactive");
 
-  await roleCard.getByRole("button", { name: "Reactivate" }).click();
+  const reactivateRole = roleCard.getByRole("button", { name: "Reactivate" });
+  await reactivateRole.focus();
+  await page.keyboard.press("Enter");
   confirmation = roleCard.getByRole("group", {
     name: roleName + " lifecycle confirmation"
   });
   await confirmation.getByLabel("Reason *").fill("Verify browser-based custom role reactivation.");
-  await confirmation.getByRole("button", { name: "Confirm reactivation" }).click();
+  const confirmReactivate = confirmation.getByRole("button", { name: "Confirm reactivation" });
+  await confirmReactivate.focus();
+  await page.keyboard.press("Enter");
   await expect(roleCard.locator(".membership-status")).toHaveText("Active");
 });

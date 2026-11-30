@@ -892,7 +892,9 @@ test("real Keycloak HospitalAdmin can create, resend and revoke a tenant invitat
 
   const membershipsLink = page.getByRole("link", { name: "Memberships" });
   await expect(membershipsLink).toBeVisible();
-  await membershipsLink.click();
+  await membershipsLink.focus();
+  await expect(membershipsLink).toBeFocused();
+  await page.keyboard.press("Enter");
   await expect(page.getByRole("heading", { name: "People & access" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Invitations", exact: true })).toBeVisible();
 
@@ -908,7 +910,10 @@ test("real Keycloak HospitalAdmin can create, resend and revoke a tenant invitat
       url.pathname === "/api/v1/tenant/invitations" &&
       response.request().method() === "POST";
   });
-  await page.getByRole("button", { name: "Create invitation" }).click();
+  const createInvitation = page.getByRole("button", { name: "Create invitation" });
+  await createInvitation.focus();
+  await expect(createInvitation).toBeFocused();
+  await page.keyboard.press("Enter");
   const createResponse = await createResponsePromise;
   expect(createResponse.status()).toBe(201);
   const createdInvitation = await createResponse.json() as {
@@ -943,7 +948,10 @@ test("real Keycloak HospitalAdmin can create, resend and revoke a tenant invitat
       url.pathname === "/api/v1/tenant/invitations/" + createdInvitation.id + "/resend" &&
       response.request().method() === "POST";
   });
-  await invitationCard.getByRole("button", { name: "Resend" }).click();
+  const resendInvitation = invitationCard.getByRole("button", { name: "Resend" });
+  await resendInvitation.focus();
+  await expect(resendInvitation).toBeFocused();
+  await page.keyboard.press("Enter");
   const resendResponse = await resendResponsePromise;
   expect(resendResponse.status()).toBe(200);
   const resentInvitation = await resendResponse.json() as {
@@ -971,7 +979,10 @@ test("real Keycloak HospitalAdmin can create, resend and revoke a tenant invitat
       url.pathname === "/api/v1/tenant/invitations/" + createdInvitation.id + "/revoke" &&
       response.request().method() === "POST";
   });
-  await invitationCard.getByRole("button", { name: "Revoke" }).click();
+  const revokeInvitation = invitationCard.getByRole("button", { name: "Revoke" });
+  await revokeInvitation.focus();
+  await expect(revokeInvitation).toBeFocused();
+  await page.keyboard.press("Enter");
   const revokeResponse = await revokeResponsePromise;
   expect(revokeResponse.status()).toBe(200);
   await expect(invitationCard.locator(".membership-status")).toHaveText("Revoked");
