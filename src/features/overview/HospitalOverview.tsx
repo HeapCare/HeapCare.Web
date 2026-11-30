@@ -118,6 +118,8 @@ export function HospitalOverview({
     if (!isActive) return;
     let current = true;
     setSetupLoading(true);
+    setSetupChecks([]);
+    const hospitalDepartments = departments.filter(item => item.hospitalId === hospitalId);
 
     const tasks: Promise<SetupCheck>[] = [];
 
@@ -125,9 +127,9 @@ export function HospitalOverview({
       ? setupCheck(
           "facility",
           "Hospital structure",
-          departments.length > 0 ? "review" : "needs-action",
-          departments.length > 0
-            ? `${departments.length} department(s) are visible. Review wards, rooms and beds where inpatient services are operated.`
+          hospitalDepartments.length > 0 ? "review" : "needs-action",
+          hospitalDepartments.length > 0
+            ? `${hospitalDepartments.length} department(s) are visible. This check covers departments only; review other facility requirements separately.`
             : "No departments are visible for this hospital in your authorized scope.",
           "#facilities"
         )
@@ -234,7 +236,7 @@ export function HospitalOverview({
             "Team access",
             page.totalCount > 0 ? "review" : "needs-action",
             page.totalCount > 0
-              ? `${activeMemberships} active of ${page.totalCount} membership(s) are visible in your manageable scope. Review each role and organization scope.`
+              ? `${activeMemberships} active membership(s) are visible on the first page; ${page.totalCount} total membership(s) are in your manageable scope. Review each role and organization scope.`
               : "No memberships are visible in your manageable scope.",
             "#memberships"
           );
@@ -304,7 +306,7 @@ export function HospitalOverview({
           <p>Read-only checks based on the permissions available to your current membership. A visible record is a prompt to review, not a certification that the setup is complete.</p>
         </div>
         <span className="overview-setup-count">
-          {setupLoading ? "Checking…" : `${setupChecks.filter(item => item.state === "ready").length} configured · ${setupChecks.filter(item => item.state === "needs-action").length} need attention`}
+          {setupLoading ? "Checking…" : `${setupChecks.filter(item => item.state === "ready").length} configured · ${setupChecks.filter(item => item.state === "review").length} to review · ${setupChecks.filter(item => item.state === "needs-action").length} need attention`}
         </span>
       </div>
       {setupLoading && setupChecks.length === 0
