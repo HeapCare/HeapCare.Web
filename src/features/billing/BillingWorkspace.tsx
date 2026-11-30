@@ -63,7 +63,7 @@ export function BillingWorkspace({baseUrl,accessToken,tenantId,hospitalId,hospit
     return ()=>window.removeEventListener("afterprint",handleAfterPrint);
   },[printTarget]);
 
-    const lastAutoLoadContext=useRef("");
+  const lastAutoLoadContext=useRef("");
   const queueLoadVersion=useRef(0);
 
   useEffect(()=>{
