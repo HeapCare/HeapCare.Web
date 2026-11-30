@@ -328,6 +328,7 @@ export function AppointmentManagement({
     {canPublishAvailability && <div className="search-panel appointment-publish-panel">
       <div className="workflow-step"><span>01</span><div><strong>Publish provider availability</strong><small>Only active providers assigned to this hospital and department on the selected date are eligible.</small></div></div>
       <form className="appointment-publish-form" onSubmit={publishAvailability}>
+        <div><label htmlFor="availability-date">Local date</label><input id="availability-date" type="date" value={date} onChange={event => setDate(event.target.value)} required disabled={publishing} /></div>
         <div><label htmlFor="availability-provider">Provider</label><select id="availability-provider" value={providerStaffId} onChange={event => setProviderStaffId(event.target.value)} required disabled={!departmentId || staffLoading}><option value="">Select assigned provider</option>{providers.map(provider => <option key={provider.id} value={provider.id}>{providerName(provider)} · {provider.providerDesignation}</option>)}</select></div>
         <div><label htmlFor="availability-start">Start time</label><input id="availability-start" type="time" value={startTime} onChange={event => setStartTime(event.target.value)} required /></div>
         <div><label htmlFor="availability-end">End time</label><input id="availability-end" type="time" value={endTime} onChange={event => setEndTime(event.target.value)} required /></div>
