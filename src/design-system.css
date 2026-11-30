@@ -1890,3 +1890,58 @@ a {
   .membership-role-assignment-row .membership-card-meta { grid-template-columns: minmax(0, 1fr); }
   .membership-role-assignment-panel > .membership-panel-heading { align-items: flex-start; flex-direction: column; }
 }
+
+
+/* Invitation-first tenant people workspace */
+.membership-advanced-create {
+  min-width: 0;
+  border: 1px solid var(--cc-border);
+  border-radius: var(--cc-radius-lg);
+  background: var(--cc-surface-muted);
+  padding: 0 18px;
+}
+.membership-advanced-create > summary {
+  padding: 15px 2px;
+  color: var(--cc-ink);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.membership-advanced-create[open] > summary {
+  border-bottom: 1px solid var(--cc-border);
+}
+.membership-advanced-body {
+  padding: 16px 0;
+}
+.membership-advanced-body .membership-create-panel {
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+}
+.membership-identity-details {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.membership-identity-label {
+  color: var(--cc-muted);
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+.membership-card-main .membership-subject {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.membership-access-hint {
+  margin: 0;
+  color: var(--cc-muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+@media (max-width: 760px) {
+  .membership-advanced-create { padding: 0 14px; }
+}
