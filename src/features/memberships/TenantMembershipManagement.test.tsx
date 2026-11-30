@@ -13,6 +13,7 @@ import {
   expireTenantInvitation,
   listTenantMemberships,
   listTenantRoleAssignments,
+  listTenantRoleAssignmentHistory,
   listTenantRoles,
   reactivateTenantMembership,
   revokeTenantRoleAssignment,
@@ -40,6 +41,7 @@ vi.mock("../../api/heapcare", () => ({
   expireTenantInvitation: vi.fn(),
   listTenantMemberships: vi.fn(),
   listTenantRoleAssignments: vi.fn(),
+  listTenantRoleAssignmentHistory: vi.fn(),
   listTenantRoles: vi.fn(),
   reactivateTenantMembership: vi.fn(),
   revokeTenantRoleAssignment: vi.fn(),
@@ -128,6 +130,25 @@ describe("TenantMembershipManagement", () => {
       scopes: hospitalScope,
       reason: "Initial access"
     }]);
+    vi.mocked(listTenantRoleAssignmentHistory).mockResolvedValue({
+      items: [{
+        id: "history-1",
+        action: "ScopesUpdated",
+        actorIssuer: "https://identity.example.test",
+        actorSubject: "hospital-admin-subject",
+        reason: "Moved the user to the Medicine department.",
+        previousState: {
+          roleCode: "FacilityViewer", status: "Active", effectiveFromUtc: "2026-11-26T00:00:00Z",
+          effectiveUntilUtc: null, scopes: hospitalScope
+        },
+        newState: {
+          roleCode: "FacilityViewer", status: "Active", effectiveFromUtc: "2026-11-26T00:00:00Z",
+          effectiveUntilUtc: null, scopes: hospitalScope
+        },
+        changedAtUtc: "2026-11-29T10:00:00Z"
+      }],
+      page: 1, pageSize: 50, totalCount: 1, totalPages: 1
+    });
     vi.mocked(listDepartments).mockResolvedValue({
       items: [{ id: "department-1", hospitalId: hospital.id, name: "Medicine", code: "MED" }],
       page: 1, pageSize: 100, totalCount: 1, totalPages: 1
@@ -432,4 +453,51 @@ describe("TenantMembershipManagement", () => {
       "https://api.example.test", "test-token", "tenant-1", membership.id
     ));
   });
+
+  it("shows append-only role assignment history with actor, reason and before/after scopes", async () => {
+    render(<TenantMembershipManagement {...props} />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Manage role assignments" }));
+    fireEvent.click(await screen.findByRole("button", { name: "View access history" }));
+
+    expect(await screen.findByRole("region", { name: "FacilityViewer access history" })).toBeInTheDocument();
+    expect(await screen.findByText("ScopesUpdated")).toBeInTheDocument();
+    expect(screen.getByText("Moved the user to the Medicine department.")).toBeInTheDocument();
+    expect(screen.getByText("Changed by: hospital-admin-subject")).toBeInTheDocument();
+    expect(screen.getByText(/Before: FacilityViewer · Active/)).toBeInTheDocument();
+    expect(screen.getByText(/After: FacilityViewer · Active/)).toBeInTheDocument();
+    expect(listTenantRoleAssignmentHistory).toHaveBeenCalledWith(
+      "https://api.example.test", "test-token", "tenant-1", membership.id, "assignment-viewer", 1
+    );
+  });
+
+  it("paginates role assignment history so every audit event is reachable", async () => {
+    vi.mocked(listTenantRoleAssignmentHistory).mockReset();
+    const snapshot = {
+      roleCode: "FacilityViewer", status: "Active", effectiveFromUtc: "2026-11-26T00:00:00Z",
+      effectiveUntilUtc: null, scopes: hospitalScope
+    };
+    const auditEntry = (id: string, action: string) => ({
+      id, action, actorIssuer: "https://identity.example.test", actorSubject: "hospital-admin-subject",
+      reason: "Access review", previousState: snapshot, newState: snapshot,
+      changedAtUtc: "2026-11-29T10:00:00Z"
+    });
+    vi.mocked(listTenantRoleAssignmentHistory)
+      .mockResolvedValueOnce({ items: [auditEntry("history-1", "ScopesUpdated")], page: 1, pageSize: 50, totalCount: 51, totalPages: 2 })
+      .mockResolvedValueOnce({ items: [auditEntry("history-51", "RoleRevoked")], page: 2, pageSize: 50, totalCount: 51, totalPages: 2 });
+
+    render(<TenantMembershipManagement {...props} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Manage role assignments" }));
+    fireEvent.click(await screen.findByRole("button", { name: "View access history" }));
+
+    expect(await screen.findByText("Page 1 of 2 · 51 changes")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Next history page" }));
+    expect(await screen.findByText("Page 2 of 2 · 51 changes")).toBeInTheDocument();
+    expect(await screen.findByText("RoleRevoked")).toBeInTheDocument();
+    expect(listTenantRoleAssignmentHistory).toHaveBeenNthCalledWith(
+      2, "https://api.example.test", "test-token", "tenant-1", membership.id, "assignment-viewer", 2
+    );
+  });
+
+
 });

@@ -1864,6 +1864,28 @@ a {
   background: var(--cc-surface); color: var(--cc-ink); font: inherit; font-size: 11px;
 }
 .membership-role-assignment-panel .helper-text { line-height: 1.5; }
+.membership-assignment-history {
+  display: grid;
+  gap: 9px;
+  padding: 12px;
+  border: 1px solid var(--cc-border);
+  border-radius: 9px;
+  background: var(--cc-surface-muted);
+}
+.membership-history-list { display: grid; gap: 10px; margin: 0; padding-left: 22px; }
+.membership-history-entry { display: grid; gap: 5px; padding: 10px; border: 1px solid var(--cc-border); border-radius: 8px; background: var(--cc-surface); }
+.membership-history-entry > p { margin: 0; overflow-wrap: anywhere; }
+.membership-history-entry .membership-card-main { align-items: flex-start; }
+.membership-history-entry .helper-text { overflow-wrap: anywhere; }
+.membership-history-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--cc-border);
+}
 @media (max-width: 760px) {
   .membership-role-assignment-row .membership-card-meta { grid-template-columns: minmax(0, 1fr); }
   .membership-role-assignment-panel > .membership-panel-heading { align-items: flex-start; flex-direction: column; }
