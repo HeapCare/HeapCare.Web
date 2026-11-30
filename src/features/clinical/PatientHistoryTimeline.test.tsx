@@ -40,7 +40,7 @@ describe("PatientHistoryTimeline", () => {
     );
 
     expect(screen.getByRole("heading", { name: "OPD visit history" })).toBeInTheDocument();
-    expect(screen.getByText("Medicine")).toBeInTheDocument();
+    expect(screen.getAllByText("Medicine")).toHaveLength(2);
     expect(screen.getByText("Signed")).toBeInTheDocument();
     expect(screen.getByText("InProgress")).toBeInTheDocument();
     expect(screen.getByText("Amended")).toBeInTheDocument();
@@ -106,6 +106,6 @@ describe("PatientHistoryTimeline", () => {
     );
 
     expect(screen.getByRole("alert")).toHaveTextContent("History could not be refreshed.");
-    expect(screen.getByText("Medicine")).toBeInTheDocument();
+    expect(screen.getAllByText("Medicine")).toHaveLength(2);
   });
 });
