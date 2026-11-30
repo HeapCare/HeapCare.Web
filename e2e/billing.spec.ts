@@ -83,8 +83,8 @@ async function loadBillableVisits(page: Page, trigger: () => Promise<void>) {
 async function expectInvoicePrintIsolation(page: Page) {
   await page.emulateMedia({ media: "print" });
   await expect(page.locator("#billing .billing-invoice")).toHaveCSS("visibility", "visible");
-  await expect(page.locator("#billing .billing-invoice .billing-line")).toHaveCSS("break-inside", "avoid");
-  await expect(page.locator("#billing .billing-invoice .billing-line > div")).toHaveCSS("overflow-wrap", "anywhere");
+  await expect(page.locator("#billing .billing-invoice .billing-line").first()).toHaveCSS("break-inside", "avoid");
+  await expect(page.locator("#billing .billing-invoice .billing-line > div").first()).toHaveCSS("overflow-wrap", "anywhere");
   await expect(page.locator("#billing .billing-invoice .billing-totals")).toHaveCSS("break-inside", "avoid");
   await expect(page.locator("#billing .billing-invoice .billing-document-actions")).toHaveCSS("display", "none");
   await expect(page.locator("#billing .billing-grid")).toHaveCSS("display", "none");
