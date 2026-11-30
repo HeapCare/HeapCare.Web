@@ -1,0 +1,55 @@
+import { render,screen } from "@testing-library/react";
+import { describe,expect,it,vi } from "vitest";
+import type { Department } from "../../api/heapcare";
+import { ClinicalWorkspace } from "./ClinicalWorkspace";
+
+const departments: Department[] = [
+  { id: "department-a", hospitalId: "hospital-a", name: "Medicine", code: "MED" },
+  { id: "department-b", hospitalId: "hospital-a", name: "Cardiology", code: "CARD" }
+];
+
+function renderWorkspace(values: Partial<React.ComponentProps<typeof ClinicalWorkspace>> = {}) {
+  const onDepartmentChange = vi.fn();
+  const onBusyChange = vi.fn();
+  const props: React.ComponentProps<typeof ClinicalWorkspace> = {
+    baseUrl: "https://api.example.test",
+    accessToken: "synthetic-test-token",
+    tenantId: "tenant-a",
+    hospitalId: "hospital-a",
+    departments: [],
+    departmentsLoading: false,
+    permissions: ["encounter.read"],
+    preferredDepartmentId: "",
+    onDepartmentChange,
+    onBusyChange,
+    ...values
+  };
+  return { ...render(<ClinicalWorkspace {...props} />), onDepartmentChange, onBusyChange };
+}
+
+describe("ClinicalWorkspace", () => {
+  it("explains why the clinical queue is unavailable when no departments exist", () => {
+    renderWorkspace();
+
+    expect(screen.getByRole("heading", { name: "Outpatient consultations" })).toBeInTheDocument();
+    expect(screen.getByText(/No departments are available in this hospital context/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Refresh clinical queue" })).toBeDisabled();
+    expect(screen.getByText(/The queue view contains operational tokens only/)).toBeInTheDocument();
+  });
+
+  it("does not choose an arbitrary department when multiple departments are available", () => {
+    renderWorkspace({ departments });
+
+    expect(screen.getByLabelText("Department")).toHaveValue("");
+    expect(screen.getByRole("button", { name: "Refresh clinical queue" })).toBeDisabled();
+    expect(screen.getByRole("option", { name: /Medicine/ })).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: /Cardiology/ })).toBeInTheDocument();
+  });
+
+  it("uses the only available department as the initial selection", () => {
+    renderWorkspace({ departments: [departments[0]] });
+
+    expect(screen.getByLabelText("Department")).toHaveValue("department-a");
+    expect(screen.getByRole("button", { name: "Refresh clinical queue" })).toBeEnabled();
+  });
+});
