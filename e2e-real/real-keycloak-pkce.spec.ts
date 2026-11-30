@@ -709,6 +709,25 @@ test("real Keycloak PatientRegistrar can print a settled receipt using keyboard 
   await expect(invoicePanel).toContainText(manifest.billingInvoiceNumber!);
   await expect(invoicePanel.locator(".invoice-status")).toHaveText("Paid");
   await expect(visitSelect).not.toContainText(manifest.patientFamilyName ?? "");
+  await expect(invoicePanel).not.toContainText(manifest.patientFamilyName ?? "");
+
+  // Exercise the server-backed invoice print path in the real Keycloak/API
+  // stack, not only the mocked Web print fixture.
+  const printInvoice = invoicePanel.getByRole("button", { name: "Print invoice" });
+  await printInvoice.focus();
+  await expect(printInvoice).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect.poll(() => page.evaluate(() =>
+    (window as Window & { __heapCarePrintCount?: number }).__heapCarePrintCount ?? 0
+  )).toBe(1);
+  await page.emulateMedia({ media: "print" });
+  await expect(invoicePanel).toHaveCSS("visibility", "visible");
+  await expect(invoicePanel.locator(".billing-document-actions")).toHaveCSS("display", "none");
+  await expect(page.locator("#billing .billing-grid")).toHaveCSS("display", "none");
+  await expect(page.locator("#billing .billing-report")).toHaveCSS("display", "none");
+  await expect(page.locator(".billing-receipt")).toHaveCount(0);
+  await page.emulateMedia({ media: null });
+  await page.evaluate(() => window.dispatchEvent(new Event("afterprint")));
 
   const receiptButton = page.getByRole("button", { name: "View receipt" }).last();
   await receiptButton.focus();
@@ -741,7 +760,7 @@ test("real Keycloak PatientRegistrar can print a settled receipt using keyboard 
   await page.keyboard.press("Enter");
   await expect.poll(() => page.evaluate(() =>
     (window as Window & { __heapCarePrintCount?: number }).__heapCarePrintCount ?? 0
-  )).toBe(1);
+  )).toBe(2);
 
   await page.emulateMedia({ media: "print" });
   await expect(receiptPanel).toHaveCSS("visibility", "visible");
