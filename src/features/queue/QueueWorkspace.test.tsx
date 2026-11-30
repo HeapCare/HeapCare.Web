@@ -6,7 +6,7 @@ import { QueueWorkspace } from "./QueueWorkspace";
 const department:Department={id:"department-1",hospitalId:"hospital-1",name:"Medicine",code:"MED"};
 const queueEntry:QueueEntry={id:"queue-1",hospitalId:"hospital-1",departmentId:department.id,queueDateLocal:"2026-11-27",tokenNumber:1,status:"Waiting",checkedInAtUtc:"2026-11-27T04:00:00Z",calledAtUtc:null,startedAtUtc:null,completedAtUtc:null};
 function renderWorkspace(overrides:Partial<ComponentProps<typeof QueueWorkspace>>={}) {
-  const props:ComponentProps<typeof QueueWorkspace>={hasSelectedPatient:true,selectedPatientName:"Asha Patil",selectedDepartmentName:department.name,selectedDepartmentId:department.id,departments:[department],isWorkflowBusy:false,isActive:false,hospitalTimeZone:"Asia/Kolkata",walkInLoading:false,walkInError:"",queueEntry:null,bookedAppointment:null,queueDate:"2026-11-27",queueLoading:false,queueError:"",canManageQueue:true,canReadQueue:true,queueEntries:[],queueActionReason:"",queueActionError:"",queueActionLoadingId:null,onHospitalTimeZoneChange:vi.fn(),onWalkIn:vi.fn(),onDepartmentChange:vi.fn(),onQueueDateChange:vi.fn(),onLoadQueue:vi.fn(),onQueueActionReasonChange:vi.fn(),onQueueAction:vi.fn(),...overrides};
+  const props:ComponentProps<typeof QueueWorkspace>={hasSelectedPatient:true,selectedPatientName:"Asha Patil",selectedDepartmentName:department.name,selectedDepartmentId:department.id,departments:[department],departmentsLoading:false,isWorkflowBusy:false,isActive:false,hospitalTimeZone:"Asia/Kolkata",walkInLoading:false,walkInError:"",queueEntry:null,bookedAppointment:null,queueDate:"2026-11-27",queueLoading:false,queueError:"",canManageQueue:true,canReadQueue:true,queueEntries:[],queueActionReason:"",queueActionError:"",queueActionLoadingId:null,onHospitalTimeZoneChange:vi.fn(),onWalkIn:vi.fn(),onDepartmentChange:vi.fn(),onQueueDateChange:vi.fn(),onLoadQueue:vi.fn(),onQueueActionReasonChange:vi.fn(),onQueueAction:vi.fn(),...overrides};
   return {...render(<QueueWorkspace {...props}/>),props};
 }
 describe("QueueWorkspace",()=>{
@@ -27,6 +27,11 @@ describe("QueueWorkspace",()=>{
     expect(screen.getByRole("button", { name: "Refresh queue" })).toHaveAttribute("aria-describedby", "queue-refresh-prerequisite");
   });
 
+  it("does not report missing Department while the list is loading", () => {
+    renderWorkspace({ selectedDepartmentId: "", selectedDepartmentName: "", departments: [], departmentsLoading: true });
+    expect(screen.queryByText(/No departments are available in this hospital context/)).not.toBeInTheDocument();
+    expect(screen.queryByText("Choose a department before refreshing the queue.")).not.toBeInTheDocument();
+  });
   it("auto-loads on opening Queue and when the selected Department or date changes",()=>{
     const {rerender,props}=renderWorkspace({isActive:false});
     expect(props.onLoadQueue).not.toHaveBeenCalled();
