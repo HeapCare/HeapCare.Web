@@ -79,6 +79,34 @@ async function loadBillableVisits(page: Page, trigger: () => Promise<void>) {
   expect(response.ok(), "Billable queue request should succeed before visit options are asserted").toBe(true);
 }
 
+
+async function expectInvoicePrintIsolation(page: Page) {
+  await page.emulateMedia({ media: "print" });
+  await expect(page.locator("#billing .billing-invoice")).toHaveCSS("visibility", "visible");
+  await expect(page.locator("#billing .billing-invoice .billing-line")).toHaveCSS("break-inside", "avoid");
+  await expect(page.locator("#billing .billing-invoice .billing-line > div")).toHaveCSS("overflow-wrap", "anywhere");
+  await expect(page.locator("#billing .billing-invoice .billing-totals")).toHaveCSS("break-inside", "avoid");
+  await expect(page.locator("#billing .billing-invoice .billing-document-actions")).toHaveCSS("display", "none");
+  await expect(page.locator("#billing .billing-grid")).toHaveCSS("display", "none");
+  await expect(page.locator("#billing .billing-payment-form")).toHaveCSS("display", "none");
+  const paymentHistory = page.locator("#billing .billing-payment-history");
+  if (await paymentHistory.count()) {
+    await expect(paymentHistory).toHaveCSS("display", "none");
+  }
+  await expect(page.locator("#billing .billing-report")).toHaveCSS("display", "none");
+  await page.emulateMedia({ media: null });
+}
+
+async function expectReceiptPrintIsolation(page: Page) {
+  await page.emulateMedia({ media: "print" });
+  await expect(page.locator("#billing .billing-receipt")).toHaveCSS("visibility", "visible");
+  await expect(page.locator("#billing .billing-receipt .billing-document-actions")).toHaveCSS("display", "none");
+  await expect(page.locator("#billing .billing-grid")).toHaveCSS("display", "none");
+  await expect(page.locator("#billing .billing-invoice > :not(.billing-receipt)").first()).toHaveCSS("display", "none");
+  await expect(page.locator("#billing .billing-report")).toHaveCSS("display", "none");
+  await page.emulateMedia({ media: null });
+}
+
 async function installApiMocks(page: Page, permissions: string[] = billingPermissions) {
   let invoice: Record<string, unknown> | null = null;
   const payments: FakePayment[] = [];
@@ -274,6 +302,7 @@ test("cashier issues an invoice, records payment, reloads and reprints the recei
   await expect.poll(() => page.evaluate(() =>
     (window as Window & { __heapCarePrintCount?: number }).__heapCarePrintCount ?? 0
   )).toBe(1);
+  await expectInvoicePrintIsolation(page);
 
   await page.getByLabel("Amount (INR)").fill("500");
   await page.getByLabel("Method").selectOption("UPI");
@@ -304,6 +333,34 @@ test("cashier issues an invoice, records payment, reloads and reprints the recei
   await expect.poll(() => page.evaluate(() =>
     (window as Window & { __heapCarePrintCount?: number }).__heapCarePrintCount ?? 0
   )).toBe(1);
+  await expectReceiptPrintIsolation(page);
+});
+
+test("receipt omits an empty optional reconciliation reference", async ({ page }) => {
+  await installAuthenticatedSession(page);
+  await installApiMocks(page);
+
+  await page.goto("/");
+  await page.getByRole("link", { name: "Billing" }).click();
+  await expect(page.getByRole("heading", { name: "OPD billing and settlement" })).toBeVisible();
+  await loadBillableVisits(page, () => page.getByRole("button", { name: "Load billable visits" }).click());
+  await page.getByLabel("In-progress or completed visit").selectOption(queueEntryId);
+  await page.getByRole("spinbutton", { name: "Quantity for OPD Consultation" }).fill("1");
+  await page.getByRole("button", { name: "Issue invoice" }).click();
+  await expect(page.getByRole("heading", { name: "INV-E2E-0001" })).toBeVisible();
+
+  await page.getByLabel("Amount (INR)").fill("500");
+  await page.getByLabel("Method").selectOption("Cash");
+  await expect(page.getByLabel("Reference (optional)")).toHaveValue("");
+  await page.getByRole("button", { name: "Record payment" }).click();
+
+  await expect(page.locator(".billing-receipt").getByText("RCT-E2E-0001")).toBeVisible();
+  await expect(page.locator(".billing-receipt").getByText(/Reconciliation reference:/)).toHaveCount(0);
+  await page.getByRole("button", { name: "Print receipt" }).click();
+  await expect.poll(() => page.evaluate(() =>
+    (window as Window & { __heapCarePrintCount?: number }).__heapCarePrintCount ?? 0
+  )).toBe(1);
+  await expectReceiptPrintIsolation(page);
 });
 
 test("a membership without billing permissions does not expose the billing workspace", async ({ page }) => {
@@ -450,4 +507,5 @@ test("cashier can record a payment and print its receipt using keyboard controls
     (window as Window & { __heapCarePrintCount?: number }).__heapCarePrintCount ?? 0
   );
   expect(printCount).toBe(1);
+  await expectReceiptPrintIsolation(page);
 });
