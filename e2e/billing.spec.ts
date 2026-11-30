@@ -578,7 +578,7 @@ test("switching visits prints only the current invoice and receipt and paginates
   await expect(page.getByText("SECOND VISIT ONLY")).toHaveCount(0);
 
   await page.getByRole("button", { name: "View receipt" }).click();
-  await expect(page.getByText(firstReceiptNumber)).toBeVisible();
+  await expect(page.locator(".billing-receipt").getByText(firstReceiptNumber)).toBeVisible();
   await expect(page.getByText("Reconciliation reference: VISIT-A-ONLY-REFERENCE")).toBeVisible();
   await page.getByRole("button", { name: "Print receipt" }).click();
   await expect.poll(() => page.evaluate(() =>
@@ -607,7 +607,7 @@ test("switching visits prints only the current invoice and receipt and paginates
   await page.evaluate(() => window.dispatchEvent(new Event("afterprint")));
 
   await page.getByRole("button", { name: "View receipt" }).click();
-  await expect(page.getByText(secondReceiptNumber)).toBeVisible();
+  await expect(page.locator(".billing-receipt").getByText(secondReceiptNumber)).toBeVisible();
   await expect(page.getByText("Reconciliation reference: VISIT-B-ONLY-REFERENCE")).toBeVisible();
   await expect(page.getByText(firstReceiptNumber)).toHaveCount(0);
   await page.getByRole("button", { name: "Print receipt" }).click();
