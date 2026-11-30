@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ComponentProps } from "react";
-import { getBillingReceipt, getInvoiceForVisit, listBillingPayments, listBillingServiceItems, listQueue } from "../../api/heapcare";
+import { ApiError, getBillingReceipt, getInvoiceForVisit, listBillingPayments, listBillingServiceItems, listQueue } from "../../api/heapcare";
 import type { BillingInvoice, BillingPayment, BillingReceipt, Department, QueueEntry } from "../../api/heapcare";
 import { BillingWorkspace } from "./BillingWorkspace";
 
@@ -251,6 +251,93 @@ describe("BillingWorkspace automatic visit loading", () => {
 
     window.dispatchEvent(new Event("afterprint"));
     await waitFor(() => expect(document.querySelector("#billing")).not.toHaveAttribute("data-print-target"));
+  });
+
+  it("clears unsent payment amount and reference when switching visits", async () => {
+    const secondVisit: QueueEntry = {
+      ...billableVisit,
+      id: "queue-visit-2",
+      tokenNumber: 18
+    };
+    const secondInvoice: BillingInvoice = {
+      ...operationalInvoice,
+      id: "invoice-2",
+      queueEntryId: secondVisit.id,
+      invoiceNumber: "INV-20261130-SECOND"
+    };
+    listQueueMock.mockResolvedValue({
+      items: [billableVisit, secondVisit],
+      page: 1,
+      pageSize: 50,
+      totalCount: 2,
+      totalPages: 1
+    });
+    getInvoiceMock.mockImplementation(async (_baseUrl, _accessToken, _tenantId, _hospitalId, queueEntryId) =>
+      queueEntryId === billableVisit.id ? operationalInvoice : secondInvoice
+    );
+
+    renderBilling({
+      preferredDepartmentId: departmentA.id,
+      permissions: ["billing.invoice.read", "billing.invoice.manage", "billing.payment.manage"],
+      isActive: false
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Load billable visits" }));
+    const visitSelect = await screen.findByLabelText("In-progress or completed visit");
+    fireEvent.change(visitSelect, { target: { value: billableVisit.id } });
+    expect(await screen.findByRole("heading", { name: operationalInvoice.invoiceNumber })).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText("Amount (INR)"), { target: { value: "250" } });
+    fireEvent.change(screen.getByLabelText("Reference (optional)"), { target: { value: "VISIT-1-REF" } });
+    expect((screen.getByLabelText("Amount (INR)") as HTMLInputElement).value).toBe("250");
+    expect(screen.getByLabelText("Reference (optional)")).toHaveValue("VISIT-1-REF");
+
+    fireEvent.change(visitSelect, { target: { value: secondVisit.id } });
+    expect(await screen.findByRole("heading", { name: secondInvoice.invoiceNumber })).toBeInTheDocument();
+    expect((screen.getByLabelText("Amount (INR)") as HTMLInputElement).value).toBe("");
+    expect(screen.getByLabelText("Reference (optional)")).toHaveValue("");
+  });
+
+  it("clears unsent service quantities when switching visits", async () => {
+    const secondVisit: QueueEntry = {
+      ...billableVisit,
+      id: "queue-visit-2",
+      tokenNumber: 18
+    };
+    const serviceItem = {
+      id: "service-item-1",
+      hospitalId: "hospital-1",
+      code: "CONSULT",
+      name: "Consultation",
+      category: "Consultation",
+      unitPrice: 500,
+      isActive: true
+    };
+    listServicesMock.mockResolvedValue([serviceItem]);
+    listQueueMock.mockResolvedValue({
+      items: [billableVisit, secondVisit],
+      page: 1,
+      pageSize: 50,
+      totalCount: 2,
+      totalPages: 1
+    });
+    getInvoiceMock.mockRejectedValue(new ApiError(404));
+
+    renderBilling({
+      preferredDepartmentId: departmentA.id,
+      permissions: ["billing.invoice.read", "billing.invoice.manage"],
+      isActive: false
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Load billable visits" }));
+    const visitSelect = await screen.findByLabelText("In-progress or completed visit");
+    fireEvent.change(visitSelect, { target: { value: billableVisit.id } });
+    const quantity = await screen.findByLabelText("Quantity for Consultation");
+    fireEvent.change(quantity, { target: { value: "2" } });
+    expect((quantity as HTMLInputElement).value).toBe("2");
+
+    fireEvent.change(visitSelect, { target: { value: secondVisit.id } });
+    await waitFor(() => expect((screen.getByLabelText("Quantity for Consultation") as HTMLInputElement).value).toBe("0"));
   });
 
   it("does not load visits when the workspace is inactive", () => {
