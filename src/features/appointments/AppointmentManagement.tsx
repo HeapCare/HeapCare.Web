@@ -20,6 +20,7 @@ interface Props {
   isActive: boolean;
   canRead: boolean;
   canManage: boolean;
+  canReadStaff: boolean;
   canPublishAvailability: boolean;
   staffRevision?: number;
   onBusyChange: (busy: boolean) => void;
@@ -49,7 +50,7 @@ function providerName(staff: StaffProfile): string {
 
 export function AppointmentManagement({
   baseUrl, accessToken, tenantId, hospitalId, departments, departmentsLoading, preferredDepartmentId, isActive, canRead, canManage,
-  canPublishAvailability, staffRevision = 0, onBusyChange, onDepartmentChange
+  canReadStaff, canPublishAvailability, staffRevision = 0, onBusyChange, onDepartmentChange
 }: Props) {
   const [departmentId, setDepartmentId] = useState(preferredDepartmentId);
   const lastAutoLoadContext = useRef("");
@@ -164,7 +165,14 @@ export function AppointmentManagement({
   }, [departments, hospitalId, preferredDepartmentId]);
 
   useEffect(() => {
-    if (!canPublishAvailability) return;
+    if (!canReadStaff && !canPublishAvailability) {
+      setStaff([]);
+      setStaffError("");
+      setStaffLoading(false);
+      setProviderStaffId("");
+      setProviderFilterStaffId("");
+      return;
+    }
     let active = true;
     setStaffLoading(true);
     setStaffError("");
@@ -175,7 +183,7 @@ export function AppointmentManagement({
       .catch(cause => { if (active) setStaffError(errorMessage(cause)); })
       .finally(() => { if (active) setStaffLoading(false); });
     return () => { active = false; };
-  }, [baseUrl, accessToken, tenantId, canPublishAvailability, staffRevision]);
+  }, [baseUrl, accessToken, tenantId, canReadStaff, canPublishAvailability, staffRevision]);
 
   useEffect(() => {
     setAppointments([]);
@@ -349,7 +357,7 @@ export function AppointmentManagement({
         <div><label htmlFor="appointment-list-from-date">From local date</label><input id="appointment-list-from-date" type="date" value={fromDate} onChange={event => setFromDate(event.target.value)} disabled={loading} /></div>
         <div><label htmlFor="appointment-list-to-date">To local date</label><input id="appointment-list-to-date" type="date" min={fromDate || undefined} value={toDate} onChange={event => setToDate(event.target.value)} disabled={loading} /></div>
         <div><label htmlFor="appointment-list-status">Status</label><select id="appointment-list-status" value={status} onChange={event => setStatus(event.target.value)} disabled={loading}><option value="">All statuses</option><option value="Booked">Booked</option><option value="Cancelled">Cancelled</option><option value="Completed">Completed</option><option value="NoShow">No-show</option></select></div>
-        {canPublishAvailability && <div><label htmlFor="appointment-list-provider">Provider</label><select id="appointment-list-provider" value={providerFilterStaffId} onChange={event => setProviderFilterStaffId(event.target.value)} disabled={loading || staffLoading || !departmentId}><option value="">All providers</option>{searchableProviders.map(provider => <option key={provider.id} value={provider.id}>{providerName(provider)} · {provider.providerDesignation}</option>)}</select></div>}
+        {(canReadStaff || canPublishAvailability) && <div><label htmlFor="appointment-list-provider">Provider</label><select id="appointment-list-provider" value={providerFilterStaffId} onChange={event => setProviderFilterStaffId(event.target.value)} disabled={loading || staffLoading || !departmentId}><option value="">All providers</option>{searchableProviders.map(provider => <option key={provider.id} value={provider.id}>{providerName(provider)} · {provider.providerDesignation}</option>)}</select></div>}
         {appointmentListPrerequisite && <ActionPrerequisiteHint id="appointment-list-prerequisite">{appointmentListPrerequisite}</ActionPrerequisiteHint>}<button type="button" aria-describedby={appointmentListPrerequisite ? "appointment-list-prerequisite" : undefined} onClick={() => refreshAppointments(1)} disabled={!departmentId || !!appointmentListPrerequisite || loading}>{loading ? "Loading…" : "Load appointments"}</button>
       </div>
       {error && <p className="inline-error" role="alert">{error}</p>}
