@@ -1242,6 +1242,7 @@ function Workspace() {
           onDepartmentChange={setSelectedDepartmentId}
           canRead={canReadAppointments}
           canManage={canManageAppointments}
+          canReadStaff={canReadStaff}
           canPublishAvailability={canPublishAvailability}
           staffRevision={staffDirectoryRevision}
           onBusyChange={setAppointmentManagementBusy}
