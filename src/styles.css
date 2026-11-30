@@ -256,7 +256,8 @@
   #billing[data-print-target="receipt"] .billing-grid,
   #billing[data-print-target="receipt"] .billing-catalogue,
   #billing[data-print-target="receipt"] .billing-report,
-  #billing[data-print-target="receipt"] .billing-invoice > :not(.billing-receipt){display:none!important}
+  #billing[data-print-target="receipt"] .billing-invoice > :not(.billing-receipt),
+  #billing[data-print-target="receipt"] .billing-receipt .billing-document-actions{display:none!important}
   #billing[data-print-target="invoice"] .billing-invoice,
   #billing[data-print-target="receipt"] .billing-invoice,
   #billing[data-print-target="receipt"] .billing-receipt{
