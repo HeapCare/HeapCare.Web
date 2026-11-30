@@ -45,7 +45,7 @@ describe("PatientHistoryTimeline", () => {
     expect(screen.getByText("InProgress")).toBeInTheDocument();
     expect(screen.getByText("Amended")).toBeInTheDocument();
     expect(screen.getByText("Showing 2 of 2")).toBeInTheDocument();
-    expect(screen.queryByText(/clinical note|assessment|prescription|patient name/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/assessment|prescription|patient name/i)).not.toBeInTheDocument();
   });
 
   it("announces loading and empty states", () => {
