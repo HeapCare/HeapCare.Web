@@ -95,9 +95,25 @@ export function BillingWorkspace({baseUrl,accessToken,tenantId,hospitalId,hospit
   },[departmentId,businessDate]);
 
   useEffect(()=>{
-    if(!selectedQueueEntryId||!canReadInvoice){setInvoice(null);setPayments([]);return;}
+    // A visit change starts a new billing context. Never carry an unsent
+    // payment draft, reconciliation reference or service quantities to another visit.
+    setInvoice(null);
+    setReceipt(null);
+    setPayments([]);
+    setQuantities({});
+    setPaymentAmount("");
+    setPaymentReference("");
+    setReceiptLoadingId("");
+    setError("");
+    setSuccess("");
+
+    if(!selectedQueueEntryId||!canReadInvoice){
+      setLoading(false);
+      return;
+    }
+
     let active=true;
-    setInvoice(null);setReceipt(null);setPayments([]);setError("");setLoading(true);
+    setLoading(true);
     getInvoiceForVisit(baseUrl,accessToken,tenantId,hospitalId,selectedQueueEntryId)
       .then(async value=>{
         if(!active)return;
