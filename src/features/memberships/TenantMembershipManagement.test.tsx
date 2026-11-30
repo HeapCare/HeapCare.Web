@@ -20,7 +20,7 @@ import {
   updateTenantMembership,
   updateTenantRoleAssignmentScopes
 } from "../../api/heapcare";
-import type { Hospital, TenantMembership } from "../../api/heapcare";
+import type { Hospital, TenantInvitation, TenantMembership } from "../../api/heapcare";
 import { TenantMembershipManagement } from "./TenantMembershipManagement";
 
 vi.mock("../../api/heapcare", () => ({
@@ -420,6 +420,35 @@ describe("TenantMembershipManagement", () => {
     );
     expect(screen.getByLabelText("OIDC subject *")).toHaveValue("conflicting-user-subject");
     expect(createTenantMembership).toHaveBeenCalledTimes(1);
+  });
+
+  it("explains that a Development hand-off is not an email delivery", async () => {
+    const invitation: TenantInvitation = {
+      id: "invitation-development",
+      invitedEmail: "local.staff@example.test",
+      status: "Pending",
+      expiresAtUtc: "2026-12-06T00:00:00Z",
+      createdAtUtc: "2026-11-30T00:00:00Z",
+      acceptedAtUtc: null,
+      revokedAtUtc: null,
+      reason: "Local invitation hand-off test.",
+      roleAssignments: [{
+        roleCode: "FacilityViewer",
+        effectiveFromUtc: "2026-11-30T00:00:00Z",
+        effectiveUntilUtc: null,
+        scopes: hospitalScope
+      }],
+      localSecret: null,
+      deliveryStatus: "DevelopmentHandOff"
+    };
+    vi.mocked(listTenantInvitations).mockResolvedValue({
+      items: [invitation], page: 1, pageSize: 50, totalCount: 1, totalPages: 1
+    });
+
+    render(<TenantMembershipManagement {...props} />);
+
+    expect(await screen.findByText("Development-only hand-off; no email was sent.")).toBeInTheDocument();
+    expect(screen.queryByText("DevelopmentHandOff")).not.toBeInTheDocument();
   });
 
   it("creates an invitation with independent roles and makes delivery status explicit", async () => {
