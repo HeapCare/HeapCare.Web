@@ -605,3 +605,134 @@ button:not(:disabled):active{transform:translateY(1px)}
   .invitation-assignment-summary>div>strong{min-width:0}
   .invitation-lifecycle .membership-form-actions{flex-direction:column;align-items:stretch}
 }
+
+
+/* Verified hospital setup checklist */
+.overview-setup-panel {
+  margin-top: 16px;
+  padding: 18px 20px;
+  border: 1px solid #e1e9ed;
+  border-radius: 14px;
+  background: #fff;
+}
+.overview-setup-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  margin-bottom: 12px;
+}
+.overview-setup-eyebrow {
+  color: #8296a3;
+  font-size: 9px;
+  font-weight: 850;
+  letter-spacing: 1.4px;
+}
+.overview-setup-heading h3 {
+  margin: 5px 0;
+  color: #17364b;
+  font-size: 15px;
+}
+.overview-setup-heading p {
+  margin: 0;
+  max-width: 720px;
+  color: #718795;
+  font-size: 10px;
+  line-height: 1.55;
+}
+.overview-setup-count {
+  flex: 0 0 auto;
+  padding: 7px 9px;
+  border: 1px solid #e1e9ed;
+  border-radius: 8px;
+  color: #526c7b;
+  background: #f7fafb;
+  font-size: 10px;
+  font-weight: 750;
+}
+.overview-setup-loading {
+  margin: 10px 0 0;
+  color: #718795;
+  font-size: 11px;
+}
+.overview-setup-list {
+  display: grid;
+  gap: 0;
+}
+.overview-setup-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 13px 0;
+  border-top: 1px solid #edf1f3;
+}
+.overview-setup-item-copy {
+  min-width: 0;
+}
+.overview-setup-item-copy strong {
+  color: #29495e;
+  font-size: 11px;
+}
+.overview-setup-item-copy p {
+  margin: 4px 0 0;
+  color: #718795;
+  font-size: 10px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.overview-setup-item-action {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 9px;
+}
+.overview-setup-status {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 4px 8px;
+  border: 1px solid #e1e9ed;
+  border-radius: 7px;
+  background: #f7fafb;
+  color: #526c7b;
+  font-size: 9px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.overview-setup-status-ready {
+  border-color: #c6e8df;
+  background: #eef8f5;
+  color: #176e61;
+}
+.overview-setup-status-review {
+  border-color: #eadfbe;
+  background: #fbf7ea;
+  color: #80652a;
+}
+.overview-setup-status-needs-action {
+  border-color: #ecd7cf;
+  background: #fcf3ef;
+  color: #8a4934;
+}
+.overview-setup-status-not-verified {
+  border-color: #e1e9ed;
+  background: #f6f8f9;
+  color: #718795;
+}
+.overview-setup-item-action a {
+  color: #087f78;
+  font-size: 10px;
+  font-weight: 750;
+  text-decoration: none;
+}
+.overview-setup-item-action a:hover {
+  text-decoration: underline;
+}
+@media(max-width:700px) {
+  .overview-setup-panel { padding: 15px; }
+  .overview-setup-heading { flex-direction: column; }
+  .overview-setup-count { align-self: flex-start; }
+  .overview-setup-item { flex-direction: column; }
+  .overview-setup-item-action { width: 100%; justify-content: space-between; }
+}
