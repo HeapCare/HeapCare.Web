@@ -61,7 +61,6 @@ describe("PlatformOnboarding", () => {
     });
     vi.mocked(createHospital).mockResolvedValue({
       id: "hospital-1",
-      tenantId: "tenant-1",
       name: "Example Hospital",
       code: "EX"
     });
