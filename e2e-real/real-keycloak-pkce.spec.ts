@@ -602,12 +602,19 @@ for (const roleCase of persistedRoleBrowserCases) {
       await expect(page.getByRole("heading", { name: "Appointment management" })).toBeVisible();
       await page.locator("#appointment-list-department").selectOption(manifest.departmentAId!);
       expect(manifest.appointmentManagementCancelDateLocal).toBeTruthy();
-      await page.locator("#appointment-list-date").fill(manifest.appointmentManagementCancelDateLocal!);
+      const appointmentSearchFromDate = manifest.appointmentManagementCancelDateLocal!;
+      const appointmentSearchToDateValue = new Date(`${appointmentSearchFromDate}T00:00:00Z`);
+      appointmentSearchToDateValue.setUTCDate(appointmentSearchToDateValue.getUTCDate() + 1);
+      const appointmentSearchToDate = appointmentSearchToDateValue.toISOString().slice(0, 10);
+      await page.locator("#appointment-list-from-date").fill(appointmentSearchFromDate);
+      await page.locator("#appointment-list-to-date").fill(appointmentSearchToDate);
 
       const appointmentsResponse = page.waitForResponse(response =>
         new URL(response.url()).origin === "http://localhost:8081" &&
         new URL(response.url()).pathname === "/api/v1/hospitals/" + manifest.hospitalAId + "/appointments" &&
-        response.request().method() === "GET"
+        response.request().method() === "GET" &&
+        new URL(response.url()).searchParams.get("fromDate") === appointmentSearchFromDate &&
+        new URL(response.url()).searchParams.get("toDate") === appointmentSearchToDate
       );
       await page.getByRole("button", { name: "Load appointments" }).focus();
       await page.keyboard.press("Enter");
