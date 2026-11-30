@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
-import type { OrganizationScope, Hospital, Department, TenantMembership, TenantMembershipScopeInput, TenantRole, TenantRoleAssignment, TenantInvitation, TenantInvitationCreateInput } from "../../api/heapcare";
+import type { OrganizationScope, Hospital, Department, TenantMembership, TenantMembershipScopeInput, TenantRole, TenantRoleAssignment, TenantRoleAssignmentAudit, TenantInvitation, TenantInvitationCreateInput } from "../../api/heapcare";
 import {
   ApiError,
   createTenantMembership,
   createTenantRoleAssignment,
   expireTenantRoleAssignment,
   listTenantRoleAssignments,
+  listTenantRoleAssignmentHistory,
   revokeTenantRoleAssignment,
   updateTenantRoleAssignmentScopes,
   deactivateTenantMembership,
@@ -206,6 +207,10 @@ function TenantRoleAssignmentManagement({
   const [editingReason, setEditingReason] = useState("");
   const [lifecycleTarget, setLifecycleTarget] = useState<{ assignment: TenantRoleAssignment; action: "revoke" | "expire" } | null>(null);
   const [lifecycleReason, setLifecycleReason] = useState("");
+  const [historyAssignmentId, setHistoryAssignmentId] = useState("");
+  const [historyByAssignment, setHistoryByAssignment] = useState<Record<string, TenantRoleAssignmentAudit[]>>({});
+  const [historyLoadingId, setHistoryLoadingId] = useState("");
+  const [historyError, setHistoryError] = useState("");
 
   const allowedScopeTypes = useMemo<OrganizationScope["scopeType"][]>(() => {
     const tenantWide = adminScopes.some(scope => scope.scopeType === "Tenant");
@@ -362,6 +367,27 @@ function TenantRoleAssignmentManagement({
     );
   }
 
+  async function toggleAssignmentHistory(assignmentId: string) {
+    if (historyAssignmentId === assignmentId) {
+      setHistoryAssignmentId("");
+      setHistoryError("");
+      return;
+    }
+    setHistoryAssignmentId(assignmentId);
+    setHistoryError("");
+    setHistoryLoadingId(assignmentId);
+    try {
+      const result = await listTenantRoleAssignmentHistory(
+        baseUrl, accessToken, tenantId, membership.id, assignmentId
+      );
+      setHistoryByAssignment(current => ({ ...current, [assignmentId]: result.items }));
+    } catch (cause) {
+      setHistoryError(getErrorMessage(cause));
+    } finally {
+      setHistoryLoadingId("");
+    }
+  }
+
   function describeScope(scope: OrganizationScope): string {
     return formatScope(scope, hospitals, departmentsByHospital);
   }
@@ -405,6 +431,40 @@ function TenantRoleAssignmentManagement({
                 <span>From {formatAssignmentDate(assignment.effectiveFromUtc)} · Until {formatAssignmentDate(assignment.effectiveUntilUtc)}</span>
               </div>
               {assignment.reason && <small className="helper-text">Reason: {assignment.reason}</small>}
+              <div className="membership-actions">
+                <button type="button" className="clinical-secondary"
+                  aria-expanded={historyAssignmentId === assignment.id}
+                  onClick={() => void toggleAssignmentHistory(assignment.id)}
+                  disabled={saving || historyLoadingId === assignment.id}>
+                  {historyLoadingId === assignment.id ? "Loading history…" :
+                    historyAssignmentId === assignment.id ? "Hide access history" : "View access history"}
+                </button>
+              </div>
+              {historyAssignmentId === assignment.id && <section className="membership-assignment-history"
+                aria-label={`${assignment.roleCode} access history`}>
+                {historyError && <p className="inline-error" role="alert">{historyError}</p>}
+                {historyLoadingId === assignment.id ? <p className="inline-status" role="status">Loading access history…</p> :
+                  (historyByAssignment[assignment.id] ?? []).length === 0
+                    ? <p className="inline-status">No recorded changes for this role assignment.</p>
+                    : <ol className="membership-history-list">
+                      {(historyByAssignment[assignment.id] ?? []).map(entry => (
+                        <li key={entry.id} className="membership-history-entry">
+                          <div className="membership-card-main">
+                            <strong>{entry.action}</strong>
+                            <small>{new Date(entry.changedAtUtc).toLocaleString()}</small>
+                          </div>
+                          <p>{entry.reason}</p>
+                          <small className="helper-text">Changed by: {entry.actorSubject ?? "System"}</small>
+                          {entry.previousState && <p className="helper-text">
+                            Before: {entry.previousState.roleCode} · {entry.previousState.status} · {entry.previousState.scopes.map(describeScope).join(", ")}
+                          </p>}
+                          <p className="helper-text">
+                            After: {entry.newState.roleCode} · {entry.newState.status} · {entry.newState.scopes.map(describeScope).join(", ")}
+                          </p>
+                        </li>
+                      ))}
+                    </ol>}
+              </section>}
               {editingAssignmentId === assignment.id ? <form className="membership-edit-form" onSubmit={event => submitScopeEdit(event, assignment)}>
                 <div className="membership-scope-section">
                   <strong>New assignment scopes</strong>
