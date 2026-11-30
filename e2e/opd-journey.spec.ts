@@ -133,6 +133,7 @@ async function installApi(page: Page, seedRegisteredPatient = false, initialQueu
   };
   const currentEncounter = () => state.encounter;
   const currentInvoice = () => state.invoice;
+  const clinicalHistoryCalls: string[] = [];
 
   await page.route("https://api.test/**", async route => {
     const request = route.request();
@@ -290,6 +291,27 @@ async function installApi(page: Page, seedRegisteredPatient = false, initialQueu
       return json(route, patient);
     }
 
+    if (method === "GET" && path === hospitalPath + "/opd/patients/" + patientId + "/clinical-history") {
+      clinicalHistoryCalls.push(url.href);
+      const encounter = currentEncounter();
+      return json(route, {
+        items: encounter ? [{
+          id: encounterId,
+          departmentId,
+          departmentName: "Medicine",
+          status: encounter.status,
+          startedAtUtc: encounter.startedAtUtc,
+          signedAtUtc: encounter.signedAtUtc ?? null,
+          closedAtUtc: encounter.closedAtUtc ?? null,
+          hasAmendments: Array.isArray(encounter.amendments) && encounter.amendments.length > 0
+        }] : [],
+        page: 1,
+        pageSize: 25,
+        totalCount: encounter ? 1 : 0,
+        totalPages: encounter ? 1 : 0
+      });
+    }
+
     if (method === "PUT" && path === encounterPath + "/note") {
       state.encounter = { ...(state.encounter ?? {}), ...(request.postDataJSON() as object) };
       return json(route, state.encounter);
@@ -386,7 +408,8 @@ async function installApi(page: Page, seedRegisteredPatient = false, initialQueu
 
   return {
     setRole: (role: string) => { state.role = role; },
-    setPermissions: (permissions: string[]) => { state.permissions = permissions; }
+    setPermissions: (permissions: string[]) => { state.permissions = permissions; },
+    getClinicalHistoryCalls: () => [...clinicalHistoryCalls]
   };
 }
 
@@ -443,7 +466,14 @@ test("staff-assisted OPD journey connects patient registration, walk-in, clinica
   await page.getByRole("button", { name: /Open encounter for queue token \d+/ }).click();
   await expect(page.getByRole("heading", { name: "Consultation note" })).toBeVisible();
   await assertNoHorizontalOverflow(page);
+  await expect(page.getByRole("heading", { name: "OPD visit history" })).not.toBeVisible();
+  expect(api.getClinicalHistoryCalls()).toHaveLength(0);
   await page.getByRole("checkbox", { name: /I have verified the patient identity/ }).check();
+  await expect(page.getByRole("heading", { name: "OPD visit history" })).toBeVisible();
+  await expect(page.locator(".clinical-history-item")).toContainText("Medicine");
+  await expect(page.locator(".clinical-history-item")).toContainText("InProgress");
+  expect(api.getClinicalHistoryCalls()).toHaveLength(1);
+  expect(api.getClinicalHistoryCalls()[0]).toContain("departmentId=" + departmentId);
   await page.getByLabel("Chief complaint *").fill("Intermittent headache");
   await page.getByLabel("Assessment *").fill("Assessment recorded for test journey");
   await page.getByRole("button", { name: "Review and sign" }).click();
