@@ -14,8 +14,7 @@ export function workspaceDepartmentSelectionKey(
   issuer: string,
   subject: string
 ): string {
-  return `${WORKSPACE_DEPARTMENT_SELECTION_PREFIX}${[tenantId, hospitalId, issuer, subject]
-    .map(value => encodeURIComponent(value)).join(".")}`;
+  return `${WORKSPACE_DEPARTMENT_SELECTION_PREFIX}${encodeURIComponent(JSON.stringify([tenantId, hospitalId, issuer, subject]))}`;
 }
 
 function legacySelectionKey(key: string): string | null {
