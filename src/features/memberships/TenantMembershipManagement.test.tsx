@@ -288,10 +288,10 @@ describe("TenantMembershipManagement", () => {
     render(<TenantMembershipManagement {...props} />);
 
     expect(await screen.findByRole("heading", { name: "Invitations" })).toBeInTheDocument();
-    const advanced = screen.getByText("Link an existing identity").closest("details");
+    const advanced = screen.getByText("Manually link an existing identity").closest("details");
     expect(advanced).not.toHaveAttribute("open");
     expect(screen.queryByLabelText("OIDC subject *")).not.toBeVisible();
-    fireEvent.click(screen.getByText("Link an existing identity"));
+    fireEvent.click(screen.getByText("Manually link an existing identity"));
     expect(screen.getByLabelText("OIDC subject *")).toBeVisible();
   });
 
@@ -299,7 +299,10 @@ describe("TenantMembershipManagement", () => {
     render(<TenantMembershipManagement {...props} />);
 
     expect(await screen.findByText("another-user-subject")).toBeInTheDocument();
-    expect(screen.getAllByText("FacilityViewer").length).toBeGreaterThan(0);
+    expect(screen.getByText("OIDC identity")).toBeInTheDocument();
+    expect(screen.queryByText(/Legacy role:/)).not.toBeInTheDocument();
+    fireEvent.click(await screen.findByRole("button", { name: "Manage role assignments" }));
+    expect(await screen.findByText("FacilityViewer")).toBeInTheDocument();
     expect(screen.getAllByText("City Hospital").length).toBeGreaterThan(0);
     expect(listTenantMemberships).toHaveBeenCalledWith(
       "https://api.example.test", "test-token", "tenant-1", 1
@@ -312,7 +315,7 @@ describe("TenantMembershipManagement", () => {
   it("creates a membership using the validated issuer and selected department scope", async () => {
     render(<TenantMembershipManagement {...props} />);
 
-    fireEvent.click(screen.getByText("Link an existing identity"));
+    fireEvent.click(screen.getByText("Manually link an existing identity"));
 
     fireEvent.change(screen.getByLabelText("OIDC subject *"), {
       target: { value: "new-user-subject" }
@@ -405,7 +408,7 @@ describe("TenantMembershipManagement", () => {
 
     render(<TenantMembershipManagement {...props} />);
 
-    fireEvent.click(screen.getByText("Link an existing identity"));
+    fireEvent.click(screen.getByText("Manually link an existing identity"));
     await screen.findByRole("option", { name: "Facility Viewer" });
     fireEvent.change(screen.getByLabelText("OIDC subject *"), {
       target: { value: "conflicting-user-subject" }
