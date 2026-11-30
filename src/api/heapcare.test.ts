@@ -555,10 +555,10 @@ describe("platform onboarding API client",()=>{
 
  it("lists appointments with department, date, status and pagination filters",async()=>{
   fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({items:[],page:2,pageSize:25,totalCount:30,totalPages:2}),{status:200}));
-  const result=await listAppointments("https://api.example.test","token","tenant-1","hospital-1","department-1","2026-12-10","Booked",2);
+  const result=await listAppointments("https://api.example.test","token","tenant-1","hospital-1","department-1","2026-12-10","2026-12-20","Booked","provider-1",2);
   expect(result.totalPages).toBe(2);
   const [url,options]=fetchMock.mock.calls[0] as [string,RequestInit];
-  expect(url).toBe("https://api.example.test/api/v1/hospitals/hospital-1/appointments?departmentId=department-1&date=2026-12-10&page=2&pageSize=25&status=Booked");
+  expect(url).toBe("https://api.example.test/api/v1/hospitals/hospital-1/appointments?departmentId=department-1&fromDate=2026-12-10&toDate=2026-12-20&page=2&pageSize=25&status=Booked&providerStaffId=provider-1");
   expect(new Headers(options.headers).get("X-Tenant-ID")).toBe("tenant-1");
   expect(options.cache).toBe("no-store");
  });

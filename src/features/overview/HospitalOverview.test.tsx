@@ -85,7 +85,7 @@ describe("hospital operations overview", () => {
     await waitFor(() => {
       expect(appointments).toHaveBeenCalledWith(
         props.baseUrl, props.accessToken, props.tenantId, props.hospitalId,
-        "department-1", expect.any(String)
+        "department-1", expect.any(String), expect.any(String)
       );
       expect(queue).toHaveBeenCalledWith(
         props.baseUrl, props.accessToken, props.tenantId, props.hospitalId,

@@ -69,7 +69,7 @@ describe("appointment management workspace", () => {
     expect(await screen.findByText("Patient reference · patient- · Provider · provider")).toBeInTheDocument();
     expect(list).toHaveBeenCalledWith(
       baseProps.baseUrl, baseProps.accessToken, baseProps.tenantId, baseProps.hospitalId,
-      "department-1", expect.any(String), undefined, 1
+      "department-1", expect.any(String), expect.any(String), undefined, undefined, 1
     );
     const cancelButton = screen.getByRole("button", { name: "Cancel appointment" });
     expect(cancelButton).toHaveClass("danger-action");
@@ -109,9 +109,45 @@ describe("appointment management workspace", () => {
     render(<AppointmentManagement {...baseProps} preferredDepartmentId="department-1" isActive />);
     await waitFor(() => expect(list).toHaveBeenCalledWith(
       baseProps.baseUrl, baseProps.accessToken, baseProps.tenantId, baseProps.hospitalId,
-      "department-1", expect.any(String), undefined, 1
+      "department-1", expect.any(String), expect.any(String), undefined, undefined, 1
     ));
     expect(await screen.findByText("Patient reference · patient- · Provider · provider")).toBeInTheDocument();
+  });
+
+  it("auto-refreshes appointments for a bounded date range and blocks an overlong range", async () => {
+    render(<AppointmentManagement {...baseProps} preferredDepartmentId="department-1" isActive />);
+    await waitFor(() => expect(list).toHaveBeenCalledTimes(1));
+    fireEvent.change(screen.getByLabelText("From local date"), { target: { value: "2026-11-25" } });
+    await waitFor(() => expect(list).toHaveBeenLastCalledWith(
+      baseProps.baseUrl, baseProps.accessToken, baseProps.tenantId, baseProps.hospitalId,
+      "department-1", "2026-11-25", expect.any(String), undefined, undefined, 1
+    ));
+    fireEvent.change(screen.getByLabelText("To local date"), { target: { value: "2026-12-27" } });
+    expect(await screen.findByText("Appointment searches are limited to 31 inclusive calendar days.")).toBeInTheDocument();
+    expect(list).toHaveBeenCalledTimes(2);
+    expect(screen.getByRole("button", { name: "Load appointments" })).toBeDisabled();
+  });
+
+  it("filters appointments by a provider assigned during the selected date range", async () => {
+    listStaff.mockResolvedValue({
+      items: [{
+        id: "provider-1", staffCode: "DOC-01", givenName: "Asha", middleName: null, familyName: "Patil",
+        providerDesignation: "Consultant", isActive: true, createdAtUtc: "", updatedAtUtc: "",
+        assignments: [{
+          id: "assignment-1", hospitalId: "hospital-1", departmentId: "department-1",
+          effectiveFrom: "2026-01-01", effectiveTo: null, isActive: true
+        }]
+      }],
+      page: 1, pageSize: 100, totalCount: 1, totalPages: 1
+    });
+    render(<AppointmentManagement {...baseProps} canPublishAvailability preferredDepartmentId="department-1" isActive />);
+    await waitFor(() => expect(document.getElementById("appointment-list-provider")).toBeEnabled());
+    expect(document.querySelector('#appointment-list-provider option[value="provider-1"]')).toBeInTheDocument();
+    fireEvent.change(document.getElementById("appointment-list-provider")!, { target: { value: "provider-1" } });
+    await waitFor(() => expect(list).toHaveBeenLastCalledWith(
+      baseProps.baseUrl, baseProps.accessToken, baseProps.tenantId, baseProps.hospitalId,
+      "department-1", expect.any(String), expect.any(String), undefined, "provider-1", 1
+    ));
   });
 
   it("does not auto-select or query an arbitrary Department when several are available", async () => {
@@ -128,7 +164,7 @@ describe("appointment management workspace", () => {
     await waitFor(() => expect(list).toHaveBeenCalledTimes(2));
     expect(list).toHaveBeenLastCalledWith(
       baseProps.baseUrl, baseProps.accessToken, baseProps.tenantId, baseProps.hospitalId,
-      "department-1", expect.any(String), "Booked", 1
+      "department-1", expect.any(String), expect.any(String), "Booked", undefined, 1
     );
   });
 
