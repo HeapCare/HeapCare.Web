@@ -284,6 +284,18 @@ describe("TenantMembershipManagement", () => {
     ));
   });
 
+  it("guides administrators through identity invitation, tenant access and optional workforce setup", async () => {
+    render(<TenantMembershipManagement {...props} />);
+
+    expect(await screen.findByRole("heading", { name: "Add a person to your hospital team" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Start an invitation" })).toHaveAttribute("href", "#tenant-invitation-email");
+    expect(screen.getByRole("link", { name: "Review current memberships" })).toHaveAttribute("href", "#tenant-memberships-list");
+    expect(screen.getByRole("link", { name: "Open the Staff and provider directory" })).toHaveAttribute("href", "#staff-management");
+    expect(screen.getByText(/Creating a staff profile does not link it to an OIDC login or tenant membership/)).toBeInTheDocument();
+    expect(screen.getByText(/provider designation does not establish credential verification, clinical privileges or prescribing authority/)).toBeInTheDocument();
+    expect(screen.getByText(/This environment does not send email/)).toBeInTheDocument();
+  });
+
   it("makes invitation the primary onboarding path and keeps direct OIDC linking advanced", async () => {
     render(<TenantMembershipManagement {...props} />);
 
