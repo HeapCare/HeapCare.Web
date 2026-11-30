@@ -872,6 +872,16 @@ test("real Keycloak HospitalAdmin can add and revoke a separately scoped role as
   await expect(tenantSelect.locator("option[value='" + tenantId + "']")).toHaveCount(1);
   await tenantSelect.selectOption(tenantId!);
 
+  const membershipsLink = page.getByRole("link", { name: "Memberships" });
+  await membershipsLink.focus();
+  await expect(membershipsLink).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("heading", { name: "People & access" })).toBeVisible();
+
+  // TenantMembershipManagement is mounted with the authenticated shell even
+  // while its route is hidden, so its initial list request may complete before
+  // navigation. Trigger an explicit refresh and wait for that deterministic GET.
+  const membershipListPanel = page.locator(".membership-list-panel");
   const membershipsResponsePromise = page.waitForResponse(response => {
     const url = new URL(response.url());
     return url.origin === "http://localhost:8081" &&
@@ -879,12 +889,10 @@ test("real Keycloak HospitalAdmin can add and revoke a separately scoped role as
       response.request().method() === "GET" &&
       response.ok();
   });
-  const membershipsLink = page.getByRole("link", { name: "Memberships" });
-  await membershipsLink.focus();
-  await expect(membershipsLink).toBeFocused();
+  const refreshMemberships = membershipListPanel.getByRole("button", { name: "Refresh", exact: true });
+  await refreshMemberships.focus();
+  await expect(refreshMemberships).toBeFocused();
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("heading", { name: "People & access" })).toBeVisible();
-
   const membershipPage = await membershipsResponsePromise;
   const membershipPayload = await membershipPage.json() as {
     items: Array<{ id: string; subject: string; role: string; isActive: boolean }>;
