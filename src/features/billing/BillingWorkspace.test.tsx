@@ -47,6 +47,7 @@ function renderBilling(overrides: Partial<ComponentProps<typeof BillingWorkspace
     tenantId: "tenant-1",
     hospitalId: "hospital-1",
     departments: [departmentA, departmentB],
+    departmentsLoading: false,
     permissions: ["billing.invoice.read"],
     preferredDepartmentId: "",
     onDepartmentChange: vi.fn(),
@@ -68,6 +69,12 @@ describe("BillingWorkspace automatic visit loading", () => {
       totalCount: 0,
       totalPages: 0
     });
+  });
+
+  it("does not report missing Department while the list is loading", () => {
+    renderBilling({ departments: [], departmentsLoading: true });
+    expect(screen.queryByText(/No departments are available in this hospital context/)).not.toBeInTheDocument();
+    expect(screen.queryByText("Choose a department before loading billable visits.")).not.toBeInTheDocument();
   });
 
   it("uses the already selected Department and loads billable visits when Billing opens", async () => {
