@@ -86,7 +86,7 @@ export function HospitalOverview({
     setAppointmentError(""); setQueueError(""); setCollectionError("");
     const tasks: Promise<void>[] = [];
     if (canReadAppointments && departmentId) {
-      tasks.push(listAppointments(baseUrl, accessToken, tenantId, hospitalId, departmentId, date)
+      tasks.push(listAppointments(baseUrl, accessToken, tenantId, hospitalId, departmentId, date, date)
         .then(result => { if (sequence === requestSequence.current) setAppointmentCount(result.totalCount); })
         .catch(error => { if (sequence === requestSequence.current) { setAppointmentCount(null); setAppointmentError(failure(error)); } }));
     } else setAppointmentCount(null);
