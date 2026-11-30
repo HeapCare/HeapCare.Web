@@ -1017,10 +1017,13 @@ test("real Keycloak HospitalAdmin can add and revoke a separately scoped role as
     departmentId
   }]);
 
+  // The API assertion above uses the server-generated ID. In the rendered
+  // workspace, select by the unique human-readable reason rather than depending
+  // on the truncated diagnostic ID label.
   const managerAssignment = membershipCard.locator(".membership-role-assignment-row").filter({
-    hasText: createdAssignment.id.slice(0, 8)
+    hasText: "Temporary department-scoped facility management"
   });
-  await expect(managerAssignment).toContainText("Temporary department-scoped facility management");
+  await expect(managerAssignment).toHaveCount(1);
   await expect(managerAssignment).toContainText("Active");
   await expect(initialViewerAssignment).toContainText("Active");
   await expect(membershipCard.getByRole("button", { name: "Edit membership access" })).toBeDisabled();

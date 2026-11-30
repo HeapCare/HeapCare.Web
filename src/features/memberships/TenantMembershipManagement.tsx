@@ -845,7 +845,7 @@ function TenantInvitationManagement({
   const availableAdditionalRoles = activeRoles.filter(role =>
     !draftRoles.some(draft => draft.roleCode === role.code));
 
-  return <div className="search-panel invitation-panel">
+  return <div className="search-panel invitation-panel" id="tenant-invitations">
     <div className="membership-panel-heading">
       <div>
         <h3>Invitations</h3>
@@ -1167,6 +1167,33 @@ export function TenantMembershipManagement({
 
   return <section className="section membership-section" id="memberships">
     <div className="section-heading"><div><label>TENANT ACCESS</label><h2>People &amp; access</h2><p className="helper-text">Invite new people to this tenant, review existing memberships and manage each person’s independently scoped role assignments. The API remains the authority for every permission and scope.</p></div></div>
+    <section className="search-panel membership-onboarding-guide" aria-labelledby="membership-onboarding-title">
+      <div className="membership-panel-heading">
+        <div>
+          <label>TEAM ONBOARDING</label>
+          <h3 id="membership-onboarding-title">Add a person to your hospital team</h3>
+          <p className="helper-text">Follow these steps without confusing a sign-in account, tenant access and a workforce record. The API validates every role and organization scope.</p>
+        </div>
+      </div>
+      <ol>
+        <li>
+          <strong>Invite the person's sign-in identity</strong>
+          <p>Enter the intended email address and request only the role assignments and hospital/department scopes the person needs. Email is not an identity key. This environment does not send email; the invitation will show its actual delivery state and any Development-only hand-off.</p>
+          <a href="#tenant-invitation-email">Start an invitation</a>
+        </li>
+        <li>
+          <strong>Confirm the tenant membership and access</strong>
+          <p>After the invitation is accepted, find the person in Current memberships and review each active role assignment and its independent scope. Membership status and role-assignment status are separate. Use the advanced link only for an existing identity when its exact OIDC subject is known.</p>
+          <a href="#tenant-memberships-list">Review current memberships</a>
+        </li>
+        <li>
+          <strong>Create a workforce profile only when needed</strong>
+          <p>The Staff and provider directory is a separate operational record. Creating a staff profile does not link it to an OIDC login or tenant membership. Add a hospital/department assignment only when the person works there; a provider designation does not establish credential verification, clinical privileges or prescribing authority.</p>
+          <a href="#staff-management">Open the Staff and provider directory</a>
+        </li>
+      </ol>
+      <p className="helper-text">Do not assign TenantAdmin, clinical or IPD access unless the required organization, clinical and security approvals are in place. Roles not available to your current delegation remain unavailable.</p>
+    </section>
     {error && <p className="inline-error" role="alert">{error}</p>}
     {success && <p className="registration-success" role="status">{success}</p>}
 
@@ -1199,7 +1226,7 @@ export function TenantMembershipManagement({
       </div>
     </details>
 
-    <div className="membership-list-panel">
+    <div className="membership-list-panel" id="tenant-memberships-list">
       <div className="membership-panel-heading"><div><h3>Current memberships</h3><p className="helper-text">{totalCount} membership{totalCount === 1 ? "" : "s"} in your manageable scope</p></div><button type="button" className="clinical-secondary" onClick={refreshMemberships} disabled={loading || busy}>Refresh</button></div>
       {loading ? <p className="inline-status" role="status">Loading memberships…</p> : memberships.length === 0 ? <p className="inline-status">No memberships are available in your administrative scope.</p> :
         <div className="membership-list">{memberships.map(membership => {
