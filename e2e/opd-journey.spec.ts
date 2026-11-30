@@ -567,18 +567,36 @@ test("reception can call a waiting token and start consultation using the keyboa
   await installSession(page);
   await installApi(page, true, "Waiting");
 
+  const queueReadRequests: string[] = [];
+  page.on("request", request => {
+    const url = new URL(request.url());
+    if (request.method() === "GET" && url.pathname === queuePath) {
+      queueReadRequests.push(request.url());
+    }
+  });
+  const overviewQueueResponse = page.waitForResponse(response =>
+    response.request().method() === "GET" &&
+    new URL(response.url()).pathname === queuePath
+  );
+
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Reception workspace" })).toBeVisible();
+  await overviewQueueResponse;
+  const queueReadsBeforeOpening = queueReadRequests.length;
   await page.getByRole("link", { name: "Queue" }).click();
 
   const department = page.locator("#queue-department");
   await expect(department).toBeVisible();
-  await department.selectOption(departmentId);
+  if (await department.inputValue() !== departmentId) {
+    await department.selectOption(departmentId);
+  }
 
-  // QueueWorkspace auto-loads when a valid Department/date context becomes active.
-  // Wait for the loaded action instead of clicking Refresh while auto-load disables it.
+  // QueueWorkspace auto-loads once for this Department/date context. Verify it
+  // remains idle instead of issuing repeated reads after queueLoading changes.
   const call = page.getByRole("button", { name: "Call" });
   await expect(call).toBeVisible();
+  await page.waitForTimeout(1100);
+  expect(queueReadRequests.length - queueReadsBeforeOpening).toBe(1);
   await call.focus();
   await expect(call).toBeFocused();
   const callFocus = await call.evaluate(element => getComputedStyle(element).outlineWidth);
