@@ -78,7 +78,6 @@ function renderBilling(overrides: Partial<ComponentProps<typeof BillingWorkspace
     hospitalName: "Akola General Hospital",
     departments: [departmentA, departmentB],
     departmentsLoading: false,
-    hospitalName: "Akola General Hospital",
     permissions: ["billing.invoice.read"],
     preferredDepartmentId: "",
     onDepartmentChange: vi.fn(),
