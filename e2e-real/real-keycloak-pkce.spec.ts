@@ -941,8 +941,11 @@ test("real Keycloak HospitalAdmin can add and revoke a separately scoped role as
   const roleSelect = page.locator("#assignment-role-" + targetMembership!.id);
   await expect(roleSelect).toBeEnabled();
   await roleSelect.selectOption("FacilityViewer");
-  await page.locator("#assignment-create-scope-type-0").selectOption("Hospital");
-  const hospitalSelect = page.locator("#assignment-create-scope-hospital-0");
+  // ScopeEditor IDs are prefixed with the specific membership ID so controls
+  // remain unique when several membership cards are visible.
+  const scopeType = page.locator("#assignment-create-" + targetMembership!.id + "-scope-type-0");
+  await expect(scopeType).toHaveValue("Hospital");
+  const hospitalSelect = page.locator("#assignment-create-" + targetMembership!.id + "-scope-hospital-0");
   await expect(hospitalSelect).toBeEnabled();
   await hospitalSelect.selectOption(hospitalId!);
   await page.locator("#assignment-create-reason-" + targetMembership!.id).fill(
