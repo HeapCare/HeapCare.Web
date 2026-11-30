@@ -20,7 +20,7 @@ import {
   updateTenantMembership,
   updateTenantRoleAssignmentScopes
 } from "../../api/heapcare";
-import type { Hospital, TenantInvitation, TenantMembership } from "../../api/heapcare";
+import type { Hospital, TenantInvitation, TenantMembership, TenantRoleAssignment } from "../../api/heapcare";
 import { TenantMembershipManagement } from "./TenantMembershipManagement";
 
 vi.mock("../../api/heapcare", () => ({
@@ -234,6 +234,51 @@ describe("TenantMembershipManagement", () => {
       }
     ));
     expect(await screen.findByText("Role assignment created.")).toBeInTheDocument();
+  });
+
+  it("does not let an older initial assignment load overwrite a newer post-create refresh", async () => {
+    let resolveInitialLoad!: (assignments: TenantRoleAssignment[]) => void;
+    const initialAssignment: TenantRoleAssignment = {
+      id: "assignment-viewer",
+      roleId: "role-viewer",
+      roleCode: "FacilityViewer",
+      status: "Active",
+      effectiveFromUtc: "2026-11-26T00:00:00Z",
+      effectiveUntilUtc: null,
+      scopes: hospitalScope,
+      reason: "Initial access"
+    };
+    const createdAssignment: TenantRoleAssignment = {
+      id: "assignment-manager",
+      roleId: "role-manager",
+      roleCode: "FacilityManager",
+      status: "Active",
+      effectiveFromUtc: "2026-11-29T00:00:00Z",
+      effectiveUntilUtc: null,
+      scopes: hospitalScope,
+      reason: "Approved additional facility duties"
+    };
+    vi.mocked(listTenantRoleAssignments)
+      .mockReset()
+      .mockImplementationOnce(() => new Promise(resolve => { resolveInitialLoad = resolve; }))
+      .mockResolvedValueOnce([initialAssignment, createdAssignment]);
+
+    render(<TenantMembershipManagement {...props} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Manage role assignments" }));
+    await waitFor(() => expect(listTenantRoleAssignments).toHaveBeenCalledTimes(1));
+
+    fireEvent.change(screen.getByLabelText("Role *"), { target: { value: "FacilityManager" } });
+    fireEvent.change(document.getElementById("assignment-create-reason-membership-1")!, {
+      target: { value: "Approved additional facility duties" }
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Add role assignment" }));
+
+    expect(await screen.findByText("Reason: Approved additional facility duties")).toBeInTheDocument();
+
+    // Simulate a delayed initial GET finishing after the mutation-triggered GET.
+    resolveInitialLoad([initialAssignment]);
+    await waitFor(() => expect(screen.getByText("Reason: Approved additional facility duties")).toBeInTheDocument());
+    expect(screen.getByText(/multiple active assignments/)).toBeInTheDocument();
   });
 
   it("locks the legacy single-role editor when multiple active assignments exist", async () => {

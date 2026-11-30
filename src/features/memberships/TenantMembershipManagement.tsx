@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import type { OrganizationScope, Hospital, Department, TenantMembership, TenantMembershipScopeInput, TenantRole, TenantRoleAssignment, TenantRoleAssignmentAudit, Page, TenantInvitation, TenantInvitationCreateInput } from "../../api/heapcare";
 import {
@@ -212,6 +212,7 @@ function TenantRoleAssignmentManagement({
   const [historyByAssignment, setHistoryByAssignment] = useState<Record<string, Page<TenantRoleAssignmentAudit>>>({});
   const [historyLoadingId, setHistoryLoadingId] = useState("");
   const [historyError, setHistoryError] = useState("");
+  const assignmentLoadRequestId = useRef(0);
 
   const allowedScopeTypes = useMemo<OrganizationScope["scopeType"][]>(() => {
     const tenantWide = adminScopes.some(scope => scope.scopeType === "Tenant");
@@ -221,38 +222,52 @@ function TenantRoleAssignmentManagement({
   }, [adminScopes]);
 
   async function loadAssignments() {
+    const requestId = ++assignmentLoadRequestId.current;
     setLoadingAssignments(true);
     setError("");
     try {
       const result = await listTenantRoleAssignments(baseUrl, accessToken, tenantId, membership.id);
+      // Only the most recently requested snapshot may update the workspace.
+      // An earlier initial load can finish after a post-mutation refresh.
+      if (requestId !== assignmentLoadRequestId.current) return;
       setAssignments(result);
       onMultipleAssignmentsChange(
         membership.id,
         result.filter(item => item.status === "Active").length > 1
       );
     } catch (cause) {
-      setError(getErrorMessage(cause));
+      if (requestId === assignmentLoadRequestId.current) setError(getErrorMessage(cause));
     } finally {
-      setLoadingAssignments(false);
+      if (requestId === assignmentLoadRequestId.current) setLoadingAssignments(false);
     }
   }
 
   useEffect(() => {
     if (!expanded) return;
     let active = true;
+    const requestId = ++assignmentLoadRequestId.current;
     setLoadingAssignments(true);
     listTenantRoleAssignments(baseUrl, accessToken, tenantId, membership.id)
       .then(result => {
-        if (!active) return;
+        if (!active || requestId !== assignmentLoadRequestId.current) return;
         setAssignments(result);
         onMultipleAssignmentsChange(
           membership.id,
           result.filter(item => item.status === "Active").length > 1
         );
       })
-      .catch(cause => { if (active) setError(getErrorMessage(cause)); })
-      .finally(() => { if (active) setLoadingAssignments(false); });
-    return () => { active = false; };
+      .catch(cause => {
+        if (active && requestId === assignmentLoadRequestId.current) {
+          setError(getErrorMessage(cause));
+        }
+      })
+      .finally(() => {
+        if (active && requestId === assignmentLoadRequestId.current) setLoadingAssignments(false);
+      });
+    return () => {
+      active = false;
+      if (requestId === assignmentLoadRequestId.current) assignmentLoadRequestId.current++;
+    };
   }, [expanded, baseUrl, accessToken, tenantId, membership.id]);
 
   useEffect(() => {
