@@ -321,7 +321,7 @@ describe("BillingWorkspace automatic visit loading", () => {
       totalCount: 2,
       totalPages: 1
     });
-    getInvoiceMock.mockRejectedValue(new ApiError("Invoice not found.", 404));
+    getInvoiceMock.mockRejectedValue(new ApiError(404));
 
     renderBilling({
       preferredDepartmentId: departmentA.id,
