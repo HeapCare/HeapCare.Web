@@ -15,6 +15,7 @@ interface Props {
   tenantId: string;
   hospitalId: string;
   departments: Department[];
+  departmentsLoading: boolean;
   preferredDepartmentId: string;
   isActive: boolean;
   canRead: boolean;
@@ -47,7 +48,7 @@ function providerName(staff: StaffProfile): string {
 }
 
 export function AppointmentManagement({
-  baseUrl, accessToken, tenantId, hospitalId, departments, preferredDepartmentId, isActive, canRead, canManage,
+  baseUrl, accessToken, tenantId, hospitalId, departments, departmentsLoading, preferredDepartmentId, isActive, canRead, canManage,
   canPublishAvailability, staffRevision = 0, onBusyChange, onDepartmentChange
 }: Props) {
   const [departmentId, setDepartmentId] = useState(preferredDepartmentId);
@@ -94,8 +95,10 @@ export function AppointmentManagement({
     )
   ), [staff, hospitalId, departmentId, date]);
 
-  const publishPrerequisite = !departmentId
-    ? departments.length === 0
+  const publishPrerequisite = departmentsLoading
+    ? ""
+    : !departmentId
+      ? departments.length === 0
       ? "No departments are available in this hospital context. Ask a facility administrator to configure departments or review your access."
       : "Choose a department before publishing provider availability."
     : staffLoading
@@ -112,8 +115,10 @@ export function AppointmentManagement({
                 ? "Enter the hospital time zone before publishing availability."
                 : "";
 
-  const appointmentListPrerequisite = !departmentId
-    ? departments.length === 0
+  const appointmentListPrerequisite = departmentsLoading
+    ? ""
+    : !departmentId
+      ? departments.length === 0
       ? "No departments are available in this hospital context. Ask a facility administrator to configure departments or review your access."
       : "Choose a department before loading appointments."
     : !date
