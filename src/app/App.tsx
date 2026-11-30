@@ -2,6 +2,7 @@ import { useCallback,useEffect,useState } from "react";
 import type { FormEvent } from "react";
 import { Link,Route,Routes,useLocation,useNavigate } from "react-router-dom";
 import type { User } from "oidc-client-ts";
+import { ActionPrerequisiteHint } from "../components/ActionPrerequisiteHint";
 import { isAuthenticationConfigured,userManager } from "../auth/oidc";
 import { BillingWorkspace } from "../features/billing/BillingWorkspace";
 import { ReceptionWorkspace } from "../features/reception/ReceptionWorkspace";
@@ -257,7 +258,7 @@ function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,departments,
         <div><label htmlFor="clinical-assessment">Assessment *</label><textarea id="clinical-assessment" rows={3} maxLength={2000} value={assessment} onChange={e=>setAssessment(e.target.value)} disabled={!editable||actionBusy}/><small>{assessment.length}/2000</small></div>
         <div className="clinical-plan"><label htmlFor="clinical-plan">Plan</label><textarea id="clinical-plan" rows={4} maxLength={4000} value={plan} onChange={e=>setPlan(e.target.value)} disabled={!editable||actionBusy}/><small>{plan.length}/4000</small></div>
       </div>
-      {editable&&<div className="clinical-actions">{canManageEncounter&&<button type="button" className="clinical-secondary" onClick={saveDraft} disabled={actionBusy}>{actionBusy?"Saving…":"Save draft"}</button>}{canSignEncounter&&{signEncounterPrerequisite && <ActionPrerequisiteHint id="clinical-sign-prerequisite">{signEncounterPrerequisite}</ActionPrerequisiteHint>}<button type="button" aria-describedby={signEncounterPrerequisite ? "clinical-sign-prerequisite" : undefined} onClick={signEncounter} disabled={actionBusy||!chiefComplaint.trim()||!assessment.trim()}>Review and sign</button>}</div>}
+      {editable&&<div className="clinical-actions">{canManageEncounter&&<button type="button" className="clinical-secondary" onClick={saveDraft} disabled={actionBusy}>{actionBusy?"Saving…":"Save draft"}</button>}{canSignEncounter&&<><div className="clinical-sign-action">{signEncounterPrerequisite && <ActionPrerequisiteHint id="clinical-sign-prerequisite">{signEncounterPrerequisite}</ActionPrerequisiteHint>}<button type="button" aria-describedby={signEncounterPrerequisite ? "clinical-sign-prerequisite" : undefined} onClick={signEncounter} disabled={actionBusy||!chiefComplaint.trim()||!assessment.trim()}>Review and sign</button></div></>}</div>}
       {editable&&<div className="clinical-cancel"><label htmlFor="clinical-cancel-reason">Cancellation reason (required to cancel an unsigned encounter)</label><input id="clinical-cancel-reason" value={cancelReason} maxLength={250} onChange={e=>setCancelReason(e.target.value)} disabled={actionBusy}/><button type="button" className="queue-action-danger" onClick={cancelEncounter} disabled={actionBusy||!cancelReason.trim()}>Cancel encounter</button></div>}
       {encounter.status==="Signed"&&canManageEncounter&&<div className="clinical-actions"><button type="button" onClick={closeEncounter} disabled={actionBusy}>{actionBusy?"Closing…":"Close encounter"}</button></div>}
       {(encounter.status==="Signed"||encounter.status==="Closed")&&<div className="amendment-panel">
