@@ -45,6 +45,25 @@ export interface TenantRoleAssignment {
   reason: string | null;
 }
 
+export interface TenantRoleAssignmentAuditSnapshot {
+  roleCode: string;
+  status: string;
+  effectiveFromUtc: string;
+  effectiveUntilUtc: string | null;
+  scopes: OrganizationScope[];
+}
+
+export interface TenantRoleAssignmentAudit {
+  id: string;
+  action: string;
+  actorIssuer: string | null;
+  actorSubject: string | null;
+  reason: string;
+  previousState: TenantRoleAssignmentAuditSnapshot | null;
+  newState: TenantRoleAssignmentAuditSnapshot;
+  changedAtUtc: string;
+}
+
 export interface TenantRoleAssignmentCreateInput {
   roleCode: string;
   scopes: TenantMembershipScopeInput[];
@@ -318,6 +337,23 @@ export function listTenantRoleAssignments(
   return getJson(
     baseUrl,
     `/api/v1/tenant/memberships/${encodeURIComponent(membershipId)}/role-assignments`,
+    accessToken,
+    tenantId
+  );
+}
+
+export function listTenantRoleAssignmentHistory(
+  baseUrl: string,
+  accessToken: string,
+  tenantId: string,
+  membershipId: string,
+  assignmentId: string,
+  page = 1
+): Promise<Page<TenantRoleAssignmentAudit>> {
+  const parameters = new URLSearchParams({ page: String(page), pageSize: "50" });
+  return getJson(
+    baseUrl,
+    `/api/v1/tenant/memberships/${encodeURIComponent(membershipId)}/role-assignments/${encodeURIComponent(assignmentId)}/history?${parameters.toString()}`,
     accessToken,
     tenantId
   );
