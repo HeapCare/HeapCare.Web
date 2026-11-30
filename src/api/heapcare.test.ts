@@ -282,7 +282,7 @@ describe("OPD encounter API client",()=>{
   const [url,options]=fetchMock.mock.calls[0] as [string,RequestInit];
   expect(url).toBe(`${base}/api/v1/hospitals/${hospital}/opd/encounters/${encounter}/cancel`);
   expect(JSON.parse(String(options.body))).toEqual({reason:"Entered in error"});
-
+  });
   it("loads scoped patient history with bounded paging and tenant context",async()=>{
    const page={items:[{id:"encounter-1",departmentId:"department-1",departmentName:"Medicine",status:"Signed",startedAtUtc:"2026-11-20T10:00:00Z",signedAtUtc:"2026-11-20T10:15:00Z",closedAtUtc:null,hasAmendments:false}],page:2,pageSize:50,totalCount:61,totalPages:2};
    fetchMock.mockResolvedValueOnce(new Response(JSON.stringify(page),{status:200}));
