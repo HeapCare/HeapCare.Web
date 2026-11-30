@@ -1,5 +1,6 @@
 import { useCallback,useEffect,useRef,useState } from "react";
 import type { FormEvent } from "react";
+import { ActionPrerequisiteHint } from "../../components/ActionPrerequisiteHint";
 import {
   ApiError,
   createBillingInvoice,
@@ -187,13 +188,26 @@ export function BillingWorkspace({baseUrl,accessToken,tenantId,hospitalId,depart
   }
 
   const eligibleSelected=queueEntries.find(x=>x.id===selectedQueueEntryId);
+  const visitsPrerequisite = !departmentId
+    ? departments.length === 0
+      ? "No departments are available in this hospital context. Ask a facility administrator to configure departments or review your access."
+      : "Choose a department before loading billable visits."
+    : "";
+  const activeServiceItems = serviceItems.filter(item => item.isActive);
+  const invoicePrerequisite = !selectedQueueEntryId
+    ? "Select an eligible OPD visit before issuing an invoice."
+    : activeServiceItems.length === 0
+      ? "No active billing services are available. Ask a billing catalogue administrator to configure services."
+      : !activeServiceItems.some(item => (quantities[item.id] ?? 0) > 0)
+        ? "Choose at least one active service and enter a quantity before issuing the invoice."
+        : "";
   return <section className="section billing-section" id="billing">
     <div className="section-heading"><div><label>REVENUE OPERATIONS</label><h2>OPD billing and settlement</h2></div></div>
     <div className="billing-panel">
       <div className="billing-toolbar">
         <div><label htmlFor="billing-department">Department</label><select id="billing-department" value={departmentId} disabled={loading||queueLoading} onChange={e=>{setDepartmentId(e.target.value);onDepartmentChange(e.target.value);}}><option value="">Select department</option>{departments.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></div>
         <div><label htmlFor="billing-date">Business date</label><input id="billing-date" type="date" value={businessDate} disabled={loading||queueLoading} onChange={e=>setBusinessDate(e.target.value)}/></div>
-        <button type="button" onClick={refreshVisits} disabled={!departmentId||queueLoading||loading}>{queueLoading?"Loading visits…":"Load billable visits"}</button>
+        {visitsPrerequisite && <ActionPrerequisiteHint id="billing-visits-prerequisite">{visitsPrerequisite}</ActionPrerequisiteHint>}<button type="button" aria-describedby={visitsPrerequisite ? "billing-visits-prerequisite" : undefined} onClick={refreshVisits} disabled={!departmentId||queueLoading||loading}>{queueLoading?"Loading visits…":"Load billable visits"}</button>
       </div>
       {error&&<p className="inline-error" role="alert">{error}</p>}
       {success&&<p className="inline-status" role="status">{success}</p>}
@@ -211,7 +225,7 @@ export function BillingWorkspace({baseUrl,accessToken,tenantId,hospitalId,depart
           <h3>Service catalogue</h3>
           {serviceItems.length===0?<p className="helper-text">No active services are available. Ask a billing catalogue administrator to configure services.</p>:
             <div className="billing-service-list">{serviceItems.filter(x=>x.isActive).map(item=><div className="billing-service-row" key={item.id}><div><strong>{item.name}</strong><small>{item.code} · {item.category} · {money(item.unitPrice)}</small></div><input aria-label={"Quantity for "+item.name} type="number" min="0" max="100" step="1" value={quantities[item.id]??0} onChange={e=>setQuantities(current=>({...current,[item.id]:Math.max(0,Math.min(100,Number(e.target.value)||0))}))} disabled={!canManageInvoice||!!invoice||loading}/></div>)}</div>}
-          {canManageInvoice&&!invoice&&<button type="button" onClick={issueInvoice} disabled={!selectedQueueEntryId||loading||serviceItems.every(x=>!x.isActive||(quantities[x.id]??0)===0)}>{loading?"Issuing…":"Issue invoice"}</button>}
+          {canManageInvoice&&!invoice&&<>{invoicePrerequisite && <ActionPrerequisiteHint id="billing-invoice-prerequisite">{invoicePrerequisite}</ActionPrerequisiteHint>}<button type="button" aria-describedby={invoicePrerequisite ? "billing-invoice-prerequisite" : undefined} onClick={issueInvoice} disabled={!selectedQueueEntryId||loading||serviceItems.every(x=>!x.isActive||(quantities[x.id]??0)===0)}>{loading?"Issuing…":"Issue invoice"}</button></>}
         </div>
       </div>
       {canManageCatalogue&&<details className="billing-catalogue"><summary>Manage service catalogue</summary><form onSubmit={createService} className="billing-toolbar"><div><label htmlFor="billing-service-code">Service code</label><input id="billing-service-code" value={serviceCode} onChange={e=>setServiceCode(e.target.value)} maxLength={40} required/></div><div><label htmlFor="billing-service-name">Service name</label><input id="billing-service-name" value={serviceName} onChange={e=>setServiceName(e.target.value)} maxLength={160} required/></div><div><label htmlFor="billing-service-category">Category</label><input id="billing-service-category" value={serviceCategory} onChange={e=>setServiceCategory(e.target.value)} maxLength={80} required/></div><div><label htmlFor="billing-service-price">Unit price (INR)</label><input id="billing-service-price" type="number" min="0" step="0.01" value={servicePrice} onChange={e=>setServicePrice(e.target.value)} required/></div><button type="submit" disabled={loading}>Add service</button></form></details>}
