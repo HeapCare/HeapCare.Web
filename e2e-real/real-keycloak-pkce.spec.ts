@@ -684,8 +684,7 @@ test("real Keycloak HospitalAdmin can create, resend and revoke a tenant invitat
 
   const inviteeEmail = "browser-invitation-" + Date.now() + "@heapcare.test";
   await page.getByLabel("Invitee email *").fill(inviteeEmail);
-  await page.getByLabel("Reason *", { selector: "#tenant-invitation-reason" })
-    .fill("Verify real-Keycloak invitation UI lifecycle.");
+  await page.locator("#tenant-invitation-reason").fill("Verify real-Keycloak invitation UI lifecycle.");
   const roleSelect = page.locator("#invitation-role-0");
   await expect(roleSelect).toHaveValue(/.+/);
 
@@ -755,7 +754,7 @@ test("real Keycloak HospitalAdmin can create, resend and revoke a tenant invitat
   const revokeResponsePromise = page.waitForResponse(response => {
     const url = new URL(response.url());
     return url.origin === "http://localhost:8081" &&
-      url.pathname === " /api/v1/tenant/invitations/" + createdInvitation.id + "/revoke".trim() &&
+      url.pathname === "/api/v1/tenant/invitations/" + createdInvitation.id + "/revoke" &&
       response.request().method() === "POST";
   });
   await invitationCard.getByRole("button", { name: "Revoke" }).click();
