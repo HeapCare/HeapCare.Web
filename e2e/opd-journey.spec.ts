@@ -785,6 +785,19 @@ test("authenticated workspace controls remain accessible across all persisted te
     if (index === 0) await page.goto("/");
     else await page.reload();
 
+    if (profile.role === "FacilityViewer") {
+      await expect(page.getByRole("link", { name: "Facilities" })).toBeVisible();
+      await expect(page.getByRole("link", { name: "Reception" })).toHaveCount(0);
+
+      // A hidden navigation item is not enough: direct URLs must also be
+      // normalized against the active membership's persisted permissions.
+      await page.goto("/reception#reception");
+      await expect(page).toHaveURL(/\/overview#overview$/);
+      await expect(page.getByRole("heading", { name: "Hospital workspace" })).toBeVisible();
+      await expect(page.getByRole("link", { name: "Reception" })).toHaveCount(0);
+      await expect(page.getByRole("link", { name: "Facilities" })).toBeVisible();
+    }
+
     const main = page.getByRole("main");
     await expect(main, profile.role + " must expose one main landmark").toHaveCount(1);
     await expect(main).toBeVisible();
