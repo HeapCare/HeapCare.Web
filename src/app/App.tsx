@@ -1,4 +1,4 @@
-import { useCallback,useEffect,useState } from "react";
+import { useCallback,useEffect,useRef,useState } from "react";
 import type { FormEvent } from "react";
 import { Link,Route,Routes,useLocation,useNavigate } from "react-router-dom";
 import type { User } from "oidc-client-ts";
@@ -13,6 +13,7 @@ import { StaffManagement } from "../features/staff/StaffManagement";
 import { HospitalOverview } from "../features/overview/HospitalOverview";
 import { QueueWorkspace } from "../features/queue/QueueWorkspace";
 import { ClinicalQueueRow } from "../features/clinical/ClinicalQueueRow";
+import { PatientHistoryTimeline } from "../features/clinical/PatientHistoryTimeline";
 import { FacilityManagement } from "../features/facilities/FacilityManagement";
 import { PatientIdentifierPolicyManagement } from "../features/reception/PatientIdentifierPolicyManagement";
 import { TenantMembershipManagement } from "../features/memberships/TenantMembershipManagement";
@@ -40,6 +41,7 @@ import {
   transitionQueueEntry,
   getOpdEncounterForQueue,
   getDepartmentPatient,
+  listOpdPatientClinicalHistory,
   createOpdEncounterFromQueue,
   updateOpdEncounterNote,
   signOpdEncounter,
@@ -54,6 +56,7 @@ import {
   createDepartment,
   type OpdEncounter,
   type OpdEncounterNoteInput,
+  type OpdEncounterHistoryItem,
   type PatientRegistrationInput,
   type PatientDuplicateCheck,
   type Hospital,
@@ -119,6 +122,13 @@ function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,departments,
   const [encounter,setEncounter]=useState<OpdEncounter|null>(null);
   const [clinicalPatient,setClinicalPatient]=useState<Patient|null>(null);
   const [identityConfirmed,setIdentityConfirmed]=useState(false);
+  const [patientHistoryItems,setPatientHistoryItems]=useState<OpdEncounterHistoryItem[]>([]);
+  const [patientHistoryTotalCount,setPatientHistoryTotalCount]=useState(0);
+  const [patientHistoryPage,setPatientHistoryPage]=useState(1);
+  const [patientHistoryLoading,setPatientHistoryLoading]=useState(false);
+  const [patientHistoryLoadingMore,setPatientHistoryLoadingMore]=useState(false);
+  const [patientHistoryError,setPatientHistoryError]=useState("");
+  const patientHistoryRequestVersion=useRef(0);
   const [openingId,setOpeningId]=useState("");
   const [actionBusy,setActionBusy]=useState(false);
   const [actionError,setActionError]=useState("");
@@ -133,6 +143,47 @@ function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,departments,
   const [amendmentContent,setAmendmentContent]=useState("");
 
   useEffect(()=>{setDepartmentId(current=>departments.some(x=>x.id===preferredDepartmentId)?preferredDepartmentId:departments.some(x=>x.id===current)?current:departments.length===1?departments[0].id:"");},[departments,preferredDepartmentId]);
+
+  useEffect(()=>{
+    if(!encounter||!identityConfirmed||!clinicalPatient||clinicalPatient.id!==encounter.patientId){
+      patientHistoryRequestVersion.current++;
+      setPatientHistoryItems([]);
+      setPatientHistoryTotalCount(0);
+      setPatientHistoryPage(1);
+      setPatientHistoryLoading(false);
+      setPatientHistoryLoadingMore(false);
+      setPatientHistoryError("");
+      return;
+    }
+
+    let cancelled=false;
+    const requestVersion=++patientHistoryRequestVersion.current;
+    setPatientHistoryItems([]);
+    setPatientHistoryTotalCount(0);
+    setPatientHistoryPage(1);
+    setPatientHistoryLoading(true);
+    setPatientHistoryError("");
+
+    listOpdPatientClinicalHistory(
+      baseUrl,accessToken,tenantId,hospitalId,encounter.patientId,encounter.departmentId,1,25
+    ).then(page=>{
+      if(cancelled||requestVersion!==patientHistoryRequestVersion.current)return;
+      setPatientHistoryItems(page.items);
+      setPatientHistoryTotalCount(page.totalCount);
+      setPatientHistoryPage(page.page);
+    }).catch(error=>{
+      if(!cancelled&&requestVersion===patientHistoryRequestVersion.current)setPatientHistoryError(getErrorMessage(error));
+    }).finally(()=>{
+      if(!cancelled&&requestVersion===patientHistoryRequestVersion.current)setPatientHistoryLoading(false);
+    });
+
+    return ()=>{cancelled=true;if(patientHistoryRequestVersion.current===requestVersion)patientHistoryRequestVersion.current++;};
+  },[
+    baseUrl,accessToken,tenantId,hospitalId,
+    encounter?.id,encounter?.patientId,encounter?.departmentId,
+    encounter?.status,encounter?.amendments.length,
+    clinicalPatient?.id,identityConfirmed
+  ]);
   const clinicalQueue=queue.filter(x=>x.status==="InProgress"||x.status==="Completed");
   const canManageEncounter=permissions.includes("encounter.manage");
   const canSignEncounter=permissions.includes("encounter.sign");
@@ -144,6 +195,28 @@ function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,departments,
     setExamination(value.examination??"");setAssessment(value.assessment??"");setPlan(value.plan??"");
     setCancelReason("");setActionError("");setActionSuccess("");
   }
+  async function loadMorePatientHistory(){
+    if(!encounter||!clinicalPatient||clinicalPatient.id!==encounter.patientId||!identityConfirmed||
+      patientHistoryLoading||patientHistoryLoadingMore||patientHistoryItems.length>=patientHistoryTotalCount)return;
+    const nextPage=patientHistoryPage+1;
+    const requestVersion=patientHistoryRequestVersion.current;
+    setPatientHistoryLoadingMore(true);
+    setPatientHistoryError("");
+    try{
+      const result=await listOpdPatientClinicalHistory(
+        baseUrl,accessToken,tenantId,hospitalId,encounter.patientId,encounter.departmentId,nextPage,25
+      );
+      if(requestVersion!==patientHistoryRequestVersion.current)return;
+      setPatientHistoryItems(current=>{
+        const known=new Set(current.map(item=>item.id));
+        return [...current,...result.items.filter(item=>!known.has(item.id))];
+      });
+      setPatientHistoryTotalCount(result.totalCount);
+      setPatientHistoryPage(result.page);
+    }catch(error){if(requestVersion===patientHistoryRequestVersion.current)setPatientHistoryError(getErrorMessage(error));}
+    finally{if(requestVersion===patientHistoryRequestVersion.current)setPatientHistoryLoadingMore(false);}
+  }
+
   async function refreshQueue(){
     setLoadingQueue(true);setQueueError("");setEncounter(null);setClinicalPatient(null);setIdentityConfirmed(false);
     try{const result=await listQueue(baseUrl,accessToken,tenantId,hospitalId,departmentId,queueDate);setQueue(result.items);}
@@ -255,6 +328,14 @@ function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,departments,
       <p className="helper-text">Patient identity is retrieved through the hospital-scoped patient API. Do not copy clinical note text into general logs, URLs or support messages.</p>
       {!identityConfirmed&&<p className="inline-status" role="status">Verify the patient identity above to view or edit this encounter note.</p>}
       {identityConfirmed&&<>
+      <PatientHistoryTimeline
+        items={patientHistoryItems}
+        totalCount={patientHistoryTotalCount}
+        loading={patientHistoryLoading}
+        loadingMore={patientHistoryLoadingMore}
+        error={patientHistoryError}
+        onLoadMore={loadMorePatientHistory}
+      />
       <div className="clinical-note-grid">
         <div><label htmlFor="clinical-chief">Chief complaint *</label><textarea id="clinical-chief" rows={3} maxLength={500} value={chiefComplaint} onChange={e=>setChiefComplaint(e.target.value)} disabled={!editable||actionBusy}/><small>{chiefComplaint.length}/500</small></div>
         <div><label htmlFor="clinical-history">History</label><textarea id="clinical-history" rows={4} maxLength={4000} value={history} onChange={e=>setHistory(e.target.value)} disabled={!editable||actionBusy}/><small>{history.length}/4000</small></div>

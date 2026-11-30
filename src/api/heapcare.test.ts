@@ -6,7 +6,7 @@ import { cancelAppointment, createAvailabilitySession, listAppointments, listSta
 import { activatePlatformTenant,bootstrapPlatformOperator,closePlatformTenant,createDepartment,createHospital,createPlatformTenant,getPlatformOperatorStatus,listPlatformTenants,provisionInitialTenantAdministrator,suspendPlatformTenant } from "./heapcare";
 import { createBed, createRoom, createWard, deleteBed, deleteDepartment, deleteHospital, deleteRoom, deleteWard, getDepartment, getHospital, listBeds, listRooms, listWards, updateBed, updateDepartment, updateHospital, updateRoom, updateWard } from "./heapcare";
 import { createTenantMembership, createTenantRoleAssignment, deactivateTenantMembership, expireTenantRoleAssignment, listTenantMemberships, listTenantRoleAssignments, listTenantRoleAssignmentHistory, reactivateTenantMembership, revokeTenantRoleAssignment, updateTenantMembership, updateTenantRoleAssignmentScopes } from "./heapcare";
-import { addOpdEncounterAmendment,cancelOpdEncounter,closeOpdEncounter,createOpdEncounterFromQueue,getDepartmentPatient,getHospitalPatient,getInvoiceForVisit,listBillingPayments,getOpdEncounterForQueue,signOpdEncounter,updateOpdEncounterNote,assignPatientMedicalRecordNumber,findPatientByMrn,bookAppointment,checkInAppointment,checkPatientDuplicateCandidates,createWalkIn,getAppointmentSlots,getCurrentUserTenantContexts,getHospitals,listAvailabilitySessions,listDepartments,listQueue,registerPatient,searchPatients,transitionQueueEntry } from "./heapcare";
+import { addOpdEncounterAmendment,cancelOpdEncounter,closeOpdEncounter,createOpdEncounterFromQueue,getDepartmentPatient,getHospitalPatient,getInvoiceForVisit,listBillingPayments,listOpdPatientClinicalHistory,getOpdEncounterForQueue,signOpdEncounter,updateOpdEncounterNote,assignPatientMedicalRecordNumber,findPatientByMrn,bookAppointment,checkInAppointment,checkPatientDuplicateCandidates,createWalkIn,getAppointmentSlots,getCurrentUserTenantContexts,getHospitals,listAvailabilitySessions,listDepartments,listQueue,registerPatient,searchPatients,transitionQueueEntry } from "./heapcare";
 
 describe("HeapCare API client",()=>{
  const fetchMock=vi.fn();
@@ -282,8 +282,24 @@ describe("OPD encounter API client",()=>{
   const [url,options]=fetchMock.mock.calls[0] as [string,RequestInit];
   expect(url).toBe(`${base}/api/v1/hospitals/${hospital}/opd/encounters/${encounter}/cancel`);
   expect(JSON.parse(String(options.body))).toEqual({reason:"Entered in error"});
+  });
+  it("loads scoped patient history with bounded paging and tenant context",async()=>{
+   const page={items:[{id:"encounter-1",departmentId:"department-1",departmentName:"Medicine",status:"Signed",startedAtUtc:"2026-11-20T10:00:00Z",signedAtUtc:"2026-11-20T10:15:00Z",closedAtUtc:null,hasAmendments:false}],page:2,pageSize:50,totalCount:61,totalPages:2};
+   fetchMock.mockResolvedValueOnce(new Response(JSON.stringify(page),{status:200}));
+   const result=await listOpdPatientClinicalHistory("https://api.example.test","access-token","tenant-123","hospital-456","patient-1","department-1",2,50);
+   expect(result.items).toHaveLength(1);
+   const [url,options]=fetchMock.mock.calls[0] as [string,RequestInit];
+   expect(url).toBe("https://api.example.test/api/v1/hospitals/hospital-456/opd/patients/patient-1/clinical-history?page=2&pageSize=50&departmentId=department-1");
+   expect(new Headers(options.headers).get("X-Tenant-ID")).toBe("tenant-123");
+   expect(options.cache).toBe("no-store");expect(options.credentials).toBe("omit");
+  });
+  it("uses the default first page without adding an unselected department filter",async()=>{
+   fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({items:[],page:1,pageSize:25,totalCount:0,totalPages:0}),{status:200}));
+   await listOpdPatientClinicalHistory("https://api.example.test","access-token","tenant-123","hospital-456","patient-1");
+   const [url]=fetchMock.mock.calls[0] as [string,RequestInit];
+   expect(url).toBe("https://api.example.test/api/v1/hospitals/hospital-456/opd/patients/patient-1/clinical-history?page=1&pageSize=25");
+  });
  });
-});
 
 
 describe("clinical patient identity API client",()=>{
