@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent } from "react";
+import { ActionPrerequisiteHint } from "../../components/ActionPrerequisiteHint";
 import {
   ApiError, cancelAppointment, createAvailabilitySession, getAppointmentSlots,
   listAppointments, listAvailabilitySessions, listStaffProfiles, rescheduleAppointment
@@ -92,6 +93,33 @@ export function AppointmentManagement({
       (!assignment.effectiveTo || assignment.effectiveTo >= date)
     )
   ), [staff, hospitalId, departmentId, date]);
+
+  const publishPrerequisite = !departmentId
+    ? departments.length === 0
+      ? "No departments are available in this hospital context. Ask a facility administrator to configure departments or review your access."
+      : "Choose a department before publishing provider availability."
+    : staffLoading
+      ? ""
+      : staffError
+        ? ""
+        : providers.length === 0
+          ? "No active provider assignment is available for this department and date. Open Staff to assign an eligible provider before publishing."
+          : !providerStaffId
+            ? "Choose an assigned provider before publishing availability."
+            : !date
+              ? "Choose a date before publishing availability."
+              : !timeZoneId.trim()
+                ? "Enter the hospital time zone before publishing availability."
+                : "";
+
+  const appointmentListPrerequisite = !departmentId
+    ? departments.length === 0
+      ? "No departments are available in this hospital context. Ask a facility administrator to configure departments or review your access."
+      : "Choose a department before loading appointments."
+    : !date
+      ? "Choose a local date before loading appointments."
+      : "";
+
 
   useEffect(() => {
     setDepartmentId(current => {
@@ -265,11 +293,11 @@ export function AppointmentManagement({
         <div><label htmlFor="availability-end">End time</label><input id="availability-end" type="time" value={endTime} onChange={event => setEndTime(event.target.value)} required /></div>
         <div><label htmlFor="availability-duration">Slot duration</label><select id="availability-duration" value={slotDuration} onChange={event => setSlotDuration(event.target.value)}><option value="10">10 minutes</option><option value="15">15 minutes</option><option value="20">20 minutes</option><option value="30">30 minutes</option><option value="45">45 minutes</option><option value="60">60 minutes</option></select></div>
         <div><label htmlFor="availability-timezone">Hospital time zone</label><input id="availability-timezone" value={timeZoneId} onChange={event => setTimeZoneId(event.target.value)} maxLength={100} required /></div>
-        <div className="appointment-publish-action"><button type="submit" disabled={publishing || !departmentId || !providerStaffId || !date || !timeZoneId.trim() || staffLoading || providers.length === 0}>{publishing ? "Publishing…" : "Publish availability"}</button></div>
+        <div className="appointment-publish-action">{publishPrerequisite && <ActionPrerequisiteHint id="availability-publish-prerequisite">{publishPrerequisite}</ActionPrerequisiteHint>}<button type="submit" aria-describedby={publishPrerequisite ? "availability-publish-prerequisite" : undefined} disabled={publishing || !departmentId || !providerStaffId || !date || !timeZoneId.trim() || staffLoading || providers.length === 0}>{publishing ? "Publishing…" : "Publish availability"}</button></div>
       </form>
       {staffLoading && <p className="inline-status" role="status">Loading assigned providers…</p>}
       {staffError && <p className="inline-error" role="alert">{staffError}</p>}
-      {!staffLoading && !staffError && departmentId && providers.length === 0 && <p className="inline-status">No active provider assignment was found for this department and date.</p>}
+      
       {availabilityError && <p className="inline-error" role="alert">{availabilityError}</p>}
       {availabilityNotice && <p className="registration-success" role="status">{availabilityNotice}</p>}
     </div>}
@@ -279,7 +307,7 @@ export function AppointmentManagement({
         <div><label htmlFor="appointment-list-department">Department</label><select id="appointment-list-department" value={departmentId} onChange={event => { setDepartmentId(event.target.value); onDepartmentChange(event.target.value); }} disabled={loading}><option value="">Select department</option>{departments.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></div>
         <div><label htmlFor="appointment-list-date">Local date</label><input id="appointment-list-date" type="date" value={date} onChange={event => setDate(event.target.value)} disabled={loading} /></div>
         <div><label htmlFor="appointment-list-status">Status</label><select id="appointment-list-status" value={status} onChange={event => setStatus(event.target.value)} disabled={loading}><option value="">All statuses</option><option value="Booked">Booked</option><option value="Cancelled">Cancelled</option><option value="Completed">Completed</option><option value="NoShow">No-show</option></select></div>
-        <button type="button" onClick={() => refreshAppointments(1)} disabled={!departmentId || !date || loading}>{loading ? "Loading…" : "Load appointments"}</button>
+        {appointmentListPrerequisite && <ActionPrerequisiteHint id="appointment-list-prerequisite">{appointmentListPrerequisite}</ActionPrerequisiteHint>}<button type="button" aria-describedby={appointmentListPrerequisite ? "appointment-list-prerequisite" : undefined} onClick={() => refreshAppointments(1)} disabled={!departmentId || !date || loading}>{loading ? "Loading…" : "Load appointments"}</button>
       </div>
       {error && <p className="inline-error" role="alert">{error}</p>}
       {notice && <p className="registration-success" role="status">{notice}</p>}
