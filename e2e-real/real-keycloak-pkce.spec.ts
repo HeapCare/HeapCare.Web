@@ -680,7 +680,7 @@ test("real Keycloak HospitalAdmin can create, resend and revoke a tenant invitat
   await expect(membershipsLink).toBeVisible();
   await membershipsLink.click();
   await expect(page.getByRole("heading", { name: "People & access" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Invitations" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Invitations", exact: true })).toBeVisible();
 
   const inviteeEmail = "browser-invitation-" + Date.now() + "@heapcare.test";
   await page.getByLabel("Invitee email *").fill(inviteeEmail);
