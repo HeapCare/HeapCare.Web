@@ -21,6 +21,7 @@ interface Props {
   canPublishAvailability: boolean;
   staffRevision?: number;
   onBusyChange: (busy: boolean) => void;
+  onDepartmentChange: (departmentId: string) => void;
 }
 
 const today = () => {
@@ -46,7 +47,7 @@ function providerName(staff: StaffProfile): string {
 
 export function AppointmentManagement({
   baseUrl, accessToken, tenantId, hospitalId, departments, preferredDepartmentId, isActive, canRead, canManage,
-  canPublishAvailability, staffRevision = 0, onBusyChange
+  canPublishAvailability, staffRevision = 0, onBusyChange, onDepartmentChange
 }: Props) {
   const [departmentId, setDepartmentId] = useState(preferredDepartmentId);
   const lastAutoLoadContext = useRef("");
@@ -275,7 +276,7 @@ export function AppointmentManagement({
 
     {canRead && <div className="search-panel appointment-list-panel">
       <div className="appointment-list-toolbar">
-        <div><label htmlFor="appointment-list-department">Department</label><select id="appointment-list-department" value={departmentId} onChange={event => setDepartmentId(event.target.value)} disabled={loading}><option value="">Select department</option>{departments.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></div>
+        <div><label htmlFor="appointment-list-department">Department</label><select id="appointment-list-department" value={departmentId} onChange={event => { setDepartmentId(event.target.value); onDepartmentChange(event.target.value); }} disabled={loading}><option value="">Select department</option>{departments.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></div>
         <div><label htmlFor="appointment-list-date">Local date</label><input id="appointment-list-date" type="date" value={date} onChange={event => setDate(event.target.value)} disabled={loading} /></div>
         <div><label htmlFor="appointment-list-status">Status</label><select id="appointment-list-status" value={status} onChange={event => setStatus(event.target.value)} disabled={loading}><option value="">All statuses</option><option value="Booked">Booked</option><option value="Cancelled">Cancelled</option><option value="Completed">Completed</option><option value="NoShow">No-show</option></select></div>
         <button type="button" onClick={() => refreshAppointments(1)} disabled={!departmentId || !date || loading}>{loading ? "Loading…" : "Load appointments"}</button>

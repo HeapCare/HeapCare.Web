@@ -40,7 +40,8 @@ const baseProps = {
   canRead: true,
   canManage: true,
   canPublishAvailability: false,
-  onBusyChange: vi.fn()
+  onBusyChange: vi.fn(),
+  onDepartmentChange: vi.fn()
 };
 const page = {
   items: [{
@@ -77,6 +78,12 @@ describe("appointment management workspace", () => {
       baseProps.baseUrl, baseProps.accessToken, baseProps.tenantId, baseProps.hospitalId, "appointment-1"
     ));
     expect(await screen.findByText("Appointment cancelled.")).toBeInTheDocument();
+  });
+
+  it("forwards a changed Department to the shared workspace preference", () => {
+    render(<AppointmentManagement {...baseProps} />);
+    fireEvent.change(screen.getByLabelText("Department"), { target: { value: "department-1" } });
+    expect(baseProps.onDepartmentChange).toHaveBeenCalledWith("department-1");
   });
 
   it("auto-loads appointments when the workspace opens with a valid shared Department", async () => {
