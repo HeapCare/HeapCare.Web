@@ -263,7 +263,7 @@ describe("TenantMembershipManagement", () => {
 
     fireEvent.click(await screen.findByRole("button", { name: "Manage role assignments" }));
     await screen.findByText(/Additional access/);
-    expect(screen.getByRole("button", { name: "Edit legacy access" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Edit membership access" })).toBeDisabled();
     expect(screen.getByText(/multiple active assignments/)).toBeInTheDocument();
   });
 
@@ -284,6 +284,17 @@ describe("TenantMembershipManagement", () => {
     ));
   });
 
+  it("makes invitation the primary onboarding path and keeps direct OIDC linking advanced", async () => {
+    render(<TenantMembershipManagement {...props} />);
+
+    expect(await screen.findByRole("heading", { name: "Invitations" })).toBeInTheDocument();
+    const advanced = screen.getByText("Link an existing identity").closest("details");
+    expect(advanced).not.toHaveAttribute("open");
+    expect(screen.queryByLabelText("OIDC subject *")).not.toBeVisible();
+    fireEvent.click(screen.getByText("Link an existing identity"));
+    expect(screen.getByLabelText("OIDC subject *")).toBeVisible();
+  });
+
   it("loads tenant memberships with current role and organization scope", async () => {
     render(<TenantMembershipManagement {...props} />);
 
@@ -300,6 +311,8 @@ describe("TenantMembershipManagement", () => {
 
   it("creates a membership using the validated issuer and selected department scope", async () => {
     render(<TenantMembershipManagement {...props} />);
+
+    fireEvent.click(screen.getByText("Link an existing identity"));
 
     fireEvent.change(screen.getByLabelText("OIDC subject *"), {
       target: { value: "new-user-subject" }
@@ -335,7 +348,7 @@ describe("TenantMembershipManagement", () => {
     render(<TenantMembershipManagement {...props} />);
 
     await screen.findByRole("option", { name: "Facility Manager" });
-    fireEvent.click(await screen.findByRole("button", { name: "Edit legacy access" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Edit membership access" }));
     fireEvent.change(screen.getByLabelText("Role"), { target: { value: "FacilityManager" } });
     fireEvent.click(screen.getByRole("button", { name: "Save access" }));
 
@@ -374,7 +387,7 @@ describe("TenantMembershipManagement", () => {
     render(<TenantMembershipManagement {...props} />);
 
     expect(await screen.findByText("Your account")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Edit legacy access" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Edit membership access" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Deactivate" })).toBeDisabled();
   });
 
@@ -392,6 +405,7 @@ describe("TenantMembershipManagement", () => {
 
     render(<TenantMembershipManagement {...props} />);
 
+    fireEvent.click(screen.getByText("Link an existing identity"));
     await screen.findByRole("option", { name: "Facility Viewer" });
     fireEvent.change(screen.getByLabelText("OIDC subject *"), {
       target: { value: "conflicting-user-subject" }
