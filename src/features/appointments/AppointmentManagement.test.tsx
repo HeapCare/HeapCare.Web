@@ -82,6 +82,7 @@ describe("appointment management workspace", () => {
 
   it("explains why appointment loading and availability publishing need a Department", () => {
     const cardiology = { id: "department-2", hospitalId: "hospital-1", name: "Cardiology", code: "CARD" };
+    listStaff.mockResolvedValue({ items: [], page: 1, pageSize: 100, totalCount: 0, totalPages: 0 });
     render(<AppointmentManagement {...baseProps} departments={[...departments, cardiology]} preferredDepartmentId="" canPublishAvailability />);
 
     expect(screen.getByText("Choose a department before publishing provider availability.")).toBeInTheDocument();
