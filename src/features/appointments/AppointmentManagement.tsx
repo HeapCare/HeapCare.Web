@@ -107,6 +107,16 @@ export function AppointmentManagement({
     )
   ), [staff, hospitalId, departmentId, fromDate, toDate]);
 
+  useEffect(() => {
+    setProviderFilterStaffId("");
+  }, [hospitalId, tenantId, departmentId]);
+
+  useEffect(() => {
+    setProviderFilterStaffId(current =>
+      current && !searchableProviders.some(provider => provider.id === current) ? "" : current
+    );
+  }, [searchableProviders]);
+
   const publishPrerequisite = departmentsLoading
     ? ""
     : !departmentId
@@ -179,7 +189,7 @@ export function AppointmentManagement({
     setRescheduling(null);
     setRescheduleSessions([]);
     setRescheduleSlots([]);
-  }, [hospitalId, tenantId, departmentId, date, status]);
+  }, [hospitalId, tenantId, departmentId, fromDate, toDate, status, providerFilterStaffId]);
 
   const refreshAppointments = useCallback(async (nextPage = 1) => {
     if (!canRead || !departmentId || !fromDate || !toDate || appointmentListPrerequisite) return;
