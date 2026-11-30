@@ -366,6 +366,57 @@ test("receipt omits an empty optional reconciliation reference", async ({ page }
   await expectReceiptPrintIsolation(page);
 });
 
+test("partially paid invoice and receipt print the server-provided balance and payment state", async ({ page }) => {
+  await installAuthenticatedSession(page);
+  await installApiMocks(page);
+
+  await page.goto("/");
+  await page.getByRole("link", { name: "Billing" }).click();
+  await expect(page.getByRole("heading", { name: "OPD billing and settlement" })).toBeVisible();
+  await loadBillableVisits(page, () => page.getByRole("button", { name: "Load billable visits" }).click());
+  await page.getByLabel("In-progress or completed visit").selectOption(queueEntryId);
+  await page.getByRole("spinbutton", { name: "Quantity for OPD Consultation" }).fill("1");
+  await page.getByRole("button", { name: "Issue invoice" }).click();
+
+  const invoice = page.locator(".billing-invoice");
+  await expect(invoice.locator(".invoice-status")).toHaveText("Issued");
+  await page.getByLabel("Amount (INR)").fill("200");
+  await page.getByLabel("Method").selectOption("Card");
+  await page.getByRole("button", { name: "Record payment" }).click();
+
+  await expect(page.getByText("Payment recorded; balance remains outstanding.")).toBeVisible();
+  await expect(invoice.locator(".invoice-status")).toHaveText("PartiallyPaid");
+  await expect(invoice.locator(".billing-totals")).toContainText(/Paid\s*₹?\s*200/);
+  await expect(invoice.locator(".billing-totals")).toContainText(/Balance due\s*₹?\s*300/);
+  await expect(invoice).not.toContainText(patientId);
+
+  const printInvoice = invoice.getByRole("button", { name: "Print invoice" });
+  await printInvoice.focus();
+  await page.keyboard.press("Enter");
+  await expect.poll(() => page.evaluate(() =>
+    (window as Window & { __heapCarePrintCount?: number }).__heapCarePrintCount ?? 0
+  )).toBe(1);
+  await expectInvoicePrintIsolation(page);
+  await page.evaluate(() => window.dispatchEvent(new Event("afterprint")));
+
+  const viewReceipt = page.getByRole("button", { name: "View receipt" });
+  await viewReceipt.focus();
+  await page.keyboard.press("Enter");
+  const receipt = page.locator(".billing-receipt");
+  await expect(receipt).toContainText("RCT-E2E-0001");
+  await expect(receipt).toContainText("INV-E2E-0001");
+  await expect(receipt).toContainText(/Amount received:\s*₹?\s*200/);
+  await expect(receipt).not.toContainText(patientId);
+
+  const printReceipt = receipt.getByRole("button", { name: "Print receipt" });
+  await printReceipt.focus();
+  await page.keyboard.press("Enter");
+  await expect.poll(() => page.evaluate(() =>
+    (window as Window & { __heapCarePrintCount?: number }).__heapCarePrintCount ?? 0
+  )).toBe(2);
+  await expectReceiptPrintIsolation(page);
+});
+
 test("switching visits prints only the current invoice and receipt and paginates long invoices", async ({ page }) => {
   await installAuthenticatedSession(page);
 
