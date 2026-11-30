@@ -438,8 +438,10 @@ function Workspace() {
   const [tenantRoleRevision,setTenantRoleRevision] = useState(0);
   const [platformBusy,setPlatformBusy] = useState(false);
   const [activeSection,setActiveSection] = useState("");
-  const departmentSelectionKey = user && selectedTenantId && selectedHospitalId
-    ? workspaceDepartmentSelectionKey(selectedTenantId,selectedHospitalId,String(user.profile.iss ?? ""),String(user.profile.sub ?? ""))
+  const departmentIssuer = String(user?.profile.iss ?? "");
+  const departmentSubject = String(user?.profile.sub ?? "");
+  const departmentSelectionKey = user && selectedTenantId && selectedHospitalId && departmentIssuer && departmentSubject
+    ? workspaceDepartmentSelectionKey(selectedTenantId,selectedHospitalId,departmentIssuer,departmentSubject)
     : "";
 
   useEffect(() => {
