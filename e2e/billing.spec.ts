@@ -83,12 +83,15 @@ async function loadBillableVisits(page: Page, trigger: () => Promise<void>) {
 async function expectInvoicePrintIsolation(page: Page) {
   await page.emulateMedia({ media: "print" });
   await expect(page.locator("#billing .billing-invoice")).toHaveCSS("visibility", "visible");
-  await expect(page.locator("#billing .billing-invoice .billing-line")).toHaveCSS("break-inside", "avoid");
-  await expect(page.locator("#billing .billing-invoice .billing-line > div")).toHaveCSS("overflow-wrap", "anywhere");
+  await expect(page.locator("#billing .billing-invoice .billing-line").first()).toHaveCSS("break-inside", "avoid");
+  await expect(page.locator("#billing .billing-invoice .billing-line > div").first()).toHaveCSS("overflow-wrap", "anywhere");
   await expect(page.locator("#billing .billing-invoice .billing-totals")).toHaveCSS("break-inside", "avoid");
   await expect(page.locator("#billing .billing-invoice .billing-document-actions")).toHaveCSS("display", "none");
   await expect(page.locator("#billing .billing-grid")).toHaveCSS("display", "none");
-  await expect(page.locator("#billing .billing-payment-form")).toHaveCSS("display", "none");
+  const paymentForm = page.locator("#billing .billing-payment-form");
+  if (await paymentForm.count()) {
+    await expect(paymentForm).toHaveCSS("display", "none");
+  }
   const paymentHistory = page.locator("#billing .billing-payment-history");
   if (await paymentHistory.count()) {
     await expect(paymentHistory).toHaveCSS("display", "none");
@@ -360,6 +363,260 @@ test("receipt omits an empty optional reconciliation reference", async ({ page }
   await expect.poll(() => page.evaluate(() =>
     (window as Window & { __heapCarePrintCount?: number }).__heapCarePrintCount ?? 0
   )).toBe(1);
+  await expectReceiptPrintIsolation(page);
+});
+
+test("switching visits prints only the current invoice and receipt and paginates long invoices", async ({ page }) => {
+  await installAuthenticatedSession(page);
+
+  const secondQueueEntryId = "40000000-0000-4000-8000-000000000002";
+  const firstInvoiceId = "70000000-0000-4000-8000-000000000001";
+  const secondInvoiceId = "70000000-0000-4000-8000-000000000002";
+  const firstPaymentId = "80000000-0000-4000-8000-000000000001";
+  const secondPaymentId = "80000000-0000-4000-8000-000000000002";
+  const firstInvoiceNumber = "INV-PRINT-VISIT-A";
+  const secondInvoiceNumber = "INV-PRINT-VISIT-B";
+  const firstReceiptNumber = "RCT-PRINT-VISIT-A";
+  const secondReceiptNumber = "RCT-PRINT-VISIT-B";
+  const firstVisit = {
+    id: queueEntryId,
+    hospitalId,
+    departmentId,
+    queueDateLocal: "2026-11-30",
+    tokenNumber: 17,
+    status: "Completed",
+    checkedInAtUtc: "2026-11-30T09:00:00Z",
+    calledAtUtc: "2026-11-30T09:02:00Z",
+    startedAtUtc: "2026-11-30T09:05:00Z",
+    completedAtUtc: "2026-11-30T09:20:00Z"
+  };
+  const secondVisit = { ...firstVisit, id: secondQueueEntryId, tokenNumber: 18 };
+  const firstInvoice = {
+    id: firstInvoiceId,
+    hospitalId,
+    queueEntryId,
+    patientId,
+    invoiceNumber: firstInvoiceNumber,
+    issuedAtUtc: "2026-11-30T09:21:00Z",
+    status: "Paid",
+    subtotal: 100,
+    amountPaid: 100,
+    balanceDue: 0,
+    lines: [{
+      id: "90000000-0000-4000-8000-000000000001",
+      serviceCode: "FIRST-VISIT",
+      description: "FIRST VISIT DETAIL ONLY",
+      quantity: 1,
+      unitPrice: 100,
+      lineTotal: 100
+    }]
+  };
+  const longInvoiceLines = Array.from({ length: 55 }, (_, index) => ({
+    id: "90000000-0000-4000-8000-" + String(index + 2).padStart(12, "0"),
+    serviceCode: "SECOND-" + String(index + 1).padStart(2, "0"),
+    description: "SECOND VISIT ONLY - Long operational service description " + (index + 1) +
+      " with a deliberately extended reference string for print wrapping and pagination acceptance",
+    quantity: 1,
+    unitPrice: 100,
+    lineTotal: 100
+  }));
+  const secondInvoice = {
+    id: secondInvoiceId,
+    hospitalId,
+    queueEntryId: secondQueueEntryId,
+    patientId,
+    invoiceNumber: secondInvoiceNumber,
+    issuedAtUtc: "2026-11-30T10:21:00Z",
+    status: "Paid",
+    subtotal: 5500,
+    amountPaid: 5500,
+    balanceDue: 0,
+    lines: longInvoiceLines
+  };
+  const firstPayment = {
+    id: firstPaymentId,
+    invoiceId: firstInvoiceId,
+    receiptNumber: firstReceiptNumber,
+    amount: 100,
+    method: "Cash",
+    reference: "VISIT-A-ONLY-REFERENCE",
+    paidAtUtc: "2026-11-30T09:22:00Z"
+  };
+  const secondPayment = {
+    id: secondPaymentId,
+    invoiceId: secondInvoiceId,
+    receiptNumber: secondReceiptNumber,
+    amount: 5500,
+    method: "UPI",
+    reference: "VISIT-B-ONLY-REFERENCE",
+    paidAtUtc: "2026-11-30T10:22:00Z"
+  };
+  const invoiceByVisit: Record<string, typeof firstInvoice | typeof secondInvoice> = {
+    [queueEntryId]: firstInvoice,
+    [secondQueueEntryId]: secondInvoice
+  };
+  const paymentsByInvoice: Record<string, Array<typeof firstPayment>> = {
+    [firstInvoiceId]: [firstPayment],
+    [secondInvoiceId]: [secondPayment]
+  };
+  const receiptsByPayment: Record<string, unknown> = {
+    [firstPaymentId]: {
+      receiptNumber: firstReceiptNumber,
+      invoiceNumber: firstInvoiceNumber,
+      hospitalId,
+      patientId,
+      amount: 100,
+      method: "Cash",
+      reference: "VISIT-A-ONLY-REFERENCE",
+      paidAtUtc: firstPayment.paidAtUtc
+    },
+    [secondPaymentId]: {
+      receiptNumber: secondReceiptNumber,
+      invoiceNumber: secondInvoiceNumber,
+      hospitalId,
+      patientId,
+      amount: 5500,
+      method: "UPI",
+      reference: "VISIT-B-ONLY-REFERENCE",
+      paidAtUtc: secondPayment.paidAtUtc
+    }
+  };
+
+  await page.route("https://api.test/**", async route => {
+    const request = route.request();
+    const url = new URL(request.url());
+    const path = url.pathname;
+    const method = request.method();
+
+    if (method === "OPTIONS") {
+      return route.fulfill({
+        status: 204,
+        headers: {
+          "access-control-allow-origin": request.headers()["origin"] ?? "http://127.0.0.1:4174",
+          "access-control-allow-methods": "GET, POST, PUT, DELETE, OPTIONS",
+          "access-control-allow-headers": "Authorization, Content-Type, X-Tenant-ID"
+        }
+      });
+    }
+    if (method === "GET" && path === "/api/v1/me/tenant-contexts") {
+      return json(route, {
+        items: [{
+          tenantId,
+          tenantName: "HeapCare Print Test Group",
+          tenantSlug: "heapcare-print-test",
+          role: "HospitalAdmin",
+          scopes: [{ scopeType: "Hospital", hospitalId, departmentId: null }],
+          permissions: billingPermissions
+        }],
+        page: 1, pageSize: 100, totalCount: 1, totalPages: 1
+      });
+    }
+    if (method === "GET" && path === "/api/v1/hospitals") {
+      return json(route, {
+        items: [{ id: hospitalId, name: "HeapCare Print Test Hospital", code: "PRINT01" }],
+        page: 1, pageSize: 100, totalCount: 1, totalPages: 1
+      });
+    }
+    if (method === "GET" && path === hospitalPath + "/departments") {
+      return json(route, {
+        items: [{ id: departmentId, hospitalId, name: "Medicine", code: "MED" }],
+        page: 1, pageSize: 100, totalCount: 1, totalPages: 1
+      });
+    }
+    if (method === "GET" && path === hospitalPath + "/billing/service-items") {
+      return json(route, [{
+        id: serviceItemId,
+        hospitalId,
+        code: "OPD-CONSULT",
+        name: "OPD Consultation",
+        category: "Consultation",
+        unitPrice: 100,
+        isActive: true
+      }]);
+    }
+    if (method === "GET" && path === hospitalPath + "/queue") {
+      return json(route, {
+        items: [firstVisit, secondVisit],
+        page: 1, pageSize: 50, totalCount: 2, totalPages: 1
+      });
+    }
+
+    const visitInvoiceMatch = path.match(new RegExp("^" + hospitalPath + "/billing/visits/([^/]+)/invoice$"));
+    if (method === "GET" && visitInvoiceMatch) {
+      const invoice = invoiceByVisit[visitInvoiceMatch[1]];
+      return invoice
+        ? json(route, invoice)
+        : json(route, { title: "Invoice not found", status: 404 }, 404);
+    }
+
+    const paymentHistoryMatch = path.match(new RegExp("^" + invoicePath + "/([^/]+)/payments$"));
+    if (method === "GET" && paymentHistoryMatch) {
+      return json(route, paymentsByInvoice[paymentHistoryMatch[1]] ?? []);
+    }
+
+    const receiptMatch = path.match(new RegExp("^" + hospitalPath + "/billing/payments/([^/]+)/receipt$"));
+    if (method === "GET" && receiptMatch) {
+      const receipt = receiptsByPayment[receiptMatch[1]];
+      return receipt
+        ? json(route, receipt)
+        : json(route, { title: "Receipt not found", status: 404 }, 404);
+    }
+
+    return json(route, {
+      title: "Unexpected test API request",
+      detail: method + " " + path + " is not mocked by this cross-visit print test",
+      status: 501
+    }, 501);
+  });
+
+  await page.goto("/");
+  await page.getByRole("link", { name: "Billing" }).click();
+  await expect(page.getByRole("heading", { name: "OPD billing and settlement" })).toBeVisible();
+  await loadBillableVisits(page, () => page.getByRole("button", { name: "Load billable visits" }).click());
+
+  const visitSelect = page.getByLabel("In-progress or completed visit");
+  await visitSelect.selectOption(queueEntryId);
+  await expect(page.getByRole("heading", { name: firstInvoiceNumber })).toBeVisible();
+  await expect(page.getByText("FIRST VISIT DETAIL ONLY")).toBeVisible();
+  await expect(page.getByText("SECOND VISIT ONLY")).toHaveCount(0);
+
+  await page.getByRole("button", { name: "View receipt" }).click();
+  await expect(page.locator(".billing-receipt").getByText(firstReceiptNumber)).toBeVisible();
+  await expect(page.getByText("Reconciliation reference: VISIT-A-ONLY-REFERENCE")).toBeVisible();
+  await page.getByRole("button", { name: "Print receipt" }).click();
+  await expect.poll(() => page.evaluate(() =>
+    (window as Window & { __heapCarePrintCount?: number }).__heapCarePrintCount ?? 0
+  )).toBe(1);
+  await expectReceiptPrintIsolation(page);
+  await page.evaluate(() => window.dispatchEvent(new Event("afterprint")));
+
+  await visitSelect.selectOption(secondQueueEntryId);
+  await expect(page.getByRole("heading", { name: secondInvoiceNumber })).toBeVisible();
+  await expect(page.getByText("SECOND VISIT ONLY").first()).toBeVisible();
+  await expect(page.getByText("FIRST VISIT DETAIL ONLY")).toHaveCount(0);
+  await expect(page.locator(".billing-receipt")).toHaveCount(0);
+  await expect(page.getByText(firstReceiptNumber)).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Print invoice" }).click();
+  await expect.poll(() => page.evaluate(() =>
+    (window as Window & { __heapCarePrintCount?: number }).__heapCarePrintCount ?? 0
+  )).toBe(2);
+  await expectInvoicePrintIsolation(page);
+
+  const pdf = await page.pdf({ format: "A4", printBackground: true, preferCSSPageSize: true });
+  const pdfSource = pdf.toString("latin1");
+  const printedPageCount = (pdfSource.match(/\/Type\s*\/Page\b/g) ?? []).length;
+  expect(printedPageCount, "The long selected invoice should produce multiple A4 print pages").toBeGreaterThan(1);
+  await page.evaluate(() => window.dispatchEvent(new Event("afterprint")));
+
+  await page.getByRole("button", { name: "View receipt" }).click();
+  await expect(page.locator(".billing-receipt").getByText(secondReceiptNumber)).toBeVisible();
+  await expect(page.getByText("Reconciliation reference: VISIT-B-ONLY-REFERENCE")).toBeVisible();
+  await expect(page.getByText(firstReceiptNumber)).toHaveCount(0);
+  await page.getByRole("button", { name: "Print receipt" }).click();
+  await expect.poll(() => page.evaluate(() =>
+    (window as Window & { __heapCarePrintCount?: number }).__heapCarePrintCount ?? 0
+  )).toBe(3);
   await expectReceiptPrintIsolation(page);
 });
 
