@@ -187,9 +187,9 @@
 .invoice-status-partiallypaid{background:#fff3d9;color:#8a621a}
 .billing-lines{display:grid;margin-top:14px;border-top:1px solid #edf1f3}
 .billing-line{display:flex;justify-content:space-between;align-items:center;gap:15px;padding:11px 0;border-bottom:1px solid #edf1f3}
-.billing-line>div{display:grid;gap:4px}
-.billing-line strong,.billing-line b{font-size:12px;color:#213f53}
-.billing-line small{font-size:10px;color:#7a8f9d}
+.billing-line>div{display:grid;gap:4px;min-width:0;overflow-wrap:anywhere}
+.billing-line strong,.billing-line b{font-size:12px;color:#213f53}.billing-line>b{white-space:nowrap}
+.billing-line small{font-size:10px;color:#7a8f9d;overflow-wrap:anywhere}
 .billing-totals{display:grid;gap:7px;max-width:330px;margin:14px 0 0 auto}
 .billing-totals>div{display:flex;justify-content:space-between;font-size:11px;color:#607987}
 .billing-totals b{color:#193247}
@@ -199,7 +199,7 @@
 .billing-receipt{display:grid;gap:5px;margin-top:14px;padding:13px;border:1px solid #cfe8df;border-radius:9px;background:#f0faf6}
 .billing-receipt label{font-size:9px;letter-spacing:1.2px;color:#287d63}
 .billing-receipt strong{font-size:13px;color:#1a654c}
-.billing-receipt span{font-size:11px;color:#56776c}
+.billing-receipt span{font-size:11px;color:#56776c;overflow-wrap:anywhere}
 .billing-report{display:grid;grid-template-columns:1fr auto;gap:14px;align-items:center;margin-top:16px}
 .billing-report h3{font-size:14px;margin:5px 0}
 .billing-report-summary{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:12px}
