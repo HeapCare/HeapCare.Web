@@ -710,7 +710,7 @@ test("real Keycloak HospitalAdmin can create, resend and revoke a tenant invitat
   expect(createdInvitation.localSecret).toBeTruthy();
   expect(createdInvitation.secretHash).toBeUndefined();
 
-  await expect(page.getByRole("status").filter({ hasText: "Invitation created." })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "Invitation created. Copy the one-time development hand-off secret now." })).toBeVisible();
   const secretField = page.locator("#tenant-invitation-secret");
   await expect(secretField).toBeVisible();
   const firstSecret = await secretField.inputValue();
@@ -719,7 +719,7 @@ test("real Keycloak HospitalAdmin can create, resend and revoke a tenant invitat
   const invitationCard = page.locator(".invitation-card").filter({ hasText: inviteeEmail });
   await expect(invitationCard).toBeVisible();
   await expect(invitationCard.locator(".membership-status")).toHaveText("Pending");
-  await expect(invitationCard).toContainText("Development-only hand-off; no email was sent.");
+  await expect(invitationCard).toContainText("Email delivery is not configured; no email was sent.");
 
   const resendReason = invitationCard.getByLabel("Action reason");
   await resendReason.fill("Rotate the one-time development hand-off secret.");
@@ -745,7 +745,7 @@ test("real Keycloak HospitalAdmin can create, resend and revoke a tenant invitat
   expect(resentInvitation.localSecret).toBeTruthy();
   expect(resentInvitation.secretHash).toBeUndefined();
 
-  await expect(page.getByRole("status").filter({ hasText: "Invitation resent." })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "Invitation resent. Copy the new one-time development hand-off secret now." })).toBeVisible();
   const secondSecret = await secretField.inputValue();
   expect(secondSecret.length).toBeGreaterThanOrEqual(40);
   expect(secondSecret).not.toBe(firstSecret);
