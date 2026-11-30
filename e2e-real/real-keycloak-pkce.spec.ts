@@ -997,13 +997,18 @@ test("real Keycloak HospitalAdmin can add and revoke a separately scoped role as
   const refreshedAssignmentsResponse = await assignmentRefreshResponse;
   expect(refreshedAssignmentsResponse.status()).toBe(200);
   const refreshedAssignments = await refreshedAssignmentsResponse.json() as Array<{
+    id: string;
     roleCode: string;
     status: string;
     reason: string;
     scopes: Array<{ scopeType: string; hospitalId: string | null; departmentId: string | null }>;
   }>;
-  const refreshedManager = refreshedAssignments.find(item => item.roleCode === "FacilityManager");
-  expect(refreshedManager, "The post-create assignment-list response must include FacilityManager").toBeTruthy();
+  // The Local API verifier has already created and revoked a Manager assignment
+  // on this synthetic membership. Select the fresh browser-created record by
+  // its returned ID, not by role code, so historical revoked records remain visible.
+  const refreshedManager = refreshedAssignments.find(item => item.id === createdAssignment.id);
+  expect(refreshedManager, "The post-create assignment-list response must include the new assignment ID").toBeTruthy();
+  expect(refreshedManager!.roleCode).toBe("FacilityManager");
   expect(refreshedManager!.status).toBe("Active");
   expect(refreshedManager!.reason).toBe("Temporary department-scoped facility management");
   expect(refreshedManager!.scopes).toEqual([{
@@ -1012,7 +1017,9 @@ test("real Keycloak HospitalAdmin can add and revoke a separately scoped role as
     departmentId
   }]);
 
-  const managerAssignment = membershipCard.locator(".membership-role-assignment-row").filter({ hasText: "FacilityManager" });
+  const managerAssignment = membershipCard.locator(".membership-role-assignment-row").filter({
+    hasText: createdAssignment.id.slice(0, 8)
+  });
   await expect(managerAssignment).toContainText("Temporary department-scoped facility management");
   await expect(managerAssignment).toContainText("Active");
   await expect(initialViewerAssignment).toContainText("Active");
