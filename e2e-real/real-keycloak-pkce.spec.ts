@@ -909,6 +909,7 @@ test("real Keycloak HospitalAdmin can add and revoke a separately scoped role as
       response.ok();
   });
   const refreshMemberships = membershipListPanel.getByRole("button", { name: "Refresh", exact: true });
+  await expect(refreshMemberships).toBeEnabled();
   await refreshMemberships.focus();
   await expect(refreshMemberships).toBeFocused();
   await page.keyboard.press("Enter");
