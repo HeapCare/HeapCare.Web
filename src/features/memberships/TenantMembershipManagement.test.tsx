@@ -467,7 +467,7 @@ describe("TenantMembershipManagement", () => {
     expect(screen.getByText(/Before: FacilityViewer · Active/)).toBeInTheDocument();
     expect(screen.getByText(/After: FacilityViewer · Active/)).toBeInTheDocument();
     expect(listTenantRoleAssignmentHistory).toHaveBeenCalledWith(
-      "https://api.example.test", "test-token", "tenant-1", membership.id, "assignment-viewer"
+      "https://api.example.test", "test-token", "tenant-1", membership.id, "assignment-viewer", 1
     );
   });
 
