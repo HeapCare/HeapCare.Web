@@ -24,7 +24,7 @@ const localBusinessDate=()=>new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolk
 const money=(value:number)=>new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:2}).format(value);
 const errorMessage=(error:unknown)=>error instanceof ApiError?error.message:error instanceof Error?error.message:"The billing request could not be completed.";
 
-export function BillingWorkspace({baseUrl,accessToken,tenantId,hospitalId,departments,permissions,preferredDepartmentId,isActive}:{baseUrl:string;accessToken:string;tenantId:string;hospitalId:string;departments:Department[];permissions:string[];preferredDepartmentId:string;isActive:boolean}) {
+export function BillingWorkspace({baseUrl,accessToken,tenantId,hospitalId,departments,permissions,preferredDepartmentId,onDepartmentChange,isActive}:{baseUrl:string;accessToken:string;tenantId:string;hospitalId:string;departments:Department[];permissions:string[];preferredDepartmentId:string;onDepartmentChange:(departmentId:string)=>void;isActive:boolean}) {
   const canManageInvoice=permissions.includes("billing.invoice.manage");
   const canReadInvoice=permissions.includes("billing.invoice.read")||canManageInvoice;
   const canManagePayment=permissions.includes("billing.payment.manage");
@@ -191,7 +191,7 @@ export function BillingWorkspace({baseUrl,accessToken,tenantId,hospitalId,depart
     <div className="section-heading"><div><label>REVENUE OPERATIONS</label><h2>OPD billing and settlement</h2></div></div>
     <div className="billing-panel">
       <div className="billing-toolbar">
-        <div><label htmlFor="billing-department">Department</label><select id="billing-department" value={departmentId} disabled={loading||queueLoading} onChange={e=>setDepartmentId(e.target.value)}><option value="">Select department</option>{departments.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></div>
+        <div><label htmlFor="billing-department">Department</label><select id="billing-department" value={departmentId} disabled={loading||queueLoading} onChange={e=>{setDepartmentId(e.target.value);onDepartmentChange(e.target.value);}}><option value="">Select department</option>{departments.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></div>
         <div><label htmlFor="billing-date">Business date</label><input id="billing-date" type="date" value={businessDate} disabled={loading||queueLoading} onChange={e=>setBusinessDate(e.target.value)}/></div>
         <button type="button" onClick={refreshVisits} disabled={!departmentId||queueLoading||loading}>{queueLoading?"Loading visits…":"Load billable visits"}</button>
       </div>
