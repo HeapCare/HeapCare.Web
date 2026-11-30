@@ -969,6 +969,12 @@ test("real Keycloak HospitalAdmin can add and revoke a separately scoped role as
     "Temporary department-scoped facility management"
   );
 
+  const assignmentRefreshResponse = page.waitForResponse(response => {
+    const url = new URL(response.url());
+    return url.origin === "http://localhost:8081" &&
+      url.pathname === "/api/v1/tenant/memberships/" + targetMembership!.id + "/role-assignments" &&
+      response.request().method() === "GET";
+  });
   const createAssignmentResponse = page.waitForResponse(response => {
     const url = new URL(response.url());
     return url.origin === "http://localhost:8081" &&
@@ -984,6 +990,27 @@ test("real Keycloak HospitalAdmin can add and revoke a separately scoped role as
   const createdAssignment = await createdAssignmentResponse.json() as { id: string; roleCode: string; status: string };
   expect(createdAssignment.roleCode).toBe("FacilityManager");
   expect(createdAssignment.status).toBe("Active");
+
+  // The component refreshes this exact list after a successful mutation. Assert
+  // the authoritative server response before relying on the rendered row; this
+  // separates API visibility/scope behavior from a UI state/rendering defect.
+  const refreshedAssignmentsResponse = await assignmentRefreshResponse;
+  expect(refreshedAssignmentsResponse.status()).toBe(200);
+  const refreshedAssignments = await refreshedAssignmentsResponse.json() as Array<{
+    roleCode: string;
+    status: string;
+    reason: string;
+    scopes: Array<{ scopeType: string; hospitalId: string | null; departmentId: string | null }>;
+  }>;
+  const refreshedManager = refreshedAssignments.find(item => item.roleCode === "FacilityManager");
+  expect(refreshedManager, "The post-create assignment-list response must include FacilityManager").toBeTruthy();
+  expect(refreshedManager!.status).toBe("Active");
+  expect(refreshedManager!.reason).toBe("Temporary department-scoped facility management");
+  expect(refreshedManager!.scopes).toEqual([{
+    scopeType: "Department",
+    hospitalId,
+    departmentId
+  }]);
 
   const managerAssignment = membershipCard.locator(".membership-role-assignment-row").filter({ hasText: "FacilityManager" });
   await expect(managerAssignment).toContainText("Temporary department-scoped facility management");
