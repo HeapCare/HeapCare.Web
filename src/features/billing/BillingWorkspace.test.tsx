@@ -123,7 +123,22 @@ describe("BillingWorkspace automatic visit loading", () => {
     });
   });
 
-  it("explains Department and visit prerequisites before billing actions", () => {
+  it("does not report an empty billing catalogue while its authorized request is loading", () => {
+    let resolveServices: (items: Awaited<ReturnType<typeof listBillingServiceItems>>) => void = () => {};
+    listServicesMock.mockReturnValue(new Promise(resolve => { resolveServices = resolve; }));
+    renderBilling({
+      preferredDepartmentId: departmentA.id,
+      permissions: ["billing.invoice.read", "billing.invoice.manage"]
+    });
+
+    expect(screen.getByText("Loading billing service catalogue…")).toBeInTheDocument();
+    expect(screen.queryByText(/No active billing services are available/)).not.toBeInTheDocument();
+    expect(screen.queryByText("No active services are available. Ask a billing catalogue administrator to configure services.")).not.toBeInTheDocument();
+
+    resolveServices([]);
+  });
+
+  it("explains Department and visit prerequisites before billing actions", async () => {
     const { rerender } = renderBilling();
     expect(screen.getByText("Choose a department before loading billable visits.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Load billable visits" })).toHaveAttribute("aria-describedby", "billing-visits-prerequisite");
@@ -140,7 +155,7 @@ describe("BillingWorkspace automatic visit loading", () => {
       onDepartmentChange={vi.fn()}
       isActive={false}
     />);
-    expect(screen.getByText("Select an eligible OPD visit before issuing an invoice.")).toBeInTheDocument();
+    expect(await screen.findByText("Select an eligible OPD visit before issuing an invoice.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Issue invoice" })).toHaveAttribute("aria-describedby", "billing-invoice-prerequisite");
   });
 
