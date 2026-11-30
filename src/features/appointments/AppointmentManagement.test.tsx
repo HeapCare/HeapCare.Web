@@ -35,6 +35,7 @@ const baseProps = {
   tenantId: "tenant-1",
   hospitalId: "hospital-1",
   departments,
+  departmentsLoading: false,
   preferredDepartmentId: "",
   isActive: false,
   canRead: true,
@@ -78,6 +79,24 @@ describe("appointment management workspace", () => {
       baseProps.baseUrl, baseProps.accessToken, baseProps.tenantId, baseProps.hospitalId, "appointment-1"
     ));
     expect(await screen.findByText("Appointment cancelled.")).toBeInTheDocument();
+  });
+
+  it("does not report a missing Department while the authorized list is loading", () => {
+    listStaff.mockResolvedValue({ items: [], page: 1, pageSize: 100, totalCount: 0, totalPages: 0 });
+    render(<AppointmentManagement {...baseProps} departments={[]} departmentsLoading preferredDepartmentId="" canPublishAvailability />);
+    expect(screen.queryByText(/No departments are available in this hospital context/)).not.toBeInTheDocument();
+    expect(screen.queryByText("Choose a department before loading appointments.")).not.toBeInTheDocument();
+  });
+
+  it("explains why appointment loading and availability publishing need a Department", () => {
+    const cardiology = { id: "department-2", hospitalId: "hospital-1", name: "Cardiology", code: "CARD" };
+    listStaff.mockResolvedValue({ items: [], page: 1, pageSize: 100, totalCount: 0, totalPages: 0 });
+    render(<AppointmentManagement {...baseProps} departments={[...departments, cardiology]} preferredDepartmentId="" canPublishAvailability />);
+
+    expect(screen.getByText("Choose a department before publishing provider availability.")).toBeInTheDocument();
+    expect(screen.getByText("Choose a department before loading appointments.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Publish availability" })).toHaveAttribute("aria-describedby", "availability-publish-prerequisite");
+    expect(screen.getByRole("button", { name: "Load appointments" })).toHaveAttribute("aria-describedby", "appointment-list-prerequisite");
   });
 
   it("forwards a changed Department to the shared workspace preference", () => {

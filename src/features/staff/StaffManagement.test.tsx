@@ -27,6 +27,7 @@ const props = {
   hospitalId: "hospital-1",
   hospitalName: "Akola General Hospital",
   departments: [{ id: "department-1", hospitalId: "hospital-1", name: "Medicine", code: "MED" }],
+  departmentsLoading: false,
   canRead: true,
   canManage: true,
   onBusyChange: vi.fn(),
@@ -72,6 +73,22 @@ describe("staff management workspace", () => {
     ));
     expect(await screen.findByText("Staff profile created and assigned to the selected hospital.")).toBeInTheDocument();
     expect(props.onDirectoryChanged).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not show a missing-Department hint while the list is loading", async () => {
+    render(<StaffManagement {...props} departments={[]} departmentsLoading />);
+    const action = await screen.findByRole("button", { name: "Add department assignment" });
+    expect(action).toBeDisabled();
+    expect(screen.queryByText(/No departments are available for this hospital/)).not.toBeInTheDocument();
+  });
+
+  it("explains when department assignment cannot be started because no departments exist", async () => {
+    render(<StaffManagement {...props} departments={[]} />);
+
+    const action = await screen.findByRole("button", { name: "Add department assignment" });
+    expect(action).toBeDisabled();
+    expect(action).toHaveAttribute("aria-describedby", "staff-assignment-prerequisite-staff-1");
+    expect(screen.getByText("No departments are available for this hospital. Ask a facility administrator to configure a department before assigning this staff member.")).toBeInTheDocument();
   });
 
   it("adds a department assignment with an effective date", async () => {

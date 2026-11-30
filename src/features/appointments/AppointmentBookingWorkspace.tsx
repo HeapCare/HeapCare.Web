@@ -1,4 +1,5 @@
 import type { FormEvent } from "react";
+import { ActionPrerequisiteHint } from "../../components/ActionPrerequisiteHint";
 import { AppointmentSlotGrid } from "./AppointmentSlotGrid";
 import type { Appointment, AppointmentSlot, AvailabilitySession, Department, QueueEntry } from "../../api/heapcare";
 export interface AppointmentBookingWorkspaceProps {
@@ -13,6 +14,18 @@ export interface AppointmentBookingWorkspaceProps {
 const localDateToday=()=>{const date=new Date();return [date.getFullYear(),String(date.getMonth()+1).padStart(2,"0"),String(date.getDate()).padStart(2,"0")].join("-");};
 export function AppointmentBookingWorkspace(props:AppointmentBookingWorkspaceProps) {
   const {hasSelectedPatient,selectedPatientName,departments,selectedDepartmentId,selectedDepartmentName,departmentsLoading,departmentsError,isWorkflowBusy,appointmentDate,availabilityLoading,availabilityError,availabilitySessions,selectedSessionId,slotsLoading,slots,selectedSlotStart,selectedSessionTimeZoneId,bookedAppointment,appointmentReason,bookingLoading,bookingError,checkInLoading,checkInError,queueEntry,onDepartmentChange,onAppointmentDateChange,onLoadAvailability,onSelectSession,onSelectSlot,onSubmit,onAppointmentReasonChange,onCheckIn}=props;
+  const availabilityPrerequisite = !hasSelectedPatient
+    ? "Select a patient from Reception before searching for availability."
+    : departmentsLoading
+      ? ""
+      : departments.length === 0
+        ? "No departments are available in this hospital context. Ask a facility administrator to configure departments or review your access."
+        : !selectedDepartmentId
+          ? "Choose a department before searching for provider availability."
+          : !appointmentDate
+            ? "Choose an appointment date before searching for provider availability."
+            : "";
+
   return <section className="section appointment-section" id="appointments">
     <div className="section-heading"><div><label>APPOINTMENTS</label><h2>Book a consultation</h2><p className="helper-text">Select a patient from the search results above, then choose a published provider slot.</p></div></div>
     <div className="search-panel">
@@ -22,7 +35,8 @@ export function AppointmentBookingWorkspace(props:AppointmentBookingWorkspacePro
         <div><label htmlFor="appointment-date">Appointment date</label><input id="appointment-date" type="date" min={localDateToday()} value={appointmentDate} disabled={isWorkflowBusy} onChange={event=>onAppointmentDateChange(event.target.value)} /></div>
       </div>
       {departmentsLoading&&<p className="inline-status" role="status">Loading departments available to your hospital context…</p>}{departmentsError&&<p className="inline-error" role="alert">{departmentsError}</p>}
-      <div className="registration-actions"><button type="button" onClick={onLoadAvailability} disabled={!hasSelectedPatient||!selectedDepartmentId||!appointmentDate||availabilityLoading}>{availabilityLoading?"Finding availability…":"Find available appointments"}</button></div>
+      {availabilityPrerequisite && <ActionPrerequisiteHint id="appointment-availability-prerequisite">{availabilityPrerequisite}</ActionPrerequisiteHint>}
+      <div className="registration-actions"><button type="button" aria-describedby={availabilityPrerequisite ? "appointment-availability-prerequisite" : undefined} onClick={onLoadAvailability} disabled={!hasSelectedPatient||!selectedDepartmentId||!appointmentDate||availabilityLoading}>{availabilityLoading?"Finding availability…":"Find available appointments"}</button></div>
       {availabilityError&&<p className="inline-error" role="alert">{availabilityError}</p>}
       {availabilitySessions.length>0&&<div className="slot-panel"><label htmlFor="availability-session">Provider availability</label><p className="inline-status" role="status">{availabilitySessions.length} provider session{availabilitySessions.length===1?"":"s"} found.</p><select id="availability-session" value={selectedSessionId} onChange={event=>onSelectSession(event.target.value)}><option value="">Choose a provider session</option>{availabilitySessions.map(session=><option key={session.id} value={session.id}>{session.providerName}{session.providerDesignation ? " · " + session.providerDesignation : ""} · {new Date(session.startsAtUtc).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit",timeZone:session.timeZoneId})}–{new Date(session.endsAtUtc).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit",timeZone:session.timeZoneId})}</option>)}</select>
         {slotsLoading&&<p className="inline-status" role="status">Loading available slots…</p>}{selectedSessionId&&!slotsLoading&&slots.length===0&&<p className="inline-status" role="status">No slots are available in this session.</p>}

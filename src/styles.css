@@ -736,3 +736,35 @@ button:not(:disabled):active{transform:translateY(1px)}
   .overview-setup-item { flex-direction: column; }
   .overview-setup-item-action { width: 100%; justify-content: space-between; }
 }
+
+
+/* Contextual explanation for disabled primary actions */
+.action-prerequisite-hint {
+  margin: 7px 0 0;
+  padding: 7px 10px;
+  border-left: 3px solid #d6a64d;
+  border-radius: 0 7px 7px 0;
+  background: #fbf7ec;
+  color: #765c28;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+
+/* Keep contextual prerequisites readable in responsive action rows and toolbars. */
+.registration-actions > .action-prerequisite-hint,
+.clinical-actions > .action-prerequisite-hint,
+.clinical-sign-action > .action-prerequisite-hint,
+.appointment-publish-action > .action-prerequisite-hint {
+  flex: 1 0 100%;
+  width: 100%;
+}
+.billing-toolbar > .action-prerequisite-hint {
+  grid-column: 1 / -1;
+}
+.clinical-sign-action {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 7px;
+}

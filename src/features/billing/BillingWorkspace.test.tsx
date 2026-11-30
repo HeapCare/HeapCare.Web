@@ -47,6 +47,7 @@ function renderBilling(overrides: Partial<ComponentProps<typeof BillingWorkspace
     tenantId: "tenant-1",
     hospitalId: "hospital-1",
     departments: [departmentA, departmentB],
+    departmentsLoading: false,
     permissions: ["billing.invoice.read"],
     preferredDepartmentId: "",
     onDepartmentChange: vi.fn(),
@@ -68,6 +69,12 @@ describe("BillingWorkspace automatic visit loading", () => {
       totalCount: 0,
       totalPages: 0
     });
+  });
+
+  it("does not report missing Department while the list is loading", () => {
+    renderBilling({ departments: [], departmentsLoading: true });
+    expect(screen.queryByText(/No departments are available in this hospital context/)).not.toBeInTheDocument();
+    expect(screen.queryByText("Choose a department before loading billable visits.")).not.toBeInTheDocument();
   });
 
   it("uses the already selected Department and loads billable visits when Billing opens", async () => {
@@ -114,6 +121,39 @@ describe("BillingWorkspace automatic visit loading", () => {
         (screen.getByLabelText("Business date") as HTMLInputElement).value
       );
     });
+  });
+
+  it("does not report an empty billing catalogue while its authorized request is loading", () => {
+    listServicesMock.mockReturnValue(new Promise<Awaited<ReturnType<typeof listBillingServiceItems>>>(() => undefined));
+    renderBilling({
+      preferredDepartmentId: departmentA.id,
+      permissions: ["billing.invoice.read", "billing.invoice.manage"]
+    });
+
+    expect(screen.getByText("Loading billing service catalogue…")).toBeInTheDocument();
+    expect(screen.queryByText(/No active billing services are available/)).not.toBeInTheDocument();
+    expect(screen.queryByText("No active services are available. Ask a billing catalogue administrator to configure services.")).not.toBeInTheDocument();
+  });
+
+  it("explains Department and visit prerequisites before billing actions", async () => {
+    const { rerender } = renderBilling();
+    expect(screen.getByText("Choose a department before loading billable visits.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Load billable visits" })).toHaveAttribute("aria-describedby", "billing-visits-prerequisite");
+
+    rerender(<BillingWorkspace
+      baseUrl="https://api.heapcare.test"
+      accessToken="test-access-token"
+      tenantId="tenant-1"
+      hospitalId="hospital-1"
+      departments={[departmentA, departmentB]}
+      departmentsLoading={false}
+      permissions={["billing.invoice.manage"]}
+      preferredDepartmentId={departmentA.id}
+      onDepartmentChange={vi.fn()}
+      isActive={false}
+    />);
+    expect(await screen.findByText("Select an eligible OPD visit before issuing an invoice.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Issue invoice" })).toHaveAttribute("aria-describedby", "billing-invoice-prerequisite");
   });
 
   it("does not load visits when the workspace is inactive", () => {

@@ -1,4 +1,5 @@
 import type { FormEvent } from "react";
+import { ActionPrerequisiteHint } from "../../components/ActionPrerequisiteHint";
 import type { PatientDuplicateCheck } from "../../api/heapcare";
 
 export interface PatientRegistrationWorkspaceProps {
@@ -44,7 +45,21 @@ export function PatientRegistrationWorkspace({
   onDuplicateAcknowledgedChange,
   onSubmit
 }: PatientRegistrationWorkspaceProps) {
-  return (
+  const duplicatePrerequisite = !hospitalSelected
+    ? "Select a hospital from the workspace context before checking for patient duplicates."
+    : !givenName.trim()
+      ? "Enter the patient's given name before checking for possible duplicates."
+      : "";
+  const registrationPrerequisite = !hospitalSelected
+    ? "Select a hospital from the workspace context before registering a patient."
+    : !duplicateCheck
+      ? "Check for possible duplicates before registering a new patient."
+      : duplicateCheck.hasMoreCandidates
+        ? "More possible matches exist than are displayed. Follow the hospital identity-review procedure before registering."
+        : !duplicateAcknowledged
+          ? "Review the duplicate-check result and acknowledge the hospital identity-check procedure before registering."
+          : "";
+    return (
     <section className="section registration-section" id="patient-registration">
       <div className="section-heading">
         <div><label>PATIENT REGISTRATION</label><h2>Register a new patient</h2></div>
@@ -58,7 +73,8 @@ export function PatientRegistrationWorkspace({
           <div><label htmlFor="registration-dob">Date of birth (if known)</label><input id="registration-dob" type="date" max={new Date().toISOString().slice(0,10)} value={dateOfBirth} onChange={event => onDateOfBirthChange(event.target.value)} disabled={!hospitalSelected || registrationLoading} /></div>
         </div>
         <div className="registration-actions">
-          <button type="button" onClick={onCheckDuplicates} disabled={!hospitalSelected || !givenName.trim() || duplicateLoading || registrationLoading}>
+          {duplicatePrerequisite && <ActionPrerequisiteHint id="patient-duplicate-prerequisite">{duplicatePrerequisite}</ActionPrerequisiteHint>}
+          <button type="button" aria-describedby={duplicatePrerequisite ? "patient-duplicate-prerequisite" : undefined} onClick={onCheckDuplicates} disabled={!hospitalSelected || !givenName.trim() || duplicateLoading || registrationLoading}>
             {duplicateLoading ? "Checking…" : "Check for possible duplicates"}
           </button>
         </div>
@@ -82,7 +98,8 @@ export function PatientRegistrationWorkspace({
         {registrationError && <p className="inline-error" role="alert">{registrationError}</p>}
         {registrationSuccess && <p className="registration-success" role="status">{registrationSuccess}</p>}
         <div className="registration-actions">
-          <button type="submit" disabled={!duplicateCheck || !duplicateAcknowledged || duplicateCheck.hasMoreCandidates || registrationLoading}>
+          {registrationPrerequisite && <ActionPrerequisiteHint id="patient-registration-prerequisite">{registrationPrerequisite}</ActionPrerequisiteHint>}
+          <button type="submit" aria-describedby={registrationPrerequisite ? "patient-registration-prerequisite" : undefined} disabled={!duplicateCheck || !duplicateAcknowledged || duplicateCheck.hasMoreCandidates || registrationLoading}>
             {registrationLoading ? "Registering…" : "Register patient"}
           </button>
         </div>

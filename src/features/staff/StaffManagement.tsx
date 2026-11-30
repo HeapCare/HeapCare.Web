@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
+import { ActionPrerequisiteHint } from "../../components/ActionPrerequisiteHint";
 import {
   ApiError, addStaffAssignment, createStaffProfile, endStaffAssignment,
   listStaffProfiles, setStaffProfileActive, updateStaffProfile
@@ -13,6 +14,7 @@ interface Props {
   hospitalId: string;
   hospitalName: string;
   departments: Department[];
+  departmentsLoading: boolean;
   canRead: boolean;
   canManage: boolean;
   onBusyChange: (busy: boolean) => void;
@@ -37,7 +39,7 @@ function fullName(staff: StaffProfile): string {
 }
 
 export function StaffManagement({
-  baseUrl, accessToken, tenantId, hospitalId, hospitalName, departments, canRead, canManage, onBusyChange, onDirectoryChanged
+  baseUrl, accessToken, tenantId, hospitalId, hospitalName, departments, departmentsLoading, canRead, canManage, onBusyChange, onDirectoryChanged
 }: Props) {
   const [staff, setStaff] = useState<StaffProfile[]>([]);
   const [query, setQuery] = useState("");
@@ -221,7 +223,7 @@ export function StaffManagement({
             {!editingId && <button type="button" onClick={() => beginEdit(profile)}>Edit profile</button>}
             <button type="button" onClick={() => void toggleActive(profile)} disabled={saving}>{profile.isActive ? confirmDeactivateId === profile.id ? "Confirm deactivation" : "Deactivate" : "Reactivate"}</button>
             {confirmDeactivateId === profile.id && <button type="button" className="secondary-action" onClick={() => setConfirmDeactivateId("")}>Keep active</button>}
-            {profile.isActive && assignmentStaffId !== profile.id && <button type="button" onClick={() => { setAssignmentStaffId(profile.id); setAssignmentDepartmentId(""); setAssignmentDate(today()); }}>Add department assignment</button>}
+            {profile.isActive && assignmentStaffId !== profile.id && <><button type="button" aria-describedby={!departmentsLoading && departments.length === 0 ? `staff-assignment-prerequisite-${profile.id}` : undefined} onClick={() => { setAssignmentStaffId(profile.id); setAssignmentDepartmentId(""); setAssignmentDate(today()); }} disabled={departmentsLoading || departments.length === 0}>Add department assignment</button>{!departmentsLoading && departments.length === 0 && <ActionPrerequisiteHint id={`staff-assignment-prerequisite-${profile.id}`}>No departments are available for this hospital. Ask a facility administrator to configure a department before assigning this staff member.</ActionPrerequisiteHint>}</>}
           </div>}
           {canManage && assignmentStaffId === profile.id && <form className="staff-assignment-form" onSubmit={event => void addAssignment(event, profile)}>
             <label htmlFor={`assignment-department-${profile.id}`}>Department</label>
