@@ -25,7 +25,7 @@ const localBusinessDate=()=>new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolk
 const money=(value:number)=>new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:2}).format(value);
 const errorMessage=(error:unknown)=>error instanceof ApiError?error.message:error instanceof Error?error.message:"The billing request could not be completed.";
 
-export function BillingWorkspace({baseUrl,accessToken,tenantId,hospitalId,departments,permissions,preferredDepartmentId,onDepartmentChange,isActive}:{baseUrl:string;accessToken:string;tenantId:string;hospitalId:string;departments:Department[];permissions:string[];preferredDepartmentId:string;onDepartmentChange:(departmentId:string)=>void;isActive:boolean}) {
+export function BillingWorkspace({baseUrl,accessToken,tenantId,hospitalId,departments,departmentsLoading,permissions,preferredDepartmentId,onDepartmentChange,isActive}:{baseUrl:string;accessToken:string;tenantId:string;hospitalId:string;departments:Department[];departmentsLoading:boolean;permissions:string[];preferredDepartmentId:string;onDepartmentChange:(departmentId:string)=>void;isActive:boolean}) {
   const canManageInvoice=permissions.includes("billing.invoice.manage");
   const canReadInvoice=permissions.includes("billing.invoice.read")||canManageInvoice;
   const canManagePayment=permissions.includes("billing.payment.manage");
@@ -188,8 +188,10 @@ export function BillingWorkspace({baseUrl,accessToken,tenantId,hospitalId,depart
   }
 
   const eligibleSelected=queueEntries.find(x=>x.id===selectedQueueEntryId);
-  const visitsPrerequisite = !departmentId
-    ? departments.length === 0
+  const visitsPrerequisite = departmentsLoading
+    ? ""
+    : !departmentId
+      ? departments.length === 0
       ? "No departments are available in this hospital context. Ask a facility administrator to configure departments or review your access."
       : "Choose a department before loading billable visits."
     : "";
