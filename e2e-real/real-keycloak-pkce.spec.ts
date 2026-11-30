@@ -642,3 +642,143 @@ test("real Keycloak Authorization Code + PKCE exposes tenant membership alongsid
     )
   ).toBe(true);
 });
+
+test("real Keycloak HospitalAdmin can create, resend and revoke a tenant invitation in People & access", async ({ page, browserName }) => {
+  test.skip(
+    browserName !== "chromium",
+    "This invitation lifecycle journey mutates the shared synthetic tenant and runs only on Chromium."
+  );
+
+  const manifest = loadBrowserUserManifest();
+  const credentials = manifest.users?.["tenant-a-admin"];
+  const tenantId = manifest.tenantAId;
+  expect(credentials?.username, "tenant administrator username must be provisioned").toBeTruthy();
+  expect(credentials?.password, "tenant administrator password must be provisioned").toBeTruthy();
+  expect(tenantId, "tenant A fixture must be provisioned").toBeTruthy();
+
+  const invitationRequests: Array<{ method: string; path: string; tenantId: string; hasBearerToken: boolean }> = [];
+  page.on("request", request => {
+    const url = new URL(request.url());
+    if (url.origin !== "http://localhost:8081" || !url.pathname.startsWith("/api/v1/tenant/invitations")) return;
+    const headers = request.headers();
+    invitationRequests.push({
+      method: request.method(),
+      path: url.pathname,
+      tenantId: headers["x-tenant-id"] ?? "",
+      hasBearerToken: (headers.authorization ?? "").startsWith("Bearer ")
+    });
+  });
+
+  await signInWithKeycloak(page, credentials!);
+
+  const tenantSelect = page.locator("#tenant-select");
+  await expect(tenantSelect.locator("option[value='" + tenantId + "']")).toHaveCount(1);
+  await tenantSelect.selectOption(tenantId!);
+  await expect(tenantSelect).toHaveValue(tenantId!);
+
+  const membershipsLink = page.getByRole("link", { name: "Memberships" });
+  await expect(membershipsLink).toBeVisible();
+  await membershipsLink.click();
+  await expect(page.getByRole("heading", { name: "People & access" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Invitations" })).toBeVisible();
+
+  const inviteeEmail = "browser-invitation-" + Date.now() + "@heapcare.test";
+  await page.getByLabel("Invitee email *").fill(inviteeEmail);
+  await page.getByLabel("Reason *", { selector: "#tenant-invitation-reason" })
+    .fill("Verify real-Keycloak invitation UI lifecycle.");
+  const roleSelect = page.locator("#invitation-role-0");
+  await expect(roleSelect).toHaveValue(/.+/);
+
+  const createResponsePromise = page.waitForResponse(response => {
+    const url = new URL(response.url());
+    return url.origin === "http://localhost:8081" &&
+      url.pathname === "/api/v1/tenant/invitations" &&
+      response.request().method() === "POST";
+  });
+  await page.getByRole("button", { name: "Create invitation" }).click();
+  const createResponse = await createResponsePromise;
+  expect(createResponse.status()).toBe(201);
+  const createdInvitation = await createResponse.json() as {
+    id: string;
+    status: string;
+    deliveryStatus: string;
+    localSecret?: string | null;
+    secretHash?: string;
+  };
+  expect(createdInvitation.id).toBeTruthy();
+  expect(createdInvitation.status).toBe("Pending");
+  expect(createdInvitation.deliveryStatus).toBe("DevelopmentHandOff");
+  expect(createdInvitation.localSecret).toBeTruthy();
+  expect(createdInvitation.secretHash).toBeUndefined();
+
+  await expect(page.getByRole("status").filter({ hasText: "Invitation created." })).toBeVisible();
+  const secretField = page.locator("#tenant-invitation-secret");
+  await expect(secretField).toBeVisible();
+  const firstSecret = await secretField.inputValue();
+  expect(firstSecret.length).toBeGreaterThanOrEqual(40);
+
+  const invitationCard = page.locator(".invitation-card").filter({ hasText: inviteeEmail });
+  await expect(invitationCard).toBeVisible();
+  await expect(invitationCard.locator(".membership-status")).toHaveText("Pending");
+  await expect(invitationCard).toContainText("Email delivery is not configured; no email was sent.");
+
+  const resendReason = invitationCard.getByLabel("Action reason");
+  await resendReason.fill("Rotate the one-time development hand-off secret.");
+  const resendResponsePromise = page.waitForResponse(response => {
+    const url = new URL(response.url());
+    return url.origin === "http://localhost:8081" &&
+      url.pathname === "/api/v1/tenant/invitations/" + createdInvitation.id + "/resend" &&
+      response.request().method() === "POST";
+  });
+  await invitationCard.getByRole("button", { name: "Resend" }).click();
+  const resendResponse = await resendResponsePromise;
+  expect(resendResponse.status()).toBe(200);
+  const resentInvitation = await resendResponse.json() as {
+    id: string;
+    status: string;
+    deliveryStatus: string;
+    localSecret?: string | null;
+    secretHash?: string;
+  };
+  expect(resentInvitation.id).toBe(createdInvitation.id);
+  expect(resentInvitation.status).toBe("Pending");
+  expect(resentInvitation.deliveryStatus).toBe("DevelopmentHandOff");
+  expect(resentInvitation.localSecret).toBeTruthy();
+  expect(resentInvitation.secretHash).toBeUndefined();
+
+  await expect(page.getByRole("status").filter({ hasText: "Invitation resent." })).toBeVisible();
+  const secondSecret = await secretField.inputValue();
+  expect(secondSecret.length).toBeGreaterThanOrEqual(40);
+  expect(secondSecret).not.toBe(firstSecret);
+
+  await invitationCard.getByLabel("Action reason").fill("Revoke the synthetic invitation after UI acceptance.");
+  const revokeResponsePromise = page.waitForResponse(response => {
+    const url = new URL(response.url());
+    return url.origin === "http://localhost:8081" &&
+      url.pathname === " /api/v1/tenant/invitations/" + createdInvitation.id + "/revoke".trim() &&
+      response.request().method() === "POST";
+  });
+  await invitationCard.getByRole("button", { name: "Revoke" }).click();
+  const revokeResponse = await revokeResponsePromise;
+  expect(revokeResponse.status()).toBe(200);
+  await expect(invitationCard.locator(".membership-status")).toHaveText("Revoked");
+  await expect(page.getByText("Invitation revoked.")).toBeVisible();
+  await expect(invitationCard.getByRole("button", { name: "Revoke" })).toHaveCount(0);
+
+  expect(invitationRequests.some(item =>
+    item.method === "POST" &&
+    item.path === "/api/v1/tenant/invitations" &&
+    item.tenantId === tenantId &&
+    item.hasBearerToken
+  )).toBe(true);
+  expect(invitationRequests.some(item =>
+    item.path === "/api/v1/tenant/invitations/" + createdInvitation.id + "/resend" &&
+    item.tenantId === tenantId &&
+    item.hasBearerToken
+  )).toBe(true);
+  expect(invitationRequests.some(item =>
+    item.path === "/api/v1/tenant/invitations/" + createdInvitation.id + "/revoke" &&
+    item.tenantId === tenantId &&
+    item.hasBearerToken
+  )).toBe(true);
+});
