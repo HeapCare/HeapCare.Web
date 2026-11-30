@@ -208,6 +208,29 @@ test("real Keycloak Authorization Code + PKCE sign-in loads persisted tenant wor
   await expect(page.getByRole("link", { name: "Reception" })).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Find a registered patient" })).toHaveCount(0);
 
+  // FacilityViewer is allowed to read the selected facility hierarchy, but
+  // must not receive any mutation or delete controls in the real OIDC UI.
+  const facilitiesLink = page.getByRole("link", { name: "Facilities" });
+  await facilitiesLink.focus();
+  await expect(facilitiesLink).toBeFocused();
+  await page.keyboard.press("Enter");
+  const facilitiesSection = page.locator("#facilities");
+  await expect(facilitiesSection.getByRole("heading", { name: "Facility hierarchy" })).toBeVisible();
+  for (const action of [
+    "Create hospital",
+    "Edit hospital",
+    "Delete hospital",
+    "Create department",
+    "Create ward",
+    "Create room",
+    "Create bed"
+  ]) {
+    await expect(facilitiesSection.getByRole("button", { name: action, exact: true })).toHaveCount(0);
+  }
+  await expect(facilitiesSection.locator(".facility-selected-item").getByRole("button", { name: "Edit", exact: true })).toHaveCount(0);
+  await expect(facilitiesSection.locator(".facility-selected-item").getByRole("button", { name: "Delete", exact: true })).toHaveCount(0);
+
+
   await expect.poll(
     () => hospitalRequests.some(item => item.tenantId === tenantBId && item.hasBearerToken)
   ).toBe(true);
@@ -294,6 +317,20 @@ for (const roleCase of persistedRoleBrowserCases) {
     for (const label of roleCase.hidden) {
       await expect(page.getByRole("link", { name: label }), roleCase.name + " must not see " + label).toHaveCount(0);
     }
+
+    if (roleCase.name === "FacilityManager") {
+      const facilitiesLink = page.getByRole("link", { name: "Facilities" });
+      await facilitiesLink.focus();
+      await expect(facilitiesLink).toBeFocused();
+      await page.keyboard.press("Enter");
+      const facilitiesSection = page.locator("#facilities");
+      await expect(facilitiesSection.getByRole("heading", { name: "Facility hierarchy" })).toBeVisible();
+      await expect(facilitiesSection.getByRole("button", { name: "Edit hospital" })).toBeVisible();
+      await expect(facilitiesSection.getByRole("button", { name: "Create department" })).toBeVisible();
+      await expect(facilitiesSection.getByRole("button", { name: "Delete hospital" })).toHaveCount(0);
+      await expect(facilitiesSection.getByRole("button", { name: "Delete department" })).toHaveCount(0);
+    }
+
 
     await expect.poll(
       () => hospitalRequests.some(item => item.tenantId === tenantAId && item.hasBearerToken)
