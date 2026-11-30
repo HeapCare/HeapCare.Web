@@ -49,6 +49,7 @@ function renderBilling(overrides: Partial<ComponentProps<typeof BillingWorkspace
     departments: [departmentA, departmentB],
     permissions: ["billing.invoice.read"],
     preferredDepartmentId: "",
+    onDepartmentChange: vi.fn(),
     isActive: true,
     ...overrides
   };
@@ -85,6 +86,12 @@ describe("BillingWorkspace automatic visit loading", () => {
         businessDate.value
       );
     });
+  });
+
+  it("forwards a manually selected Department to the shared workspace preference", () => {
+    const { props } = renderBilling();
+    fireEvent.change(screen.getByLabelText("Department"), { target: { value: departmentB.id } });
+    expect(props.onDepartmentChange).toHaveBeenCalledWith(departmentB.id);
   });
 
   it("does not choose an arbitrary Department in a multi-department hospital", async () => {
