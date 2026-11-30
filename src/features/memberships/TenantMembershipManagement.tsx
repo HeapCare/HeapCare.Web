@@ -590,6 +590,16 @@ interface InvitationManagerProps {
   onBusyChange: (busy: boolean) => void;
 }
 
+function describeInvitationDeliveryStatus(status: string): string {
+  switch (status) {
+    case "NotConfigured":
+      return "Email delivery is not configured; no email was sent.";
+    case "DevelopmentHandOff":
+      return "Development-only hand-off; no email was sent.";
+    default:
+      return `Delivery status: ${status}`;
+  }
+}
 function getInvitationErrorMessage(error: unknown): string {
   if (error instanceof ApiError) {
     if (error.status === 409) return "The invitation changed or a requested role is no longer assignable. Refresh and review the invitation.";
@@ -936,7 +946,7 @@ function TenantInvitationManagement({
                 <span>{assignment.scopes.map(scope => formatScope(scope, hospitals, departmentsByHospital)).join(", ")}</span>
               </div>
             ))}</div>
-            <small>{invitation.deliveryStatus === "NotConfigured" ? "Email delivery is not configured; no email was sent." : invitation.deliveryStatus}</small>
+            <small>{describeInvitationDeliveryStatus(invitation.deliveryStatus)}</small>
             {(isPending || isExpired) && <div className="invitation-lifecycle">
               <label htmlFor={`invitation-reason-${invitation.id}`}>Action reason</label>
               <input id={`invitation-reason-${invitation.id}`} value={lifecycleReasons[invitation.id] ?? ""}
