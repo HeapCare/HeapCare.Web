@@ -752,7 +752,7 @@ test("real Keycloak PatientRegistrar can print a settled receipt using keyboard 
 
 });
 
-test("real Keycloak Authorization Code + PKCE exposes tenant membership alongside the PlatformOperator control plane", async ({ page }) => {
+test("real Keycloak PlatformOperator can reach the control plane and close a provisioning tenant with the keyboard", async ({ page }) => {
   const credentials = loadBrowserUserForRole("platform");
   const platformRequests: Array<{ path: string; hasBearerToken: boolean }> = [];
 
@@ -791,7 +791,10 @@ test("real Keycloak Authorization Code + PKCE exposes tenant membership alongsid
 
   // Navigate explicitly to the global platform area. A tenant membership
   // must neither hide nor replace the independent PlatformOperator surface.
-  await page.getByRole("link", { name: "Tenant lifecycle" }).click();
+  const tenantLifecycleLink = page.getByRole("link", { name: "Tenant lifecycle" });
+  await tenantLifecycleLink.focus();
+  await expect(tenantLifecycleLink).toBeFocused();
+  await page.keyboard.press("Enter");
   await expect(page.getByRole("heading", { name: "Tenant lifecycle administration" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Create tenant" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Registered tenants" })).toBeVisible();
@@ -805,6 +808,53 @@ test("real Keycloak Authorization Code + PKCE exposes tenant membership alongsid
       item.path === "/api/v1/platform/tenants" && item.hasBearerToken
     )
   ).toBe(true);
+
+  const tenantName = "Keyboard Acceptance " + Date.now();
+  const tenantSlug = "keyboard-acceptance-" + Date.now();
+  await page.getByLabel("Tenant name *").fill(tenantName);
+  await page.getByLabel("Tenant slug *").fill(tenantSlug);
+
+  const createResponsePromise = page.waitForResponse(response => {
+    const url = new URL(response.url());
+    return url.origin === "http://localhost:8081" &&
+      url.pathname === "/api/v1/platform/tenants" &&
+      response.request().method() === "POST";
+  });
+  const createButton = page.getByRole("button", { name: "Create tenant" });
+  await createButton.focus();
+  await expect(createButton).toBeFocused();
+  await page.keyboard.press("Enter");
+  const createResponse = await createResponsePromise;
+  expect(createResponse.status()).toBe(201);
+  const createdTenant = await createResponse.json() as { id: string; status: string };
+  expect(createdTenant.id).toBeTruthy();
+  expect(createdTenant.status).toBe("Provisioning");
+
+  const tenantCard = page.locator("article.platform-tenant-card").filter({ hasText: tenantSlug });
+  await expect(tenantCard).toBeVisible();
+  await expect(tenantCard.locator(".platform-status")).toHaveText("Provisioning");
+
+  const closeButton = tenantCard.getByRole("button", { name: "Close tenant" });
+  await closeButton.focus();
+  await expect(closeButton).toBeFocused();
+  await page.keyboard.press("Enter");
+  const confirmation = tenantCard.getByRole("group");
+  await expect(confirmation).toContainText("Permanently close");
+  const confirmClose = confirmation.getByRole("button", { name: "Confirm close" });
+
+  const closeResponsePromise = page.waitForResponse(response => {
+    const url = new URL(response.url());
+    return url.origin === "http://localhost:8081" &&
+      url.pathname === "/api/v1/platform/tenants/" + createdTenant.id + "/close" &&
+      response.request().method() === "POST";
+  });
+  await confirmClose.focus();
+  await expect(confirmClose).toBeFocused();
+  await page.keyboard.press("Enter");
+  const closeResponse = await closeResponsePromise;
+  expect(closeResponse.status()).toBe(200);
+  await expect(tenantCard.locator(".platform-status")).toHaveText("Closed");
+  await expect(tenantCard).toContainText("Closed tenants are terminal and cannot be reactivated.");
 });
 
 test("real Keycloak HospitalAdmin can create, resend and revoke a tenant invitation in People & access", async ({ page, browserName }) => {
