@@ -635,7 +635,9 @@ function Workspace() {
   const canManageStaff = hasPermission("staff.manage");
   const canReadDailyCollection = hasPermission("billing.report.read");
   const canReadQueue = hasPermission("queue.read");
-  const canViewOverview = canReadAppointments || canReadQueue || canReadDailyCollection;
+  const canViewOverview = canReadAppointments || canReadQueue || canReadDailyCollection ||
+    hasPermission("facility.read") || hasPermission("patient.identifier.policy.read") ||
+    canReadStaff || hasPermission("billing.invoice.read") || hasPermission("membership.manage");
   const canManageQueue = hasPermission("queue.manage");
   const canReadBilling = hasPermission("billing.invoice.read") || hasPermission("billing.invoice.manage");
   const canReadFacilities = hasPermission("facility.read");
