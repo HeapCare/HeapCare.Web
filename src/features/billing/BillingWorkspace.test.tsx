@@ -124,8 +124,7 @@ describe("BillingWorkspace automatic visit loading", () => {
   });
 
   it("does not report an empty billing catalogue while its authorized request is loading", () => {
-    let resolveServices: (items: Awaited<ReturnType<typeof listBillingServiceItems>>) => void = () => {};
-    listServicesMock.mockReturnValue(new Promise(resolve => { resolveServices = resolve; }));
+    listServicesMock.mockReturnValue(new Promise<Awaited<ReturnType<typeof listBillingServiceItems>>>(() => undefined));
     renderBilling({
       preferredDepartmentId: departmentA.id,
       permissions: ["billing.invoice.read", "billing.invoice.manage"]
@@ -134,8 +133,6 @@ describe("BillingWorkspace automatic visit loading", () => {
     expect(screen.getByText("Loading billing service catalogue…")).toBeInTheDocument();
     expect(screen.queryByText(/No active billing services are available/)).not.toBeInTheDocument();
     expect(screen.queryByText("No active services are available. Ask a billing catalogue administrator to configure services.")).not.toBeInTheDocument();
-
-    resolveServices([]);
   });
 
   it("explains Department and visit prerequisites before billing actions", async () => {
