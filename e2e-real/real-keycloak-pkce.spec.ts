@@ -425,7 +425,9 @@ for (const roleCase of persistedRoleBrowserCases) {
         .toContainText("CI Synthetic " + manifest.clinicalPatientFamilyName);
       await expect(page.locator(".clinical-patient-banner"))
         .toContainText("Date of birth: 1991-05-14");
-      await page.getByLabel("I have verified the patient identity before documenting").check();
+      await page.getByLabel("I have verified the patient identity before documenting").focus();
+      await page.keyboard.press("Space");
+      await expect(page.getByLabel("I have verified the patient identity before documenting")).toBeChecked();
 
       await expect(page.locator("#clinical-chief")).toHaveValue("CI synthetic encounter fixture");
       await expect(page.locator("#clinical-history")).toHaveValue("Automated acceptance placeholder; no real patient history.");
@@ -473,7 +475,8 @@ for (const roleCase of persistedRoleBrowserCases) {
         new URL(response.url()).pathname === "/api/v1/hospitals/" + manifest.hospitalAId + "/patients" &&
         response.request().method() === "GET"
       );
-      await page.getByRole("button", { name: "Search patients" }).click();
+      await page.getByRole("button", { name: "Search patients" }).focus();
+      await page.keyboard.press("Enter");
       expect((await patientSearchResponse).status()).toBe(200);
       const appointmentPatientResult = page.getByRole("group", { name: "Patient search results" })
         .getByRole("button").filter({ hasText: manifest.appointmentPatientFamilyName! });
@@ -491,7 +494,8 @@ for (const roleCase of persistedRoleBrowserCases) {
         new URL(response.url()).pathname === "/api/v1/hospitals/" + manifest.hospitalAId + "/availability-sessions" &&
         response.request().method() === "GET"
       );
-      await page.getByRole("button", { name: "Find available appointments" }).click();
+      await page.getByRole("button", { name: "Find available appointments" }).focus();
+      await page.keyboard.press("Enter");
       expect((await availabilityResponse).status()).toBe(200);
       const slotsResponse = page.waitForResponse(response =>
         new URL(response.url()).origin === "http://localhost:8081" &&
@@ -565,7 +569,8 @@ for (const roleCase of persistedRoleBrowserCases) {
         new URL(response.url()).pathname.endsWith("/queue") &&
         response.request().method() === "GET"
       );
-      await page.getByRole("button", { name: "Load billable visits" }).click();
+      await page.getByRole("button", { name: "Load billable visits" }).focus();
+      await page.keyboard.press("Enter");
       const liveQueueResponse = await queueResponse;
       expect(liveQueueResponse.status()).toBe(200);
 
@@ -579,7 +584,8 @@ for (const roleCase of persistedRoleBrowserCases) {
 
       // Billing visit selection and invoice rendering must not expose patient identity.
       await expect(visitSelect).not.toContainText(manifest.patientFamilyName ?? "");
-      await page.getByRole("button", { name: "View receipt" }).last().click();
+      await page.getByRole("button", { name: "View receipt" }).last().focus();
+      await page.keyboard.press("Enter");
       const receiptPanel = page.locator(".billing-receipt");
       await expect(receiptPanel).toContainText(manifest.billingReceiptNumber!);
       await expect(receiptPanel).toContainText(manifest.billingInvoiceNumber!);
@@ -602,7 +608,8 @@ for (const roleCase of persistedRoleBrowserCases) {
         new URL(response.url()).pathname === "/api/v1/hospitals/" + manifest.hospitalAId + "/appointments" &&
         response.request().method() === "GET"
       );
-      await page.getByRole("button", { name: "Load appointments" }).click();
+      await page.getByRole("button", { name: "Load appointments" }).focus();
+      await page.keyboard.press("Enter");
       expect((await appointmentsResponse).status()).toBe(200);
 
       const cancellationCard = page.locator(".appointment-record").filter({
