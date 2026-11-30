@@ -268,6 +268,13 @@ test("cashier issues an invoice, records payment, reloads and reprints the recei
   await page.getByRole("button", { name: "Issue invoice" }).click();
 
   await expect(page.getByRole("heading", { name: "INV-E2E-0001" })).toBeVisible();
+  await expect(page.getByText("Operational invoice · Not a statutory tax invoice")).toBeVisible();
+  await expect(page.locator(".billing-invoice").getByText(patientId, { exact: true })).toHaveCount(0);
+  await page.getByRole("button", { name: "Print invoice" }).click();
+  await expect.poll(() => page.evaluate(() =>
+    (window as Window & { __heapCarePrintCount?: number }).__heapCarePrintCount ?? 0
+  )).toBe(1);
+
   await page.getByLabel("Amount (INR)").fill("500");
   await page.getByLabel("Method").selectOption("UPI");
   await page.getByLabel("Reference (optional)").fill("E2E-UPI-001");
@@ -293,10 +300,9 @@ test("cashier issues an invoice, records payment, reloads and reprints the recei
   await expect(page.getByText("PAYMENT RECEIPT", { exact: true })).toBeVisible();
   await expect(page.getByText("Reconciliation reference: E2E-UPI-001")).toBeVisible();
   await page.getByRole("button", { name: "Print receipt" }).click();
-  const printCount = await page.evaluate(() =>
+  await expect.poll(() => page.evaluate(() =>
     (window as Window & { __heapCarePrintCount?: number }).__heapCarePrintCount ?? 0
-  );
-  expect(printCount).toBe(1);
+  )).toBe(2);
 });
 
 test("a membership without billing permissions does not expose the billing workspace", async ({ page }) => {
@@ -434,7 +440,7 @@ test("cashier can record a payment and print its receipt using keyboard controls
   await expect(page.getByText("Invoice fully settled.")).toBeVisible();
   const receiptPanel = page.locator(".billing-receipt");
   await expect(receiptPanel.getByText("RCT-E2E-0001")).toBeVisible();
-  await expect(receiptPanel.getByText("Reference: KEYBOARD-UPI-001")).toBeVisible();
+  await expect(receiptPanel.getByText("Reconciliation reference: KEYBOARD-UPI-001")).toBeVisible();
 
   const printReceipt = page.getByRole("button", { name: "Print receipt" });
   await printReceipt.focus();
