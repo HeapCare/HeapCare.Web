@@ -183,7 +183,8 @@ test("real Keycloak Authorization Code + PKCE sign-in loads persisted tenant wor
 
   await page.getByRole("link", { name: "Reception" }).click();
   await page.getByLabel("Patient name").fill(uniqueGivenName);
-  await page.getByRole("button", { name: "Search patients" }).click();
+  await page.getByRole("button", { name: "Search patients" }).focus();
+      await page.keyboard.press("Enter");
   await expect(page.locator(".patient-result-selectable")).toHaveCount(1);
   await expect(page.locator(".patient-result-selectable")).toContainText(
     uniqueGivenName + " Browser Acceptance"
@@ -380,7 +381,9 @@ for (const roleCase of persistedRoleBrowserCases) {
       await expect(page.locator(".clinical-patient-banner"))
         .toContainText("Date of birth: 1990-01-02");
 
-      await page.getByLabel("I have verified the patient identity before documenting").check();
+      await page.getByLabel("I have verified the patient identity before documenting").focus();
+      await page.keyboard.press("Space");
+      await expect(page.getByLabel("I have verified the patient identity before documenting")).toBeChecked();
       await expect(page.locator("#clinical-chief")).toBeVisible();
       await expect(page.locator("#clinical-assessment")).toBeVisible();
       // The browser acceptance deliberately does not enter clinical content.
@@ -475,7 +478,8 @@ for (const roleCase of persistedRoleBrowserCases) {
       const appointmentPatientResult = page.getByRole("group", { name: "Patient search results" })
         .getByRole("button").filter({ hasText: manifest.appointmentPatientFamilyName! });
       await expect(appointmentPatientResult).toHaveCount(1);
-      await appointmentPatientResult.click();
+      await appointmentPatientResult.focus();
+      await page.keyboard.press("Enter");
 
       await page.getByRole("link", { name: "Appointments" }).click();
       await expect(page.getByRole("heading", { name: "Book a consultation" })).toBeVisible();
@@ -507,14 +511,16 @@ for (const roleCase of persistedRoleBrowserCases) {
       const availableSlot = page.getByRole("group", { name: "Available appointment slots" })
         .getByRole("button", { name: slotLabel + ", Available" });
       await expect(availableSlot).toBeEnabled();
-      await availableSlot.click();
+      await availableSlot.focus();
+      await page.keyboard.press("Enter");
       await page.locator("#appointment-reason").fill("Synthetic browser acceptance");
       const bookingResponse = page.waitForResponse(response =>
         new URL(response.url()).origin === "http://localhost:8081" &&
         new URL(response.url()).pathname === "/api/v1/hospitals/" + manifest.hospitalAId + "/appointments" &&
         response.request().method() === "POST"
       );
-      await page.getByRole("button", { name: "Confirm appointment" }).click();
+      await page.getByRole("button", { name: "Confirm appointment" }).focus();
+      await page.keyboard.press("Enter");
       const bookedResponse = await bookingResponse;
       expect(bookedResponse.status()).toBe(201);
       await expect(page.locator(".arrival-success")).toContainText("Appointment confirmed");
@@ -525,7 +531,8 @@ for (const roleCase of persistedRoleBrowserCases) {
         new URL(response.url()).pathname.includes("/appointments/") && new URL(response.url()).pathname.endsWith("/check-in") &&
         response.request().method() === "POST"
       );
-      await page.locator(".arrival-success").getByRole("button", { name: "Check in patient" }).click();
+      await page.locator(".arrival-success").getByRole("button", { name: "Check in patient" }).focus();
+      await page.keyboard.press("Enter");
       const checkedInResponse = await checkInResponse;
       expect(checkedInResponse.status()).toBe(200);
       await expect(page.locator(".token-card")).toBeVisible();
@@ -605,7 +612,8 @@ for (const roleCase of persistedRoleBrowserCases) {
       await expect(cancellationCard.locator(".appointment-status")).toHaveText("Booked");
       await expect(cancellationCard).not.toContainText(manifest.appointmentManagementCancelPatientFamilyName ?? "");
 
-      await cancellationCard.getByRole("button", { name: "Cancel appointment" }).click();
+      await cancellationCard.getByRole("button", { name: "Cancel appointment" }).focus();
+      await page.keyboard.press("Enter");
       await expect(cancellationCard.getByRole("button", { name: "Confirm cancellation" })).toBeVisible();
 
       const cancellationResponse = page.waitForResponse(response =>
@@ -614,7 +622,8 @@ for (const roleCase of persistedRoleBrowserCases) {
           "/appointments/" + manifest.appointmentManagementCancelAppointmentId + "/cancel" &&
         response.request().method() === "POST"
       );
-      await cancellationCard.getByRole("button", { name: "Confirm cancellation" }).click();
+      await cancellationCard.getByRole("button", { name: "Confirm cancellation" }).focus();
+      await page.keyboard.press("Enter");
       const cancelledResponse = await cancellationResponse;
       expect(cancelledResponse.status()).toBe(200);
       await expect(cancellationCard.locator(".appointment-status")).toHaveText("Cancelled");
