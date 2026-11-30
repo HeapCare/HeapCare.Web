@@ -106,7 +106,7 @@ describe("hospital operations overview", () => {
     expect(await screen.findByText("An MRN policy is configured with a 6-digit sequence.")).toBeInTheDocument();
     expect(await screen.findByText(/active profile\(s\) in the visible page have a current assignment at this hospital/)).toBeInTheDocument();
     expect(await screen.findByText(/1 active service item\(s\) are visible/)).toBeInTheDocument();
-    expect(await screen.findByText(/1 active of 1 membership\(s\) are visible/)).toBeInTheDocument();
+    expect(await screen.findByText(/1 active membership\(s\) are visible on the first page/)).toBeInTheDocument();
     expect(screen.queryByText("Hidden Name")).not.toBeInTheDocument();
     expect(screen.queryByText("private-subject")).not.toBeInTheDocument();
     expect(mrnPolicy).toHaveBeenCalledWith(props.baseUrl, props.accessToken, props.tenantId, props.hospitalId);
