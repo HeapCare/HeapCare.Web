@@ -46,6 +46,16 @@ describe("QueueWorkspace",()=>{
     rerender(<QueueWorkspace {...props} isActive={true}/>);
     expect(props.onLoadQueue).toHaveBeenCalledTimes(3);
   });
+  it("does not repeat the auto-load when queue loading toggles the global workflow-busy state",()=>{
+    const {rerender,props}=renderWorkspace({isActive:true,isWorkflowBusy:false,queueLoading:false});
+    expect(props.onLoadQueue).toHaveBeenCalledTimes(1);
+
+    rerender(<QueueWorkspace {...props} isActive={true} isWorkflowBusy={true} queueLoading={true}/>);
+    rerender(<QueueWorkspace {...props} isActive={true} isWorkflowBusy={false} queueLoading={false}/>);
+
+    expect(props.onLoadQueue).toHaveBeenCalledTimes(1);
+  });
+
   it("does not auto-load without read permission or a valid Department context",()=>{
     const {rerender,props}=renderWorkspace({isActive:true,canReadQueue:false});
     expect(props.onLoadQueue).not.toHaveBeenCalled();
