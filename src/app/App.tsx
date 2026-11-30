@@ -1121,6 +1121,7 @@ function Workspace() {
           hospitalId={selectedHospital.id}
           hospitalName={selectedHospital.name}
           departments={departments}
+          departmentsLoading={departmentsLoading}
           canRead={canReadStaff}
           canManage={canManageStaff}
           onBusyChange={setStaffManagementBusy}
@@ -1230,6 +1231,7 @@ function Workspace() {
           tenantId={selectedTenantId}
           hospitalId={selectedHospitalId}
           departments={departments}
+          departmentsLoading={departmentsLoading}
           preferredDepartmentId={selectedDepartmentId}
           isActive={activeSection === "appointment-management"}
           onDepartmentChange={setSelectedDepartmentId}
@@ -1246,7 +1248,7 @@ function Workspace() {
           />
         </div>}
 
-        {canReadBilling && selectedTenantId && selectedHospitalId && user && <div className="workspace-route" hidden={activeSection !== "billing"}><BillingWorkspace baseUrl={apiBaseUrl} accessToken={user.access_token} tenantId={selectedTenantId} hospitalId={selectedHospitalId} departments={departments} permissions={selectedContext?.permissions??[]} preferredDepartmentId={selectedDepartmentId} onDepartmentChange={setSelectedDepartmentId} isActive={activeSection === "billing"}/></div>}
+        {canReadBilling && selectedTenantId && selectedHospitalId && user && <div className="workspace-route" hidden={activeSection !== "billing"}><BillingWorkspace baseUrl={apiBaseUrl} accessToken={user.access_token} tenantId={selectedTenantId} hospitalId={selectedHospitalId} departments={departments} departmentsLoading={departmentsLoading} permissions={selectedContext?.permissions??[]} preferredDepartmentId={selectedDepartmentId} onDepartmentChange={setSelectedDepartmentId} isActive={activeSection === "billing"}/></div>}
 
         {isClinicalWorkspace && selectedTenantId && selectedHospitalId && user && <div className="workspace-route" hidden={activeSection !== "clinical"}><ClinicalWorkspace baseUrl={apiBaseUrl} accessToken={user.access_token} tenantId={selectedTenantId} hospitalId={selectedHospitalId} departments={departments} permissions={selectedContext?.permissions??[]} preferredDepartmentId={selectedDepartmentId} onDepartmentChange={setSelectedDepartmentId} onBusyChange={setClinicalBusy}/></div>}
 
