@@ -588,6 +588,120 @@ for (const roleCase of persistedRoleBrowserCases) {
 }
 
 
+test("real Keycloak PatientRegistrar can print a settled receipt using keyboard navigation", async ({ page, browserName }) => {
+  const manifest = loadBrowserUserManifest();
+  const credentials = loadBrowserUserForRole("patient-registrar");
+  expect(manifest.tenantAId).toBeTruthy();
+  expect(manifest.hospitalAId).toBeTruthy();
+  expect(manifest.departmentAId).toBeTruthy();
+  expect(manifest.queueEntryId).toBeTruthy();
+  expect(manifest.queueDateLocal).toBeTruthy();
+  expect(manifest.billingInvoiceNumber).toBeTruthy();
+  expect(manifest.billingReceiptNumber).toBeTruthy();
+
+  await page.addInitScript(() => {
+    const target = window as Window & { __heapCarePrintCount?: number };
+    target.__heapCarePrintCount = 0;
+    window.print = () => {
+      target.__heapCarePrintCount = (target.__heapCarePrintCount ?? 0) + 1;
+    };
+  });
+  await signInWithKeycloak(page, credentials);
+
+  const tenantSelect = page.locator("#tenant-select");
+  await expect(tenantSelect.locator("option[value='" + manifest.tenantAId + "']")).toHaveCount(1);
+  await tenantSelect.selectOption(manifest.tenantAId!);
+  await expect(page.locator("#hospital-select")).toHaveValue(manifest.hospitalAId!);
+
+  // Start from the first keyboard stop and move focus into the main workspace.
+  await page.evaluate(() => {
+    const active = document.activeElement;
+    if (active instanceof HTMLElement) active.blur();
+  });
+  const skipLink = page.getByRole("link", { name: "Skip to main content" });
+  await page.keyboard.press("Tab");
+  await expect(skipLink).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("main")).toBeFocused();
+
+  // Reach Billing through the actual shell tab order; do not activate it with a pointer.
+  const billingLink = page.getByRole("link", { name: "Billing" });
+  let billingFocused = false;
+  for (let index = 0; index < 40 && !billingFocused; index += 1) {
+    await page.keyboard.press("Tab");
+    billingFocused = await billingLink.evaluate(element => element === document.activeElement);
+  }
+  expect(billingFocused, "PatientRegistrar must be able to reach Billing using Tab").toBe(true);
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("heading", { name: "OPD billing and settlement" })).toBeVisible();
+
+  await page.locator("#billing-department").selectOption(manifest.departmentAId!);
+  await page.locator("#billing-date").fill(manifest.queueDateLocal!);
+
+  const queueResponse = page.waitForResponse(response =>
+    new URL(response.url()).origin === "http://localhost:8081" &&
+    new URL(response.url()).pathname.endsWith("/queue") &&
+    response.request().method() === "GET"
+  );
+  const loadVisits = page.getByRole("button", { name: "Load billable visits" });
+  await loadVisits.focus();
+  await expect(loadVisits).toBeFocused();
+  await page.keyboard.press("Enter");
+  expect((await queueResponse).status()).toBe(200);
+
+  const visitSelect = page.locator("#billing-visit");
+  await expect(visitSelect).toBeEnabled();
+  await visitSelect.selectOption(manifest.queueEntryId!);
+  const invoicePanel = page.locator(".billing-invoice");
+  await expect(invoicePanel).toContainText(manifest.billingInvoiceNumber!);
+  await expect(invoicePanel.locator(".invoice-status")).toHaveText("Paid");
+  await expect(visitSelect).not.toContainText(manifest.patientFamilyName ?? "");
+
+  const receiptButton = page.getByRole("button", { name: "View receipt" }).last();
+  await receiptButton.focus();
+  await expect(receiptButton).toBeFocused();
+  await page.keyboard.press("Enter");
+  const receiptPanel = page.locator(".billing-receipt");
+  await expect(receiptPanel).toContainText(manifest.billingReceiptNumber!);
+  await expect(receiptPanel).toContainText(manifest.billingInvoiceNumber!);
+  await expect(receiptPanel).not.toContainText(manifest.patientFamilyName ?? "");
+
+  // The receipt follows the focused View receipt action in DOM order, so one
+  // Tab must reach Print receipt without scripting focus onto the print control.
+  const printReceipt = receiptPanel.getByRole("button", { name: "Print receipt" });
+  await page.keyboard.press("Tab");
+  await expect(printReceipt).toBeFocused();
+  const printFocus = await printReceipt.evaluate(element => {
+    const style = window.getComputedStyle(element);
+    return {
+      focusVisible: element.matches(":focus-visible"),
+      outlineStyle: style.outlineStyle,
+      outlineWidth: Number.parseFloat(style.outlineWidth),
+      outlineColor: style.outlineColor
+    };
+  });
+  expect(printFocus.focusVisible).toBe(true);
+  expect(printFocus.outlineStyle).not.toBe("none");
+  expect(printFocus.outlineWidth).toBeGreaterThan(0);
+  expect(printFocus.outlineColor).not.toBe("rgba(0, 0, 0, 0)");
+
+  await page.keyboard.press("Enter");
+  await expect.poll(() => page.evaluate(() =>
+    (window as Window & { __heapCarePrintCount?: number }).__heapCarePrintCount ?? 0
+  )).toBe(1);
+
+  await page.emulateMedia({ media: "print" });
+  await expect(receiptPanel).toHaveCSS("visibility", "visible");
+  await expect(receiptPanel.locator(".billing-document-actions")).toHaveCSS("display", "none");
+  await expect(page.locator("#billing .billing-grid")).toHaveCSS("display", "none");
+  await expect(page.locator("#billing .billing-report")).toHaveCSS("display", "none");
+  await page.emulateMedia({ media: null });
+
+  // Keep browser-specific execution explicit; the same keyboard interaction
+  // is expected in Chromium, Firefox and WebKit, not just the Chromium shell.
+  expect(["chromium", "firefox", "webkit"]).toContain(browserName);
+});
+
 test("real Keycloak Authorization Code + PKCE exposes tenant membership alongside the PlatformOperator control plane", async ({ page }) => {
   const credentials = loadBrowserUserForRole("platform");
   const platformRequests: Array<{ path: string; hasBearerToken: boolean }> = [];
