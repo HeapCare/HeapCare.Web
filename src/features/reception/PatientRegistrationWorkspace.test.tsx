@@ -52,6 +52,17 @@ describe("PatientRegistrationWorkspace", () => {
     expect(screen.getByRole("button", { name: "Register patient" })).toBeDisabled();
   });
 
+  it("explains hospital, duplicate-check and acknowledgement prerequisites", () => {
+    const { rerender, props } = renderWorkspace({ hospitalSelected: false });
+    expect(screen.getByText("Select a hospital from the workspace context before checking for patient duplicates.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Check for possible duplicates" })).toHaveAttribute("aria-describedby", "patient-duplicate-prerequisite");
+    expect(screen.getByText("Select a hospital from the workspace context before registering a patient.")).toBeInTheDocument();
+
+    rerender(<PatientRegistrationWorkspace {...props} hospitalSelected={true} duplicateCheck={duplicateCheck} />);
+    expect(screen.getByText("Review the duplicate-check result and acknowledge the hospital identity-check procedure before registering.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Register patient" })).toHaveAttribute("aria-describedby", "patient-registration-prerequisite");
+  });
+
   it("shows candidate evidence and reports the acknowledgement before enabling submit", () => {
     const { props, rerender } = renderWorkspace({ duplicateCheck });
     expect(screen.getByText("Asha R. Patil")).toBeInTheDocument();
