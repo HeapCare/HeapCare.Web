@@ -40,6 +40,7 @@ const baseProps = {
   isActive: false,
   canRead: true,
   canManage: true,
+  canReadStaff: false,
   canPublishAvailability: false,
   onBusyChange: vi.fn(),
   onDepartmentChange: vi.fn()
@@ -128,6 +129,24 @@ describe("appointment management workspace", () => {
     expect(screen.getByRole("button", { name: "Load appointments" })).toBeDisabled();
   });
 
+  it("shows the provider appointment filter to staff readers without availability publishing permission", async () => {
+    listStaff.mockResolvedValue({
+      items: [{
+        id: "provider-1", staffCode: "DOC-01", givenName: "Asha", middleName: null, familyName: "Patil",
+        providerDesignation: "Consultant", isActive: true, createdAtUtc: "", updatedAtUtc: "",
+        assignments: [{
+          id: "assignment-1", hospitalId: "hospital-1", departmentId: "department-1",
+          effectiveFrom: "2026-01-01", effectiveTo: null, isActive: true
+        }]
+      }],
+      page: 1, pageSize: 100, totalCount: 1, totalPages: 1
+    });
+    render(<AppointmentManagement {...baseProps} canReadStaff preferredDepartmentId="department-1" isActive />);
+    await waitFor(() => expect(document.getElementById("appointment-list-provider")).toBeEnabled());
+    expect(document.querySelector('#appointment-list-provider option[value="provider-1"]')).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Publish availability" })).not.toBeInTheDocument();
+  });
+
   it("filters appointments by a provider assigned during the selected date range", async () => {
     listStaff.mockResolvedValue({
       items: [{
@@ -140,7 +159,7 @@ describe("appointment management workspace", () => {
       }],
       page: 1, pageSize: 100, totalCount: 1, totalPages: 1
     });
-    render(<AppointmentManagement {...baseProps} canPublishAvailability preferredDepartmentId="department-1" isActive />);
+    render(<AppointmentManagement {...baseProps} canReadStaff preferredDepartmentId="department-1" isActive />);
     await waitFor(() => expect(document.getElementById("appointment-list-provider")).toBeEnabled());
     expect(document.querySelector('#appointment-list-provider option[value="provider-1"]')).toBeInTheDocument();
     fireEvent.change(document.getElementById("appointment-list-provider")!, { target: { value: "provider-1" } });
