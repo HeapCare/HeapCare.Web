@@ -35,6 +35,7 @@ const baseProps = {
   tenantId: "tenant-1",
   hospitalId: "hospital-1",
   departments,
+  departmentsLoading: false,
   preferredDepartmentId: "",
   isActive: false,
   canRead: true,
@@ -78,6 +79,13 @@ describe("appointment management workspace", () => {
       baseProps.baseUrl, baseProps.accessToken, baseProps.tenantId, baseProps.hospitalId, "appointment-1"
     ));
     expect(await screen.findByText("Appointment cancelled.")).toBeInTheDocument();
+  });
+
+  it("does not report a missing Department while the authorized list is loading", () => {
+    listStaff.mockResolvedValue({ items: [], page: 1, pageSize: 100, totalCount: 0, totalPages: 0 });
+    render(<AppointmentManagement {...baseProps} departments={[]} departmentsLoading preferredDepartmentId="" canPublishAvailability />);
+    expect(screen.queryByText(/No departments are available in this hospital context/)).not.toBeInTheDocument();
+    expect(screen.queryByText("Choose a department before loading appointments.")).not.toBeInTheDocument();
   });
 
   it("explains why appointment loading and availability publishing need a Department", () => {
