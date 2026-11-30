@@ -19,6 +19,15 @@ describe("AppointmentBookingWorkspace",()=>{
     rerender(<AppointmentBookingWorkspace {...props} hasSelectedPatient={true}/>);
     expect(screen.getByRole("button",{name:"Find available appointments"})).toBeEnabled();
   });
+  it("explains the missing patient or Department prerequisite before searching availability", () => {
+    const { rerender, props } = renderWorkspace({ hasSelectedPatient: false });
+    expect(screen.getByText("Select a patient from Reception before searching for availability.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Find available appointments" })).toHaveAttribute("aria-describedby", "appointment-availability-prerequisite");
+
+    rerender(<AppointmentBookingWorkspace {...props} hasSelectedPatient={true} selectedDepartmentId="" />);
+    expect(screen.getByText("Choose a department before searching for provider availability.")).toBeInTheDocument();
+  });
+
   it("delegates availability search and provider session selection",()=>{
     const {props}=renderWorkspace({availabilitySessions:[session]});
     expect(screen.getByRole("option",{name:/Asha Patil · Consultant ·/})).toBeInTheDocument();
