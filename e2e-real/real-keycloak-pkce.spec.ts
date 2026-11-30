@@ -184,7 +184,7 @@ test("real Keycloak Authorization Code + PKCE sign-in loads persisted tenant wor
   await page.getByRole("link", { name: "Reception" }).click();
   await page.getByLabel("Patient name").fill(uniqueGivenName);
   await page.getByRole("button", { name: "Search patients" }).focus();
-      await page.keyboard.press("Enter");
+  await page.keyboard.press("Enter");
   await expect(page.locator(".patient-result-selectable")).toHaveCount(1);
   await expect(page.locator(".patient-result-selectable")).toContainText(
     uniqueGivenName + " Browser Acceptance"
@@ -641,7 +641,7 @@ for (const roleCase of persistedRoleBrowserCases) {
 }
 
 
-test("real Keycloak PatientRegistrar can print a settled receipt using keyboard navigation", async ({ page, browserName }) => {
+test("real Keycloak PatientRegistrar can print a settled receipt using keyboard navigation", async ({ page }) => {
   const manifest = loadBrowserUserManifest();
   const credentials = loadBrowserUserForRole("patient-registrar");
   expect(manifest.tenantAId).toBeTruthy();
@@ -750,9 +750,6 @@ test("real Keycloak PatientRegistrar can print a settled receipt using keyboard 
   await expect(page.locator("#billing .billing-report")).toHaveCSS("display", "none");
   await page.emulateMedia({ media: null });
 
-  // Keep browser-specific execution explicit; the same keyboard interaction
-  // is expected in Chromium, Firefox and WebKit, not just the Chromium shell.
-  expect(["chromium", "firefox", "webkit"]).toContain(browserName);
 });
 
 test("real Keycloak Authorization Code + PKCE exposes tenant membership alongside the PlatformOperator control plane", async ({ page }) => {
