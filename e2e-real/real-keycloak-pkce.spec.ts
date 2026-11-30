@@ -10,6 +10,7 @@ type BrowserUserManifest = {
   users?: Record<string, BrowserUserCredentials>;
   tenantAId?: string;
   tenantBId?: string;
+  facilityViewerMembershipId?: string;
   hospitalAId?: string;
   hospitalBId?: string;
   departmentAId?: string;
@@ -883,8 +884,12 @@ test("real Keycloak HospitalAdmin can add and revoke a separately scoped role as
   const credentials = loadBrowserUserForRole("tenant-a-admin");
   const tenantId = manifest.tenantAId;
   const hospitalId = manifest.hospitalAId;
+  const departmentId = manifest.departmentAId;
+  const facilityViewerMembershipId = manifest.facilityViewerMembershipId;
   expect(tenantId).toBeTruthy();
   expect(hospitalId).toBeTruthy();
+  expect(departmentId).toBeTruthy();
+  expect(facilityViewerMembershipId).toBeTruthy();
 
   await signInWithKeycloak(page, credentials);
   const tenantSelect = page.locator("#tenant-select");
@@ -918,9 +923,12 @@ test("real Keycloak HospitalAdmin can add and revoke a separately scoped role as
     items: Array<{ id: string; subject: string; role: string; isActive: boolean }>;
   };
   const targetMembership = membershipPayload.items.find(item =>
-    item.isActive && item.role === "FacilityManager"
+    item.id === facilityViewerMembershipId && item.isActive && item.role === "FacilityViewer"
   );
-  expect(targetMembership, "A separate synthetic FacilityManager membership must exist in tenant A").toBeTruthy();
+  expect(
+    targetMembership,
+    "The seeded FacilityViewer identity used by the Local API acceptance must exist in tenant A"
+  ).toBeTruthy();
 
   const membershipCard = page.locator("article.membership-card").filter({ hasText: targetMembership!.subject });
   await expect(membershipCard).toBeVisible();
@@ -936,21 +944,29 @@ test("real Keycloak HospitalAdmin can add and revoke a separately scoped role as
   await page.keyboard.press("Enter");
   expect((await assignmentsResponsePromise).status()).toBe(200);
 
-  const initialManagerAssignment = membershipCard.locator(".membership-role-assignment-row").filter({ hasText: "FacilityManager" });
-  await expect(initialManagerAssignment).toContainText("Active");
+  // This identity is seeded as a FacilityViewer member with no FacilityManager
+  // assignment. Add the second role to the same membership, matching the
+  // Local API acceptance fixture and ensuring the option is actually delegable.
+  const initialViewerAssignment = membershipCard.locator(".membership-role-assignment-row").filter({ hasText: "FacilityViewer" });
+  await expect(initialViewerAssignment).toContainText("Active");
 
   const roleSelect = page.locator("#assignment-role-" + targetMembership!.id);
   await expect(roleSelect).toBeEnabled();
-  await roleSelect.selectOption("FacilityViewer");
+  await expect(roleSelect.locator('option[value="FacilityManager"]')).toHaveCount(1);
+  await roleSelect.selectOption("FacilityManager");
   // ScopeEditor IDs are prefixed with the specific membership ID so controls
   // remain unique when several membership cards are visible.
   const scopeType = page.locator("#assignment-create-" + targetMembership!.id + "-scope-type-0");
-  await expect(scopeType).toHaveValue("Hospital");
+  await scopeType.selectOption("Department");
   const hospitalSelect = page.locator("#assignment-create-" + targetMembership!.id + "-scope-hospital-0");
   await expect(hospitalSelect).toBeEnabled();
   await hospitalSelect.selectOption(hospitalId!);
+  const departmentSelect = page.locator("#assignment-create-" + targetMembership!.id + "-scope-department-0");
+  await expect(departmentSelect).toBeEnabled();
+  await expect(departmentSelect.locator('option[value="' + departmentId + '"]')).toHaveCount(1);
+  await departmentSelect.selectOption(departmentId!);
   await page.locator("#assignment-create-reason-" + targetMembership!.id).fill(
-    "Temporary read-only facility support"
+    "Temporary department-scoped facility management"
   );
 
   const createAssignmentResponse = page.waitForResponse(response => {
@@ -966,22 +982,22 @@ test("real Keycloak HospitalAdmin can add and revoke a separately scoped role as
   const createdAssignmentResponse = await createAssignmentResponse;
   expect(createdAssignmentResponse.status()).toBe(201);
   const createdAssignment = await createdAssignmentResponse.json() as { id: string; roleCode: string; status: string };
-  expect(createdAssignment.roleCode).toBe("FacilityViewer");
+  expect(createdAssignment.roleCode).toBe("FacilityManager");
   expect(createdAssignment.status).toBe("Active");
 
-  const viewerAssignment = membershipCard.locator(".membership-role-assignment-row").filter({ hasText: "FacilityViewer" });
-  await expect(viewerAssignment).toContainText("Temporary read-only facility support");
-  await expect(viewerAssignment).toContainText("Active");
-  await expect(initialManagerAssignment).toContainText("Active");
+  const managerAssignment = membershipCard.locator(".membership-role-assignment-row").filter({ hasText: "FacilityManager" });
+  await expect(managerAssignment).toContainText("Temporary department-scoped facility management");
+  await expect(managerAssignment).toContainText("Active");
+  await expect(initialViewerAssignment).toContainText("Active");
   await expect(membershipCard.getByRole("button", { name: "Edit membership access" })).toBeDisabled();
   await expect(membershipCard).toContainText("multiple active assignments");
 
-  const revokeRole = viewerAssignment.getByRole("button", { name: "Revoke role" });
+  const revokeRole = managerAssignment.getByRole("button", { name: "Revoke role" });
   await revokeRole.focus();
   await expect(revokeRole).toBeFocused();
   await page.keyboard.press("Enter");
-  const revokeReason = viewerAssignment.getByLabel("Reason *");
-  await revokeReason.fill("Temporary read-only facility support completed");
+  const revokeReason = managerAssignment.getByLabel("Reason *");
+  await revokeReason.fill("Temporary department-scoped facility management completed");
   const revokeResponse = page.waitForResponse(response => {
     const url = new URL(response.url());
     return url.origin === "http://localhost:8081" &&
@@ -989,14 +1005,14 @@ test("real Keycloak HospitalAdmin can add and revoke a separately scoped role as
         "/role-assignments/" + createdAssignment.id + "/revoke" &&
       response.request().method() === "POST";
   });
-  const confirmRevoke = viewerAssignment.getByRole("button", { name: "Confirm revoke" });
+  const confirmRevoke = managerAssignment.getByRole("button", { name: "Confirm revoke" });
   await confirmRevoke.focus();
   await expect(confirmRevoke).toBeFocused();
   await page.keyboard.press("Enter");
   expect((await revokeResponse).status()).toBe(200);
 
-  await expect(viewerAssignment).toContainText("Revoked");
-  await expect(initialManagerAssignment).toContainText("Active");
+  await expect(managerAssignment).toContainText("Revoked");
+  await expect(initialViewerAssignment).toContainText("Active");
   await expect(membershipCard.getByRole("button", { name: "Edit membership access" })).toBeEnabled();
 });
 
