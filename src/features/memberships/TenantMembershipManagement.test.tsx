@@ -295,6 +295,28 @@ describe("TenantMembershipManagement", () => {
     expect(screen.getByLabelText("OIDC subject *")).toBeVisible();
   });
 
+  it("defers membership, role and invitation requests until the workspace becomes active", async () => {
+    const view = render(<TenantMembershipManagement {...props} isActive={false} />);
+
+    expect(listTenantMemberships).not.toHaveBeenCalled();
+    expect(listTenantRoles).not.toHaveBeenCalled();
+    expect(listTenantInvitations).not.toHaveBeenCalled();
+    expect(listDepartments).not.toHaveBeenCalled();
+
+    view.rerender(<TenantMembershipManagement {...props} isActive />);
+    await waitFor(() => {
+      expect(listTenantMemberships).toHaveBeenCalledWith(
+        "https://api.example.test", "test-token", "tenant-1", 1
+      );
+      expect(listTenantRoles).toHaveBeenCalledWith(
+        "https://api.example.test", "test-token", "tenant-1"
+      );
+      expect(listTenantInvitations).toHaveBeenCalledWith(
+        "https://api.example.test", "test-token", "tenant-1"
+      );
+    });
+  });
+
   it("loads tenant memberships with current role and organization scope", async () => {
     render(<TenantMembershipManagement {...props} />);
 
