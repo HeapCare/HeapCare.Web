@@ -110,7 +110,7 @@ function patientName(patient: Patient): string {
 }
 
 
-function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,departments,permissions,preferredDepartmentId,onDepartmentChange,onBusyChange}:{baseUrl:string;accessToken:string;tenantId:string;hospitalId:string;departments:Department[];permissions:string[];preferredDepartmentId:string;onDepartmentChange:(departmentId:string)=>void;onBusyChange:(busy:boolean)=>void}) {
+function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,departments,departmentsLoading,permissions,preferredDepartmentId,onDepartmentChange,onBusyChange}:{baseUrl:string;accessToken:string;tenantId:string;hospitalId:string;departments:Department[];departmentsLoading:boolean;permissions:string[];preferredDepartmentId:string;onDepartmentChange:(departmentId:string)=>void;onBusyChange:(busy:boolean)=>void}) {
   const [departmentId,setDepartmentId]=useState("");
   const [queueDate,setQueueDate]=useState(localDateToday());
   const [queue,setQueue]=useState<QueueEntry[]>([]);
@@ -216,9 +216,13 @@ function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,departments,
     }catch(error){setActionError(getErrorMessage(error));}
     finally{setBusy(false);}
   }
-  const clinicalQueuePrerequisite = !departmentId
-    ? "Select a department before refreshing the clinical queue."
-    : "";
+  const clinicalQueuePrerequisite = departmentsLoading
+    ? ""
+    : !departmentId
+      ? departments.length === 0
+        ? "No departments are available in this hospital context. Ask a facility administrator to configure departments or review your access."
+        : "Select a department before refreshing the clinical queue."
+      : "";
   const signEncounterPrerequisite = !chiefComplaint.trim()
     ? "Enter a chief complaint before reviewing and signing this encounter."
     : !assessment.trim()
@@ -1250,7 +1254,7 @@ function Workspace() {
 
         {canReadBilling && selectedTenantId && selectedHospitalId && user && <div className="workspace-route" hidden={activeSection !== "billing"}><BillingWorkspace baseUrl={apiBaseUrl} accessToken={user.access_token} tenantId={selectedTenantId} hospitalId={selectedHospitalId} departments={departments} departmentsLoading={departmentsLoading} permissions={selectedContext?.permissions??[]} preferredDepartmentId={selectedDepartmentId} onDepartmentChange={setSelectedDepartmentId} isActive={activeSection === "billing"}/></div>}
 
-        {isClinicalWorkspace && selectedTenantId && selectedHospitalId && user && <div className="workspace-route" hidden={activeSection !== "clinical"}><ClinicalWorkspace baseUrl={apiBaseUrl} accessToken={user.access_token} tenantId={selectedTenantId} hospitalId={selectedHospitalId} departments={departments} permissions={selectedContext?.permissions??[]} preferredDepartmentId={selectedDepartmentId} onDepartmentChange={setSelectedDepartmentId} onBusyChange={setClinicalBusy}/></div>}
+        {isClinicalWorkspace && selectedTenantId && selectedHospitalId && user && <div className="workspace-route" hidden={activeSection !== "clinical"}><ClinicalWorkspace baseUrl={apiBaseUrl} accessToken={user.access_token} tenantId={selectedTenantId} hospitalId={selectedHospitalId} departments={departments} departmentsLoading={departmentsLoading} permissions={selectedContext?.permissions??[]} preferredDepartmentId={selectedDepartmentId} onDepartmentChange={setSelectedDepartmentId} onBusyChange={setClinicalBusy}/></div>}
 
         {canRegisterPatients && <div className="workspace-route" hidden={activeSection !== "patient-registration"}>
           <PatientRegistrationWorkspace
