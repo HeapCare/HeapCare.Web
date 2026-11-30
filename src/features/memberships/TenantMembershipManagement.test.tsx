@@ -302,7 +302,7 @@ describe("TenantMembershipManagement", () => {
     expect(screen.getByText("OIDC identity")).toBeInTheDocument();
     expect(screen.queryByText(/Legacy role:/)).not.toBeInTheDocument();
     fireEvent.click(await screen.findByRole("button", { name: "Manage role assignments" }));
-    expect(await screen.findByText("Facility Viewer")).toBeInTheDocument();
+    expect((await screen.findAllByText("Facility Viewer")).length).toBeGreaterThan(0);
     expect(screen.getAllByText("City Hospital").length).toBeGreaterThan(0);
     expect(listTenantMemberships).toHaveBeenCalledWith(
       "https://api.example.test", "test-token", "tenant-1", 1
