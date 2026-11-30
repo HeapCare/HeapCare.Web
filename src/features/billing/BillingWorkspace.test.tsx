@@ -136,6 +136,26 @@ describe("BillingWorkspace automatic visit loading", () => {
     expect(screen.getByRole("button", { name: "Issue invoice" })).toHaveAttribute("aria-describedby", "billing-invoice-prerequisite");
   });
 
+  it("explains why billable visits and invoice issuance are disabled", () => {
+    const { rerender } = renderBilling();
+    expect(screen.getByText("Choose a department before loading billable visits.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Load billable visits" })).toHaveAttribute("aria-describedby", "billing-visits-prerequisite");
+
+    rerender(<BillingWorkspace
+      baseUrl="https://api.heapcare.test"
+      accessToken="test-access-token"
+      tenantId="tenant-1"
+      hospitalId="hospital-1"
+      departments={[departmentA, departmentB]}
+      permissions={["billing.invoice.manage"]}
+      preferredDepartmentId={departmentA.id}
+      onDepartmentChange={vi.fn()}
+      isActive={false}
+    />);
+    expect(screen.getByText("Select an eligible OPD visit before issuing an invoice.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Issue invoice" })).toHaveAttribute("aria-describedby", "billing-invoice-prerequisite");
+  });
+
   it("does not load visits when the workspace is inactive", () => {
     renderBilling({ preferredDepartmentId: departmentA.id, isActive: false });
 
