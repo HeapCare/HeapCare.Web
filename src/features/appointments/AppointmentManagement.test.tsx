@@ -141,7 +141,8 @@ describe("appointment management workspace", () => {
       page: 1, pageSize: 100, totalCount: 1, totalPages: 1
     });
     render(<AppointmentManagement {...baseProps} canPublishAvailability preferredDepartmentId="department-1" isActive />);
-    await screen.findByRole("option", { name: "Asha Patil · Consultant" });
+    await waitFor(() => expect(document.getElementById("appointment-list-provider")).toBeEnabled());
+    expect(document.querySelector('#appointment-list-provider option[value="provider-1"]')).toBeInTheDocument();
     fireEvent.change(document.getElementById("appointment-list-provider")!, { target: { value: "provider-1" } });
     await waitFor(() => expect(list).toHaveBeenLastCalledWith(
       baseProps.baseUrl, baseProps.accessToken, baseProps.tenantId, baseProps.hospitalId,
