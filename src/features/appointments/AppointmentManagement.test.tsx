@@ -80,6 +80,16 @@ describe("appointment management workspace", () => {
     expect(await screen.findByText("Appointment cancelled.")).toBeInTheDocument();
   });
 
+  it("explains why appointment loading and availability publishing need a Department", () => {
+    const cardiology = { id: "department-2", hospitalId: "hospital-1", name: "Cardiology", code: "CARD" };
+    render(<AppointmentManagement {...baseProps} departments={[...departments, cardiology]} preferredDepartmentId="" canPublishAvailability />);
+
+    expect(screen.getByText("Choose a department before publishing provider availability.")).toBeInTheDocument();
+    expect(screen.getByText("Choose a department before loading appointments.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Publish availability" })).toHaveAttribute("aria-describedby", "availability-publish-prerequisite");
+    expect(screen.getByRole("button", { name: "Load appointments" })).toHaveAttribute("aria-describedby", "appointment-list-prerequisite");
+  });
+
   it("forwards a changed Department to the shared workspace preference", () => {
     render(<AppointmentManagement {...baseProps} />);
     fireEvent.change(screen.getByLabelText("Department"), { target: { value: "department-1" } });
