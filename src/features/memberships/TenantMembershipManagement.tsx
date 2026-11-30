@@ -1166,7 +1166,7 @@ export function TenantMembershipManagement({
       onBusyChange={onBusyChange}
     />
     <details className="membership-advanced-create">
-      <summary>Link an existing identity</summary>
+      <summary>Manually link an existing identity</summary>
       <div className="membership-advanced-body">
         <div className="search-panel membership-create-panel">
           <div className="membership-panel-heading"><div><h3>Link an existing identity</h3><p className="helper-text">Use this only when the person already has an account in the configured identity provider. Enter the exact OIDC subject; email addresses are not identity keys. For new users, use the invitation workflow above.</p></div></div>
