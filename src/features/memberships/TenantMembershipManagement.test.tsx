@@ -56,6 +56,7 @@ const membership: TenantMembership = {
   id: "membership-1",
   issuer: "https://identity.example.test",
   subject: "another-user-subject",
+  userIdentityId: "identity-1",
   role: "FacilityViewer",
   isActive: true,
   createdAtUtc: "2026-11-26T00:00:00Z",
