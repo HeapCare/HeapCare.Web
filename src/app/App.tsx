@@ -19,7 +19,7 @@ import { TenantRoleManagement } from "../features/memberships/TenantRoleManageme
 import { PlatformTenantManagement } from "../features/platform/PlatformTenantManagement";
 import { PlatformOnboarding } from "../features/platform/PlatformOnboarding";
 import { readWorkspaceSelection, resolveDepartmentSelection, resolveHospitalSelection, resolveTenantSelection, writeWorkspaceSelection, WORKSPACE_TENANT_SELECTION_KEY, workspaceDepartmentSelectionKey, workspaceHospitalSelectionKey } from "./workspaceSelection";
-import { getCanonicalWorkspaceLocation, getRequestedWorkspaceSection, isWorkspaceModuleSection } from "./workspaceRoutes";
+import { getCanonicalWorkspaceLocation, getRequestedWorkspaceSection, isWorkspaceModuleSection, resolveAuthorizedWorkspaceSection } from "./workspaceRoutes";
 import {
   ApiError,
   getCurrentUserTenantContexts,
@@ -417,9 +417,11 @@ function Workspace() {
     // the tenant whose persisted permissions determine whether that module is available.
     if (user && contexts.length > 1 && !selectedTenantId && requestedSection !== "platform-tenants") return;
     if (user && requestedSection === "mrn-policy" && selectedTenantId && !selectedHospitalId) return;
-    const nextSection = allowedSections.includes(requestedSection)
-      ? requestedSection
-      : defaultActiveSection;
+    const nextSection = resolveAuthorizedWorkspaceSection(
+      requestedSection,
+      allowedSections,
+      defaultActiveSection
+    );
     setActiveSection(nextSection);
 
     // Keep legacy module hashes working while preserving accessibility/other in-page anchors.
@@ -975,7 +977,7 @@ function Workspace() {
 
         {(canManageQueue || canReadQueue) && selectedTenantId && selectedHospitalId && user && apiBaseUrl && <div className="workspace-route" hidden={activeSection !== "queue"}>
           <QueueWorkspace hasSelectedPatient={!!selectedPatient} selectedPatientName={selectedPatient ? patientName(selectedPatient) : ""} selectedDepartmentName={selectedDepartment?.name || ""} selectedDepartmentId={selectedDepartmentId} departments={departments} departmentsLoading={departmentsLoading} isWorkflowBusy={isWorkflowBusy} isActive={activeSection === "queue"} hospitalTimeZone={hospitalTimeZone} walkInLoading={walkInLoading} walkInError={walkInError} queueEntry={queueEntry} bookedAppointment={bookedAppointment} queueDate={queueDate} queueLoading={queueLoading} queueError={queueError} canManageQueue={canManageQueue} canReadQueue={canReadQueue} queueEntries={queueEntries} queueActionReason={queueActionReason} queueActionError={queueActionError} queueActionLoadingId={queueActionLoadingId}
-            onHospitalTimeZoneChange={setHospitalTimeZone} onWalkIn={handleWalkIn} onDepartmentChange={value=>{setSelectedDepartmentId(value);setQueueEntries([]);}} onQueueDateChange={value=>{setQueueDate(value);setQueueEntries([]);}} onLoadQueue={loadQueue} onQueueActionReasonChange={setQueueActionReason} onQueueAction={handleQueueAction}
+            onHospitalTimeZoneChange={setHospitalTimeZone} onWalkIn={handleWalkIn} onDepartmentChange={value=>{if(value===selectedDepartmentId)return;setSelectedDepartmentId(value);setQueueEntries([]);}} onQueueDateChange={value=>{setQueueDate(value);setQueueEntries([]);}} onLoadQueue={loadQueue} onQueueActionReasonChange={setQueueActionReason} onQueueAction={handleQueueAction}
           />
         </div>}
 

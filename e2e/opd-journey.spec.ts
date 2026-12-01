@@ -567,18 +567,36 @@ test("reception can call a waiting token and start consultation using the keyboa
   await installSession(page);
   await installApi(page, true, "Waiting");
 
+  const queueReadRequests: string[] = [];
+  page.on("request", request => {
+    const url = new URL(request.url());
+    if (request.method() === "GET" && url.pathname === queuePath) {
+      queueReadRequests.push(request.url());
+    }
+  });
+  const overviewQueueResponse = page.waitForResponse(response =>
+    response.request().method() === "GET" &&
+    new URL(response.url()).pathname === queuePath
+  );
+
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Reception workspace" })).toBeVisible();
+  await overviewQueueResponse;
+  const queueReadsBeforeOpening = queueReadRequests.length;
   await page.getByRole("link", { name: "Queue" }).click();
 
   const department = page.locator("#queue-department");
   await expect(department).toBeVisible();
-  await department.selectOption(departmentId);
+  if (await department.inputValue() !== departmentId) {
+    await department.selectOption(departmentId);
+  }
 
-  // QueueWorkspace auto-loads when a valid Department/date context becomes active.
-  // Wait for the loaded action instead of clicking Refresh while auto-load disables it.
+  // QueueWorkspace auto-loads once for this Department/date context. Verify it
+  // remains idle instead of issuing repeated reads after queueLoading changes.
   const call = page.getByRole("button", { name: "Call" });
   await expect(call).toBeVisible();
+  await page.waitForTimeout(1100);
+  expect(queueReadRequests.length - queueReadsBeforeOpening).toBe(1);
   await call.focus();
   await expect(call).toBeFocused();
   const callFocus = await call.evaluate(element => getComputedStyle(element).outlineWidth);
@@ -642,8 +660,7 @@ test("reception can complete duplicate review and patient MRN registration using
   await expect(page.getByText(/MRN CC000001 was assigned/)).toBeVisible();
 });
 
-test("hospital overview stays readable without horizontal overflow on a narrow viewport", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
+test("hospital overview stays readable without horizontal overflow on phone and tablet viewports", async ({ page }) => {
   await installSession(page);
   const api = await installApi(page, true);
   api.setPermissions([
@@ -672,24 +689,33 @@ test("hospital overview stays readable without horizontal overflow on a narrow v
     return route.fallback();
   });
 
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/#overview");
   await expect(page.getByRole("heading", { name: "Today at a glance" })).toBeVisible();
   await expect(page.getByText("₹2,500")).toBeVisible();
 
-  const layout = await page.evaluate(() => ({
-    viewportWidth: document.documentElement.clientWidth,
-    documentWidth: document.documentElement.scrollWidth,
-    bodyWidth: document.body.scrollWidth,
-    mainWidth: document.querySelector("main")?.getBoundingClientRect().width ?? 0,
-    sidebarWidth: document.querySelector("aside")?.getBoundingClientRect().width ?? 0,
-    metricColumns: getComputedStyle(document.querySelector(".overview-metrics")!).gridTemplateColumns
-  }));
+  for (const viewport of [
+    { width: 390, height: 844 },
+    { width: 1024, height: 768 }
+  ]) {
+    await page.setViewportSize(viewport);
+    const layout = await page.evaluate(() => ({
+      viewportWidth: document.documentElement.clientWidth,
+      documentWidth: document.documentElement.scrollWidth,
+      bodyWidth: document.body.scrollWidth,
+      mainWidth: document.querySelector("main")?.getBoundingClientRect().width ?? 0,
+      sidebarWidth: document.querySelector("aside")?.getBoundingClientRect().width ?? 0,
+      metricColumns: getComputedStyle(document.querySelector(".overview-metrics")!).gridTemplateColumns
+    }));
 
-  expect(layout.documentWidth).toBeLessThanOrEqual(layout.viewportWidth);
-  expect(layout.bodyWidth).toBeLessThanOrEqual(layout.viewportWidth);
-  expect(layout.mainWidth).toBeLessThanOrEqual(layout.viewportWidth);
-  expect(layout.sidebarWidth).toBeLessThanOrEqual(layout.viewportWidth);
-  expect(layout.metricColumns.trim().split(/\s+/)).toHaveLength(1);
+    expect(layout.documentWidth, `document overflow at ${viewport.width}x${viewport.height}`).toBeLessThanOrEqual(layout.viewportWidth);
+    expect(layout.bodyWidth, `body overflow at ${viewport.width}x${viewport.height}`).toBeLessThanOrEqual(layout.viewportWidth);
+    expect(layout.mainWidth, `main overflow at ${viewport.width}x${viewport.height}`).toBeLessThanOrEqual(layout.viewportWidth);
+    expect(layout.sidebarWidth, `sidebar overflow at ${viewport.width}x${viewport.height}`).toBeLessThanOrEqual(layout.viewportWidth);
+    if (viewport.width <= 600) {
+      expect(layout.metricColumns.trim().split(/\s+/)).toHaveLength(1);
+    }
+  }
 });
 
 
@@ -784,6 +810,19 @@ test("authenticated workspace controls remain accessible across all persisted te
 
     if (index === 0) await page.goto("/");
     else await page.reload();
+
+    if (profile.role === "FacilityViewer") {
+      await expect(page.getByRole("link", { name: "Facilities" })).toBeVisible();
+      await expect(page.getByRole("link", { name: "Reception" })).toHaveCount(0);
+
+      // A hidden navigation item is not enough: direct URLs must also be
+      // normalized against the active membership's persisted permissions.
+      await page.goto("/reception#reception");
+      await expect(page).toHaveURL(/\/overview#overview$/);
+      await expect(page.getByRole("heading", { name: "Hospital workspace" })).toBeVisible();
+      await expect(page.getByRole("link", { name: "Reception" })).toHaveCount(0);
+      await expect(page.getByRole("link", { name: "Facilities" })).toBeVisible();
+    }
 
     const main = page.getByRole("main");
     await expect(main, profile.role + " must expose one main landmark").toHaveCount(1);
