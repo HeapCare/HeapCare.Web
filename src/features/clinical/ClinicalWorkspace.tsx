@@ -200,13 +200,19 @@ export function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,depar
     setBusy(true);setActionError("");setActionSuccess("");
     try{
       const saved=await updateOpdEncounterNote(baseUrl,accessToken,tenantId,hospitalId,encounter.id,noteInput());
-      const signed=await signOpdEncounter(baseUrl,accessToken,tenantId,hospitalId,saved.id);
+      let signed:OpdEncounter;
+      try{
+        signed=await signOpdEncounter(baseUrl,accessToken,tenantId,hospitalId,saved.id);
+      }catch(error){
+        if(error instanceof ApiError&&error.status===403){
+          applyEncounter(saved);
+          setActionError("The draft note was saved, but signing was denied. Your account needs an active verified clinician identity, in-date credential and OPD signing privilege for this hospital and department. The encounter remains unsigned.");
+          return;
+        }
+        throw error;
+      }
       applyEncounter(signed);setActionSuccess("Encounter signed. The original note is now read-only.");
-    }catch(error){
-      if(error instanceof ApiError&&error.status===403){
-        setActionError("Signing was denied. Your account needs an active verified clinician identity, in-date credential and OPD signing privilege for this hospital and department. The draft note was saved and remains unsigned.");
-      }else setActionError(getErrorMessage(error));
-    }
+    }catch(error){setActionError(getErrorMessage(error));}
     finally{setBusy(false);}
   }
   async function closeEncounter(){
