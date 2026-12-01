@@ -258,7 +258,7 @@ export function ClinicianGovernancePanel({
           <button type="submit" disabled={saving || !selectedIdentityId || !identityReason.trim()}>Request identity link</button>
         </> : <p className="action-prerequisite-hint">Account selection is restricted to tenant membership administrators. Ask a Hospital Admin to initiate the account link using the active tenant account directory.</p>}
       </form>}
-      {canApproveIdentity && <div className="governance-review-reason"><label htmlFor={`identity-review-reason-${staff.id}`}>Independent review reason code</label><input id={`identity-review-reason-${staff.id}`} value={decisionReason} onChange={event => setDecisionReason(event.target.value)} maxLength={100} placeholder="Required before approve, reject or revoke" /></div>}
+
     </section>}
 
     {!loading && (canReadCredential || canManageCredential) && <section className="governance-subpanel">
