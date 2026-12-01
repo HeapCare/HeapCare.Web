@@ -46,6 +46,22 @@ function fromPrescriptionItems(value: OpdPrescription): DraftLine[] {
   }));
 }
 
+function PrescriptionItemList({ items }: { items: OpdPrescription["items"] }) {
+  return (
+    <ul className="prescription-readonly-items">
+      {items.map(item => (
+        <li key={item.id}>
+          <strong>{item.medicationDisplayName}</strong>
+          <span>{item.genericName} · {item.strength} · {item.dosageForm}</span>
+          <span>Dose: {item.dose} · Route: {item.route} · Frequency: {item.frequency}</span>
+          <span>Duration: {item.durationDays} day(s) · Quantity: {item.quantity}</span>
+          {item.instructions && <span>Instructions: {item.instructions}</span>}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export function PrescriptionWorkspace({
   baseUrl,
   accessToken,
@@ -246,7 +262,17 @@ export function PrescriptionWorkspace({
     setError("");
     setSuccess("");
     try {
-      const payload = { items: items.map(({ key: _key, ...item }) => item) };
+      const payload = {
+        items: items.map(item => ({
+          medicationCatalogueItemId: item.medicationCatalogueItemId,
+          dose: item.dose,
+          route: item.route,
+          frequency: item.frequency,
+          durationDays: item.durationDays,
+          quantity: item.quantity,
+          instructions: item.instructions
+        }))
+      };
       const saved = selectedPrescription?.status === "Draft"
         ? await updateOpdPrescriptionDraft(baseUrl, accessToken, tenantId, hospitalId, selectedPrescription.id, payload)
         : await createOpdPrescriptionDraft(baseUrl, accessToken, tenantId, hospitalId, {
@@ -444,7 +470,11 @@ export function PrescriptionWorkspace({
       )}
 
       {selectedPrescription?.status === "Draft" && !canManage && (
-        <p className="inline-status">This draft is read-only for the current membership. Only its original prescriber with prescription-manage permission can edit it.</p>
+        <div className="prescription-signed-panel">
+          <h5>{selectedPrescription.prescriptionNumber} · Draft (read-only)</h5>
+          <p className="inline-status">This draft is read-only for the current membership. Only its original prescriber with prescription-manage permission can edit it.</p>
+          <PrescriptionItemList items={selectedPrescription.items} />
+        </div>
       )}
 
       {selectedPrescription?.status === "Signed" && (
@@ -452,6 +482,7 @@ export function PrescriptionWorkspace({
           <h5>{selectedPrescription.prescriptionNumber} · Signed</h5>
           <p className="helper-text">The signed prescription is immutable. Corrections require cancellation and a linked replacement draft.</p>
           {selectedPrescription.signedAtUtc && <p className="inline-status">Signed {new Date(selectedPrescription.signedAtUtc).toLocaleString()}.</p>}
+          <PrescriptionItemList items={selectedPrescription.items} />
           {canCancel && <div className="prescription-cancel-controls">
             <label htmlFor="prescription-cancel-reason">Cancellation reason (required)</label>
             <textarea id="prescription-cancel-reason" rows={2} maxLength={250} value={cancelReason} onChange={event => setCancelReason(event.target.value)} disabled={busy} />
@@ -465,6 +496,7 @@ export function PrescriptionWorkspace({
           <h5>{selectedPrescription.prescriptionNumber} · Cancelled</h5>
           <p className="helper-text">This signed record remains in the encounter history. A replacement is a new draft linked to this cancelled prescription.</p>
           {selectedPrescription.cancellationReason && <p className="inline-status">Reason: {selectedPrescription.cancellationReason}</p>}
+          <PrescriptionItemList items={selectedPrescription.items} />
           {canCreateDraft && <button type="button" className="clinical-secondary" onClick={() => prepareReplacement(selectedPrescription)} disabled={busy}>Prepare linked replacement draft</button>}
         </div>
       )}
