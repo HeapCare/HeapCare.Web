@@ -174,7 +174,7 @@ describe("clinician governance panel", () => {
     listCredentials.mockResolvedValue([]);
     render(<ClinicianGovernancePanel
       {...props}
-      permissions={["staff.read", "clinician.credential.manage"]}
+      permissions={["staff.read", "clinician.credential.read", "clinician.credential.manage"]}
     />);
     expect(await screen.findByText("No credential evidence has been recorded.")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Register evidence" })).not.toBeInTheDocument();
