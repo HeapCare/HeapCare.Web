@@ -200,7 +200,17 @@ export function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,depar
     setBusy(true);setActionError("");setActionSuccess("");
     try{
       const saved=await updateOpdEncounterNote(baseUrl,accessToken,tenantId,hospitalId,encounter.id,noteInput());
-      const signed=await signOpdEncounter(baseUrl,accessToken,tenantId,hospitalId,saved.id);
+      let signed:OpdEncounter;
+      try{
+        signed=await signOpdEncounter(baseUrl,accessToken,tenantId,hospitalId,saved.id);
+      }catch(error){
+        if(error instanceof ApiError&&error.status===403){
+          applyEncounter(saved);
+          setActionError("The draft note was saved, but signing was denied. Your account needs an active verified clinician identity, in-date credential and OPD signing privilege for this hospital and department. The encounter remains unsigned.");
+          return;
+        }
+        throw error;
+      }
       applyEncounter(signed);setActionSuccess("Encounter signed. The original note is now read-only.");
     }catch(error){setActionError(getErrorMessage(error));}
     finally{setBusy(false);}
@@ -227,7 +237,11 @@ export function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,depar
     try{
       applyEncounter(await addOpdEncounterAmendment(baseUrl,accessToken,tenantId,hospitalId,encounter.id,{reason:amendmentReason.trim(),content:amendmentContent.trim()}));
       setAmendmentReason("");setAmendmentContent("");setActionSuccess("Append-only amendment added.");
-    }catch(error){setActionError(getErrorMessage(error));}
+    }catch(error){
+      if(error instanceof ApiError&&error.status===403){
+        setActionError("Amendment was denied. An active verified clinician identity and OPD amendment privilege for this hospital and department are required. The signed record was not changed.");
+      }else setActionError(getErrorMessage(error));
+    }
     finally{setBusy(false);}
   }
   const clinicalQueuePrerequisite = departmentsLoading
@@ -243,7 +257,7 @@ export function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,depar
       ? "Enter an assessment before reviewing and signing this encounter."
       : "";
   return <section className="section clinical-section" id="clinical">
-    <div className="section-heading"><div><label>CLINICAL WORKSPACE</label><h2>Outpatient consultations</h2><p className="helper-text">Clinical records are separate from queue operations. Only authorized ClinicalUser memberships can access this workspace.</p></div></div>
+    <div className="section-heading"><div><label>CLINICAL WORKSPACE</label><h2>Outpatient consultations</h2><p className="helper-text">Clinical records are separate from queue operations. A ClinicalUser membership may allow permitted OPD draft work. Signing and amendments additionally require a verified clinician identity, current professional credential and active hospital/department clinical privilege.</p></div></div>
     <div className="search-panel clinical-panel">
       <div className="appointment-grid">
         <div><label htmlFor="clinical-department">Department</label><select id="clinical-department" value={departmentId} onChange={e=>{setDepartmentId(e.target.value);onDepartmentChange(e.target.value);setQueue([]);setEncounter(null);}} disabled={actionBusy||loadingQueue}><option value="">Select department</option>{departments.map(d=><option key={d.id} value={d.id}>{d.name}{d.code?" · "+d.code:""}</option>)}</select></div>
