@@ -121,7 +121,7 @@ describe("InpatientAdmissionDesk", () => {
       { reason: "Synthetic rejection: admission criteria not met." }
     ));
     expect(await screen.findByText("Admission request rejected. The decision reason has been recorded.")).toBeInTheDocument();
-    expect(screen.getByText("Rejected")).toBeInTheDocument();
+    expect(screen.getByText("Rejected", { selector: ".queue-status" })).toBeInTheDocument();
     expect(screen.queryByText(/Inpatient episode/)).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Reject request" })).not.toBeInTheDocument();
   });
