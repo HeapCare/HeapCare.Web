@@ -40,6 +40,7 @@ function apiUrl(path: string): (url: URL) => boolean {
 }
 
 const requestReason = "Synthetic browser IPD admission recommendation only.";
+const cancellationReason = "Synthetic browser admission recommendation withdrawn before review.";
 const decisionReason = "Synthetic browser admission coordinator approval only.";
 let createdAdmissionRequestId = "";
 
@@ -131,6 +132,53 @@ test.describe.serial("real Keycloak doctor-to-IPD admission desk workflow", () =
     await expect(panel).toContainText("Pending");
     await expect(panel).toContainText("no bed has been allocated");
     await expect(panel.getByRole("button", { name: /Approve admission/ })).toHaveCount(0);
+
+    // The requesting clinician may withdraw only its own still-pending request,
+    // and cancellation requires a reason. A fresh request can then be submitted
+    // from the same signed encounter without overwriting the terminal history.
+    const cancelReason = panel.getByLabel("Reason for cancelling pending admission request *");
+    await expect(cancelReason).toBeVisible();
+    await cancelReason.fill(cancellationReason);
+    const cancelResponse = page.waitForResponse(response =>
+      new URL(response.url()).origin === "http://localhost:8081" &&
+      new URL(response.url()).pathname ===
+        `/api/v1/hospitals/${manifest.hospitalAId}/ipd/admission-requests/${createdAdmissionRequestId}/cancel` &&
+      response.request().method() === "POST"
+    );
+    await panel.getByRole("button", { name: "Cancel pending request" }).click();
+    const cancelledResponse = await cancelResponse;
+    expect(cancelledResponse.status()).toBe(200);
+    const cancelled = await cancelledResponse.json() as {
+      id: string;
+      status: string;
+      cancellationReason: string;
+      admissionId: string | null;
+    };
+    expect(cancelled.id).toBe(createdAdmissionRequestId);
+    expect(cancelled.status).toBe("Cancelled");
+    expect(cancelled.cancellationReason).toBe(cancellationReason);
+    expect(cancelled.admissionId).toBeNull();
+    await expect(panel).toContainText("Cancelled");
+    await expect(panel).toContainText(cancellationReason);
+
+    await panel.getByLabel("Clinical reason for admission request *").fill(requestReason);
+    await panel.getByLabel("Intended inpatient department (optional)").selectOption(manifest.departmentAId!);
+    const resubmitResponse = page.waitForResponse(response =>
+      new URL(response.url()).origin === "http://localhost:8081" &&
+      new URL(response.url()).pathname === `/api/v1/hospitals/${manifest.hospitalAId}/ipd/admission-requests` &&
+      response.request().method() === "POST"
+    );
+    await panel.getByRole("button", { name: "Submit new request" }).click();
+    const resubmittedResponse = await resubmitResponse;
+    expect(resubmittedResponse.status()).toBe(201);
+    const resubmitted = await resubmittedResponse.json() as { id: string; status: string; admissionId: string | null };
+    expect(resubmitted.id).toBeTruthy();
+    expect(resubmitted.id).not.toBe(cancelled.id);
+    expect(resubmitted.status).toBe("Pending");
+    expect(resubmitted.admissionId).toBeNull();
+    createdAdmissionRequestId = resubmitted.id;
+    await expect(panel).toContainText("Pending");
+    await expect(panel).toContainText("awaiting an authorized decision; no bed has been allocated");
   });
 
   test("separate hospital coordinator approves the request in the IPD admission desk", async ({ page }) => {
