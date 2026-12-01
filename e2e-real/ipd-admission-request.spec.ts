@@ -1,0 +1,193 @@
+import { readFileSync } from "node:fs";
+import { expect, test, type Page } from "@playwright/test";
+
+type BrowserUser = { username: string; password: string };
+type BrowserManifest = {
+  users?: Record<string, BrowserUser>;
+  tenantAId?: string;
+  hospitalAId?: string;
+  departmentAId?: string;
+  ipdUiQueueEntryId?: string;
+  ipdUiQueueTokenNumber?: number;
+  ipdUiQueueDateLocal?: string;
+  ipdUiPatientFamilyName?: string;
+};
+
+function loadManifest(): BrowserManifest {
+  const path = process.env.HEAPCARE_BROWSER_TEST_USER_FILE;
+  if (!path) throw new Error("HEAPCARE_BROWSER_TEST_USER_FILE must reference the ephemeral CI manifest.");
+  return JSON.parse(readFileSync(path, "utf8")) as BrowserManifest;
+}
+
+async function signIn(page: Page, user: BrowserUser): Promise<void> {
+  await page.goto("/");
+  await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await page.waitForURL(url =>
+    url.origin === "http://keycloak.localhost:8082" &&
+    url.pathname.endsWith("/protocol/openid-connect/auth")
+  );
+  await expect(page.locator("#kc-form-login")).toBeVisible();
+  await page.locator("#username").fill(user.username);
+  await page.locator("#password").fill(user.password);
+  await page.locator("#kc-login").click();
+  await page.waitForURL(url => url.origin === "http://localhost:8080" && url.pathname === "/");
+  await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
+}
+
+function apiUrl(path: string): (url: URL) => boolean {
+  return url => url.origin === "http://localhost:8081" && url.pathname === path;
+}
+
+const requestReason = "Synthetic browser IPD admission recommendation only.";
+const decisionReason = "Synthetic browser admission coordinator approval only.";
+let createdAdmissionRequestId = "";
+
+test.describe.serial("real Keycloak doctor-to-IPD admission desk workflow", () => {
+  test("verified doctor submits a request from a signed OPD encounter", async ({ page }) => {
+    const manifest = loadManifest();
+    const doctor = manifest.users?.["clinical-user"];
+    expect(doctor?.username).toBeTruthy();
+    expect(doctor?.password).toBeTruthy();
+    for (const key of ["tenantAId", "hospitalAId", "departmentAId", "ipdUiQueueEntryId", "ipdUiQueueTokenNumber", "ipdUiQueueDateLocal", "ipdUiPatientFamilyName"] as const) {
+      expect(manifest[key], `CI manifest must include ${key}`).toBeTruthy();
+    }
+
+    await signIn(page, doctor!);
+    await page.locator("#tenant-select").selectOption(manifest.tenantAId!);
+    await expect(page.locator("#hospital-select")).toHaveValue(manifest.hospitalAId!);
+
+    await page.getByRole("link", { name: "Clinical workspace" }).click();
+    await page.locator("#clinical-department").selectOption(manifest.departmentAId!);
+    await page.locator("#clinical-queue-date").fill(manifest.ipdUiQueueDateLocal!);
+
+    const refresh = page.getByRole("button", { name: "Refresh clinical queue" });
+    await expect(refresh).toBeEnabled();
+    const queueResponse = page.waitForResponse(response =>
+      apiUrl(`/api/v1/hospitals/${manifest.hospitalAId}/queue`)(new URL(response.url())) &&
+      response.request().method() === "GET"
+    );
+    await refresh.click();
+    expect((await queueResponse).status()).toBe(200);
+
+    await expect(page.getByRole("article", {
+      name: "Clinical queue token " + manifest.ipdUiQueueTokenNumber
+    })).toBeVisible();
+    const openEncounter = page.getByRole("button", {
+      name: "Open encounter for queue token " + manifest.ipdUiQueueTokenNumber
+    });
+    const encounterResponse = page.waitForResponse(response =>
+      new URL(response.url()).origin === "http://localhost:8081" &&
+      new URL(response.url()).pathname.endsWith(
+        "/opd/queue/" + manifest.ipdUiQueueEntryId + "/encounter"
+      ) &&
+      response.request().method() === "GET"
+    );
+    await expect(openEncounter).toBeEnabled();
+    await openEncounter.click();
+    expect((await encounterResponse).status()).toBe(200);
+
+    await expect(page.getByRole("heading", { name: "Consultation note" })).toBeVisible();
+    await expect(page.locator(".clinical-patient-banner")).toContainText(manifest.ipdUiPatientFamilyName!);
+
+    const panel = page.locator(".admission-request-panel");
+    await expect(panel.getByRole("heading", { name: "Request inpatient admission" })).toBeVisible();
+    await expect(panel).toContainText("signed OPD encounter");
+    await expect(panel).toContainText("does not admit the patient or reserve/allocate a bed");
+
+    const historyResponse = page.waitForResponse(response =>
+      new URL(response.url()).origin === "http://localhost:8081" &&
+      new URL(response.url()).pathname === `/api/v1/hospitals/${manifest.hospitalAId}/ipd/admission-requests` &&
+      response.request().method() === "GET"
+    );
+    // The panel performs the scoped history read when it mounts.
+    // It may already have completed by the time its heading becomes visible,
+    // so the assertion below also checks the rendered empty/request state.
+    await expect(panel.getByLabel("Clinical reason for admission request *")).toBeVisible();
+    await historyResponse.then(async response => expect(response.status()).toBe(200));
+
+    await panel.getByLabel("Clinical reason for admission request *").fill(requestReason);
+    await panel.getByLabel("Intended inpatient department (optional)").selectOption(manifest.departmentAId!);
+
+    const submitResponse = page.waitForResponse(response =>
+      new URL(response.url()).origin === "http://localhost:8081" &&
+      new URL(response.url()).pathname === `/api/v1/hospitals/${manifest.hospitalAId}/ipd/admission-requests` &&
+      response.request().method() === "POST"
+    );
+    await panel.getByRole("button", { name: "Submit admission request" }).click();
+    const response = await submitResponse;
+    expect(response.status()).toBe(201);
+    const created = await response.json() as { id: string; status: string; admissionId: string | null };
+    expect(created.id).toBeTruthy();
+    expect(created.status).toBe("Pending");
+    expect(created.admissionId).toBeNull();
+    createdAdmissionRequestId = created.id;
+
+    await expect(panel).toContainText("Pending");
+    await expect(panel).toContainText("no bed has been allocated");
+    await expect(panel.getByRole("button", { name: /Approve admission/ })).toHaveCount(0);
+  });
+
+  test("separate hospital coordinator approves the request in the IPD admission desk", async ({ page }) => {
+    expect(createdAdmissionRequestId, "the doctor browser test must create a pending request first").toBeTruthy();
+    const manifest = loadManifest();
+    const coordinator = manifest.users?.["ipd-coordinator"];
+    expect(coordinator?.username).toBeTruthy();
+    expect(coordinator?.password).toBeTruthy();
+    expect(manifest.tenantAId).toBeTruthy();
+    expect(manifest.hospitalAId).toBeTruthy();
+
+    await signIn(page, coordinator!);
+    await page.locator("#tenant-select").selectOption(manifest.tenantAId!);
+    await expect(page.locator("#hospital-select")).toHaveValue(manifest.hospitalAId!);
+
+    const admissionsLink = page.getByRole("link", { name: "IPD admissions" });
+    await expect(admissionsLink).toBeVisible();
+    await admissionsLink.click();
+
+    const listResponse = page.waitForResponse(response => {
+      const url = new URL(response.url());
+      return url.origin === "http://localhost:8081" &&
+        url.pathname === `/api/v1/hospitals/${manifest.hospitalAId}/ipd/admission-requests` &&
+        url.searchParams.get("status") === "Pending" &&
+        response.request().method() === "GET";
+    });
+    const desk = page.locator("#admissions");
+    await expect(desk.getByRole("heading", { name: "Admission requests" })).toBeVisible();
+    expect((await listResponse).status()).toBe(200);
+
+    const row = desk.locator(".admission-request-row").filter({ hasText: requestReason });
+    await expect(row).toBeVisible();
+    await expect(row).toContainText("Patient identity is not disclosed in this request list");
+    await expect(row).not.toContainText("IPD UI");
+
+    await row.getByText("Review decision").click();
+    await row.getByLabel("Decision reason (required)").fill(decisionReason);
+
+    const approveResponse = page.waitForResponse(response =>
+      new URL(response.url()).origin === "http://localhost:8081" &&
+      new URL(response.url()).pathname ===
+        `/api/v1/hospitals/${manifest.hospitalAId}/ipd/admission-requests/${createdAdmissionRequestId}/approve` &&
+      response.request().method() === "POST"
+    );
+    await row.getByRole("button", { name: "Approve admission" }).click();
+    const approval = await approveResponse;
+    expect(approval.status()).toBe(200);
+    const approved = await approval.json() as {
+      id: string;
+      status: string;
+      approvalReason: string;
+      admissionId: string | null;
+    };
+    expect(approved.id).toBe(createdAdmissionRequestId);
+    expect(approved.status).toBe("Approved");
+    expect(approved.approvalReason).toBe(decisionReason);
+    expect(approved.admissionId).toBeTruthy();
+
+    await expect(desk.getByRole("status")).toContainText(
+      "Admission approved and one inpatient episode created. Bed placement is still a separate step."
+    );
+    await expect(row).toContainText("Approved");
+    await expect(row).toContainText("No bed is assigned by this approval");
+  });
+});
