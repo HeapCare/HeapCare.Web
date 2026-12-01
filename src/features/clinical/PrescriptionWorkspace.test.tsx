@@ -183,6 +183,9 @@ describe("PrescriptionWorkspace", () => {
     fireEvent.change(screen.getByLabelText("Medication catalogue item"), {
       target: { value: catalogueItem.id }
     });
+    fireEvent.change(screen.getByLabelText("Route (clinician entered)"), {
+      target: { value: "Oral" }
+    });
     fireEvent.change(screen.getByLabelText("Dose (clinician entered)"), {
       target: { value: "Entered by clinician" }
     });
@@ -228,6 +231,9 @@ describe("PrescriptionWorkspace", () => {
 
     fireEvent.change(screen.getByLabelText("Medication catalogue item"), {
       target: { value: catalogueItem.id }
+    });
+    fireEvent.change(screen.getByLabelText("Route (clinician entered)"), {
+      target: { value: "Oral" }
     });
     fireEvent.change(screen.getByLabelText("Dose (clinician entered)"), { target: { value: "Entered dose" } });
     fireEvent.change(screen.getByLabelText("Frequency (clinician entered)"), { target: { value: "Entered frequency" } });
