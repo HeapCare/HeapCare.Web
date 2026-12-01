@@ -1157,6 +1157,41 @@ export interface OpdEncounterHistoryPage extends Page<OpdEncounterHistoryItem> {
 export interface OpdEncounterAmendmentInput { reason:string; content:string; }
 export interface OpdEncounterCancelInput { reason:string; }
 
+export type InpatientAdmissionRequestStatus = "Pending" | "Approved" | "Rejected" | "Cancelled" | string;
+export interface InpatientAdmissionRequest {
+  id: string;
+  hospitalId: string;
+  patientId: string;
+  encounterId: string;
+  sourceDepartmentId: string;
+  requestedDepartmentId: string | null;
+  reason: string;
+  status: InpatientAdmissionRequestStatus;
+  requestedByIssuer: string;
+  requestedBySubject: string;
+  requestedAtUtc: string;
+  approvedAtUtc: string | null;
+  approvedByIssuer: string | null;
+  approvedBySubject: string | null;
+  approvalReason: string | null;
+  rejectedAtUtc: string | null;
+  rejectedByIssuer: string | null;
+  rejectedBySubject: string | null;
+  rejectionReason: string | null;
+  cancelledAtUtc: string | null;
+  cancelledByIssuer: string | null;
+  cancelledBySubject: string | null;
+  cancellationReason: string | null;
+  admissionId: string | null;
+}
+export interface InpatientAdmissionRequestPage extends Page<InpatientAdmissionRequest> {}
+export interface InpatientAdmissionRequestCreateInput {
+  encounterId: string;
+  reason: string;
+  requestedDepartmentId: string | null;
+}
+export interface InpatientAdmissionRequestDecisionInput { reason: string; }
+
 export type PrescriptionStatus = "Draft" | "Signed" | "Cancelled" | string;
 export interface MedicationCatalogueItem {
   id: string;
@@ -1398,6 +1433,75 @@ export function cancelOpdPrescription(
   return postJson(
     baseUrl,
     `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/opd/prescriptions/${encodeURIComponent(prescriptionId)}/cancel`,
+    accessToken,
+    tenantId,
+    input
+  );
+}
+
+export function listInpatientAdmissionRequests(
+  baseUrl: string,
+  accessToken: string,
+  tenantId: string,
+  hospitalId: string,
+  status?: string,
+  page = 1,
+  pageSize = 50
+): Promise<InpatientAdmissionRequestPage> {
+  const query = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
+  if (status) query.set("status", status);
+  return getJson(
+    baseUrl,
+    `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/ipd/admission-requests?${query.toString()}`,
+    accessToken,
+    tenantId
+  );
+}
+
+export function createInpatientAdmissionRequest(
+  baseUrl: string,
+  accessToken: string,
+  tenantId: string,
+  hospitalId: string,
+  input: InpatientAdmissionRequestCreateInput
+): Promise<InpatientAdmissionRequest> {
+  return postJson(
+    baseUrl,
+    `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/ipd/admission-requests`,
+    accessToken,
+    tenantId,
+    input
+  );
+}
+
+export function approveInpatientAdmissionRequest(
+  baseUrl: string,
+  accessToken: string,
+  tenantId: string,
+  hospitalId: string,
+  requestId: string,
+  input: InpatientAdmissionRequestDecisionInput
+): Promise<InpatientAdmissionRequest> {
+  return postJson(
+    baseUrl,
+    `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/ipd/admission-requests/${encodeURIComponent(requestId)}/approve`,
+    accessToken,
+    tenantId,
+    input
+  );
+}
+
+export function rejectInpatientAdmissionRequest(
+  baseUrl: string,
+  accessToken: string,
+  tenantId: string,
+  hospitalId: string,
+  requestId: string,
+  input: InpatientAdmissionRequestDecisionInput
+): Promise<InpatientAdmissionRequest> {
+  return postJson(
+    baseUrl,
+    `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/ipd/admission-requests/${encodeURIComponent(requestId)}/reject`,
     accessToken,
     tenantId,
     input

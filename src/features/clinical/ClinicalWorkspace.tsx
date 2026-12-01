@@ -3,6 +3,7 @@ import { ActionPrerequisiteHint } from "../../components/ActionPrerequisiteHint"
 import { ClinicalQueueRow } from "./ClinicalQueueRow";
 import { PatientHistoryTimeline } from "./PatientHistoryTimeline";
 import { PrescriptionWorkspace } from "./PrescriptionWorkspace";
+import { InpatientAdmissionRequestPanel } from "./InpatientAdmissionRequestPanel";
 import {
   ApiError,
   listQueue,
@@ -292,6 +293,18 @@ export function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,depar
         error={patientHistoryError}
         onLoadMore={loadMorePatientHistory}
       />
+      {(encounter.status === "Signed" || encounter.status === "Closed") &&
+        permissions.includes("inpatient.admission.request") && (
+          <InpatientAdmissionRequestPanel
+            key={encounter.id}
+            baseUrl={baseUrl}
+            accessToken={accessToken}
+            tenantId={tenantId}
+            hospitalId={hospitalId}
+            encounter={encounter}
+            departments={departments}
+          />
+        )}
       {(permissions.includes("prescription.read") ||
         permissions.includes("prescription.manage") ||
         permissions.includes("prescription.sign") ||
