@@ -223,18 +223,20 @@ export function StaffManagement({
               {canManage && assignment.isActive && !assignment.effectiveTo && <button type="button" className="secondary-action" onClick={() => { setEndingAssignment({ staffId: profile.id, assignment }); setAssignmentEndDate(today()); }}>End assignment</button>}
             </div>)}
           </div>}
-          {(canManage || permissions.some(permission => permission.startsWith("clinician."))) && <div className="staff-record-actions">
+          {canManage && <div className="staff-record-actions">
             {!editingId && canManage && <button type="button" onClick={() => beginEdit(profile)}>Edit profile</button>}
-            {permissions.some(permission => permission.startsWith("clinician.")) && <button
+            <button type="button" onClick={() => void toggleActive(profile)} disabled={saving}>{profile.isActive ? confirmDeactivateId === profile.id ? "Confirm deactivation" : "Deactivate" : "Reactivate"}</button>
+            {confirmDeactivateId === profile.id && <button type="button" className="secondary-action" onClick={() => setConfirmDeactivateId("")}>Keep active</button>}
+            {profile.isActive && assignmentStaffId !== profile.id && <><button type="button" aria-describedby={!departmentsLoading && departments.length === 0 ? `staff-assignment-prerequisite-${profile.id}` : undefined} onClick={() => { setAssignmentStaffId(profile.id); setAssignmentDepartmentId(""); setAssignmentDate(today()); }} disabled={departmentsLoading || departments.length === 0}>Add department assignment</button>{!departmentsLoading && departments.length === 0 && <ActionPrerequisiteHint id={`staff-assignment-prerequisite-${profile.id}`}>No departments are available for this hospital. Ask a facility administrator to configure a department before assigning this staff member.</ActionPrerequisiteHint>}</>}
+          </div>}
+          {permissions.some(permission => permission.startsWith("clinician.")) && <div className="staff-record-actions">
+            <button
               type="button"
               className="secondary-action"
               aria-expanded={governanceStaffId === profile.id}
               aria-controls={`clinician-governance-${profile.id}`}
               onClick={() => setGovernanceStaffId(current => current === profile.id ? "" : profile.id)}
-            >{governanceStaffId === profile.id ? "Close clinical governance" : "Identity, credentials & privileges"}</button>}
-            <button type="button" onClick={() => void toggleActive(profile)} disabled={saving}>{profile.isActive ? confirmDeactivateId === profile.id ? "Confirm deactivation" : "Deactivate" : "Reactivate"}</button>
-            {confirmDeactivateId === profile.id && <button type="button" className="secondary-action" onClick={() => setConfirmDeactivateId("")}>Keep active</button>}
-            {profile.isActive && assignmentStaffId !== profile.id && <><button type="button" aria-describedby={!departmentsLoading && departments.length === 0 ? `staff-assignment-prerequisite-${profile.id}` : undefined} onClick={() => { setAssignmentStaffId(profile.id); setAssignmentDepartmentId(""); setAssignmentDate(today()); }} disabled={departmentsLoading || departments.length === 0}>Add department assignment</button>{!departmentsLoading && departments.length === 0 && <ActionPrerequisiteHint id={`staff-assignment-prerequisite-${profile.id}`}>No departments are available for this hospital. Ask a facility administrator to configure a department before assigning this staff member.</ActionPrerequisiteHint>}</>}
+            >{governanceStaffId === profile.id ? "Close clinical governance" : "Identity, credentials & privileges"}</button>
           </div>}
           {governanceStaffId === profile.id && <div id={`clinician-governance-${profile.id}`}>
             <ClinicianGovernancePanel
