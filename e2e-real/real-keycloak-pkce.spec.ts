@@ -1245,7 +1245,42 @@ test("real Keycloak verified clinician completes the OPD e-prescription composer
     });
   });
 
+  const tenantContextResponsePromise = page.waitForResponse(response => {
+    const url = new URL(response.url());
+    return url.origin === "http://localhost:8081" &&
+      url.pathname === "/api/v1/me/tenant-contexts" &&
+      response.request().method() === "GET";
+  });
   await signInWithKeycloak(page, credentials!);
+  const tenantContextResponse = await tenantContextResponsePromise;
+  expect(tenantContextResponse.status()).toBe(200);
+  const tenantContextPage = await tenantContextResponse.json() as {
+    items: Array<{
+      tenantId: string;
+      roleAssignments: Array<{
+        status: string;
+        effectiveFromUtc: string;
+        effectiveUntilUtc: string | null;
+        permissions: string[];
+        scopes: Array<{ scopeType: string; hospitalId: string | null; departmentId: string | null }>;
+      }>;
+    }>;
+  };
+  const prescriptionContext = tenantContextPage.items.find(item => item.tenantId === manifest.tenantAId);
+  expect(prescriptionContext, "verified clinician must have its active tenant context").toBeTruthy();
+  expect(
+    prescriptionContext!.roleAssignments.some(assignment =>
+      assignment.status === "Active" &&
+      assignment.permissions.includes("prescription.manage") &&
+      assignment.scopes.some(scope =>
+        scope.scopeType === "Department" &&
+        scope.hospitalId === manifest.hospitalAId &&
+        scope.departmentId === manifest.departmentAId
+      )
+    ),
+    "tenant context must expose the department-scoped prescription assignment without promoting it to a tenant-wide role"
+  ).toBe(true);
+
   const tenantSelect = page.locator("#tenant-select");
   await expect(tenantSelect.locator("option[value='" + manifest.tenantAId + "']")).toHaveCount(1);
   await tenantSelect.selectOption(manifest.tenantAId!);
