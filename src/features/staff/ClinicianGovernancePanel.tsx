@@ -103,12 +103,12 @@ export function ClinicianGovernancePanel({
   const [privilegeReason, setPrivilegeReason] = useState("");
 
   const canReadIdentity = permissions.includes("clinician.identity.read") && permissions.includes("staff.read");
-  const canRequestIdentity = permissions.includes("clinician.identity.link.request") && permissions.includes("staff.manage");
-  const canApproveIdentity = permissions.includes("clinician.identity.link.approve") && permissions.includes("staff.manage");
+  const canRequestIdentity = permissions.includes("clinician.identity.link.request") && permissions.includes("staff.manage") && canReadIdentity;
+  const canApproveIdentity = permissions.includes("clinician.identity.link.approve") && permissions.includes("staff.manage") && canReadIdentity;
   const canReadCredential = permissions.includes("clinician.credential.read") && permissions.includes("staff.read");
-  const canManageCredential = permissions.includes("clinician.credential.manage") && permissions.includes("staff.manage");
+  const canManageCredential = permissions.includes("clinician.credential.manage") && permissions.includes("staff.manage") && canReadCredential;
   const canReadPrivilege = permissions.includes("clinician.privilege.read") && permissions.includes("staff.read");
-  const canManagePrivilege = permissions.includes("clinician.privilege.manage") && permissions.includes("staff.manage");
+  const canManagePrivilege = permissions.includes("clinician.privilege.manage") && permissions.includes("staff.manage") && canReadPrivilege;
   const permissionsKey = permissions.join("|");
 
   const refresh = useCallback(async () => {
@@ -271,7 +271,7 @@ export function ClinicianGovernancePanel({
               {accounts.map(account => <option key={account.userIdentityId} value={account.userIdentityId}>{account.subject} · {account.role}</option>)}
             </select>
           </div>
-          <div><label htmlFor={`identity-reason-${staff.id}`}>Link request reason *</label><input id={`identity-reason-${staff.id}`} value={identityReason} onChange={event => setIdentityReason(event.target.value)} required maxLength={100} placeholder="e.g. Verified onboarding record" /></div>
+          <div><label htmlFor={`identity-reason-${staff.id}`}>Link request reason *</label><input id={`identity-reason-${staff.id}`} value={identityReason} onChange={event => setIdentityReason(event.target.value)} required maxLength={64} placeholder="e.g. verified_onboarding" /></div>
           <button type="submit" disabled={saving || !selectedIdentityId || !identityReason.trim()}>Request identity link</button>
         </> : <p className="action-prerequisite-hint">Account selection is restricted to tenant membership administrators. Ask a Hospital Admin to initiate the account link using the active tenant account directory.</p>}
       </form>}
@@ -304,8 +304,8 @@ export function ClinicianGovernancePanel({
       </div>}
       {canManageCredential && <form className="governance-form" onSubmit={createCredential}>
         <div><label htmlFor={`evidence-reference-${staff.id}`}>Opaque evidence reference *</label><input id={`evidence-reference-${staff.id}`} value={evidenceReference} onChange={event => setEvidenceReference(event.target.value)} minLength={16} maxLength={200} pattern="[A-Za-z0-9_-]{16,200}" required placeholder="Vault reference (not a URL or credential number)" /></div>
-        <div><label htmlFor={`evidence-type-${staff.id}`}>Evidence type *</label><input id={`evidence-type-${staff.id}`} value={evidenceType} onChange={event => setEvidenceType(event.target.value)} required maxLength={80} /></div>
-        <div><label htmlFor={`evidence-authority-${staff.id}`}>Issuing authority *</label><input id={`evidence-authority-${staff.id}`} value={issuingAuthority} onChange={event => setIssuingAuthority(event.target.value)} required maxLength={120} /></div>
+        <div><label htmlFor={`evidence-type-${staff.id}`}>Evidence type *</label><input id={`evidence-type-${staff.id}`} value={evidenceType} onChange={event => setEvidenceType(event.target.value)} required maxLength={64} /></div>
+        <div><label htmlFor={`evidence-authority-${staff.id}`}>Issuing authority *</label><input id={`evidence-authority-${staff.id}`} value={issuingAuthority} onChange={event => setIssuingAuthority(event.target.value)} required maxLength={160} /></div>
         <div><label htmlFor={`evidence-valid-from-${staff.id}`}>Valid from</label><input id={`evidence-valid-from-${staff.id}`} type="date" value={validFrom} onChange={event => setValidFrom(event.target.value)} /></div>
         <div><label htmlFor={`evidence-valid-until-${staff.id}`}>Valid until</label><input id={`evidence-valid-until-${staff.id}`} type="date" min={validFrom || undefined} value={validUntil} onChange={event => setValidUntil(event.target.value)} /></div>
         <button type="submit" disabled={saving || evidenceReference.trim().length < 16 || !evidenceType.trim() || !issuingAuthority.trim()}>Register evidence</button>
@@ -349,14 +349,14 @@ export function ClinicianGovernancePanel({
         <div><label htmlFor={`privilege-department-${staff.id}`}>Department scope</label><select id={`privilege-department-${staff.id}`} value={privilegeDepartmentId} onChange={event => setPrivilegeDepartmentId(event.target.value)}><option value="">Hospital-wide (subject to API scope checks)</option>{departments.map(value => <option key={value.id} value={value.id}>{value.name}</option>)}</select></div>
         <div><label htmlFor={`privilege-from-${staff.id}`}>Effective from *</label><input id={`privilege-from-${staff.id}`} type="date" value={privilegeFrom} onChange={event => setPrivilegeFrom(event.target.value)} required /></div>
         <div><label htmlFor={`privilege-until-${staff.id}`}>Effective until</label><input id={`privilege-until-${staff.id}`} type="date" min={privilegeFrom} value={privilegeUntil} onChange={event => setPrivilegeUntil(event.target.value)} /></div>
-        <div><label htmlFor={`privilege-reason-${staff.id}`}>Privilege request reason *</label><input id={`privilege-reason-${staff.id}`} value={privilegeReason} onChange={event => setPrivilegeReason(event.target.value)} required maxLength={100} /></div>
+        <div><label htmlFor={`privilege-reason-${staff.id}`}>Privilege request reason *</label><input id={`privilege-reason-${staff.id}`} value={privilegeReason} onChange={event => setPrivilegeReason(event.target.value)} required maxLength={64} /></div>
         <button type="submit" disabled={saving || !privilegeReason.trim()}>Request privilege</button>
       </form>}
     </section>}
 
     {!loading && (canApproveIdentity || canManageCredential || canManagePrivilege) && <div className="governance-review-reason">
       <label htmlFor={`governance-decision-reason-${staff.id}`}>Independent decision reason code</label>
-      <input id={`governance-decision-reason-${staff.id}`} value={decisionReason} onChange={event => setDecisionReason(event.target.value)} maxLength={100} placeholder="Enter a reason before review, activation, suspension or revocation" />
+      <input id={`governance-decision-reason-${staff.id}`} value={decisionReason} onChange={event => setDecisionReason(event.target.value)} maxLength={64} placeholder="e.g. evidence_checked" />
       <small>The API enforces different-actor review and records audit attribution. This field does not replace the server-side authorization checks.</small>
     </div>}
   </section>;
