@@ -87,13 +87,13 @@ export function ClinicianGovernancePanel({
   const [privilegeUntil, setPrivilegeUntil] = useState("");
   const [privilegeReason, setPrivilegeReason] = useState("");
 
-  const canReadIdentity = permissions.includes("clinician.identity.read");
-  const canRequestIdentity = permissions.includes("clinician.identity.link.request");
-  const canApproveIdentity = permissions.includes("clinician.identity.link.approve");
-  const canReadCredential = permissions.includes("clinician.credential.read");
-  const canManageCredential = permissions.includes("clinician.credential.manage");
-  const canReadPrivilege = permissions.includes("clinician.privilege.read");
-  const canManagePrivilege = permissions.includes("clinician.privilege.manage");
+  const canReadIdentity = permissions.includes("clinician.identity.read") && permissions.includes("staff.read");
+  const canRequestIdentity = permissions.includes("clinician.identity.link.request") && permissions.includes("staff.manage");
+  const canApproveIdentity = permissions.includes("clinician.identity.link.approve") && permissions.includes("staff.manage");
+  const canReadCredential = permissions.includes("clinician.credential.read") && permissions.includes("staff.read");
+  const canManageCredential = permissions.includes("clinician.credential.manage") && permissions.includes("staff.manage");
+  const canReadPrivilege = permissions.includes("clinician.privilege.read") && permissions.includes("staff.read");
+  const canManagePrivilege = permissions.includes("clinician.privilege.manage") && permissions.includes("staff.manage");
   const permissionsKey = permissions.join("|");
 
   const refresh = useCallback(async () => {
