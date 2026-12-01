@@ -1211,3 +1211,191 @@ test("real Keycloak HospitalAdmin can create, resend and revoke a tenant invitat
     item.hasBearerToken
   )).toBe(true);
 });
+
+
+test("real Keycloak verified clinician completes the OPD e-prescription composer lifecycle", async ({ page }) => {
+  const manifest = loadBrowserUserManifest();
+  const credentials = manifest.users?.["clinical-user"];
+  expect(credentials?.username, "verified clinician username must be provisioned").toBeTruthy();
+  expect(credentials?.password, "verified clinician password must be provisioned").toBeTruthy();
+  expect(manifest.tenantAId).toBeTruthy();
+  expect(manifest.hospitalAId).toBeTruthy();
+  expect(manifest.departmentAId).toBeTruthy();
+  expect(manifest.prescriptionQueueEntryId).toBeTruthy();
+  expect(manifest.prescriptionQueueTokenNumber).toBeTruthy();
+  expect(manifest.prescriptionQueueDateLocal).toBeTruthy();
+  expect(manifest.prescriptionPatientFamilyName).toBeTruthy();
+  expect(manifest.prescriptionCatalogueCode).toBeTruthy();
+
+  const prescriptionRequests: Array<{ method: string; path: string; tenantId: string; hasBearerToken: boolean }> = [];
+  page.on("request", request => {
+    const url = new URL(request.url());
+    if (url.origin !== "http://localhost:8081" || !url.pathname.includes("/opd/prescriptions")) return;
+    const headers = request.headers();
+    prescriptionRequests.push({
+      method: request.method(),
+      path: url.pathname,
+      tenantId: headers["x-tenant-id"] ?? "",
+      hasBearerToken: (headers.authorization ?? "").startsWith("Bearer ")
+    });
+  });
+
+  await signInWithKeycloak(page, credentials!);
+  const tenantSelect = page.locator("#tenant-select");
+  await expect(tenantSelect.locator("option[value='" + manifest.tenantAId + "']")).toHaveCount(1);
+  await tenantSelect.selectOption(manifest.tenantAId!);
+  await expect(tenantSelect).toHaveValue(manifest.tenantAId!);
+  await expect(page.locator("#hospital-select")).toHaveValue(manifest.hospitalAId!);
+
+  await page.getByRole("link", { name: "Clinical workspace" }).click();
+  await page.locator("#clinical-department").selectOption(manifest.departmentAId!);
+  await page.locator("#clinical-queue-date").fill(manifest.prescriptionQueueDateLocal!);
+
+  const queueResponse = page.waitForResponse(response => {
+    const url = new URL(response.url());
+    return url.origin === "http://localhost:8081" &&
+      url.pathname.endsWith("/queue") &&
+      response.request().method() === "GET";
+  });
+  const refreshQueue = page.getByRole("button", { name: "Refresh clinical queue" });
+  await expect(refreshQueue).toBeEnabled();
+  await refreshQueue.click();
+  expect((await queueResponse).status()).toBe(200);
+
+  await expect(page.getByRole("article", {
+    name: "Clinical queue token " + manifest.prescriptionQueueTokenNumber
+  })).toBeVisible();
+  const openEncounter = page.getByRole("button", {
+    name: "Open encounter for queue token " + manifest.prescriptionQueueTokenNumber
+  });
+  const encounterResponse = page.waitForResponse(response => {
+    const url = new URL(response.url());
+    return url.origin === "http://localhost:8081" &&
+      url.pathname.endsWith("/opd/queue/" + manifest.prescriptionQueueEntryId + "/encounter") &&
+      requestMethodIsGet(response.request().method());
+  });
+  await openEncounter.click();
+  expect((await encounterResponse).status()).toBe(200);
+
+  await expect(page.getByRole("heading", { name: "Consultation note" })).toBeVisible();
+  const patientBanner = page.locator(".clinical-patient-banner");
+  await expect(patientBanner).toContainText(manifest.prescriptionPatientFamilyName!);
+  await expect(patientBanner).toContainText("Date of birth: 1993-07-18");
+  const identityConfirmation = page.getByLabel("I have verified the patient identity before documenting");
+  await identityConfirmation.check();
+  await expect(identityConfirmation).toBeChecked();
+
+  const workspace = page.locator(".prescription-workspace");
+  await expect(workspace.getByRole("heading", { name: "Medication orders" })).toBeVisible();
+  await expect(workspace.getByText("No prescriptions have been created for this encounter.")).toBeVisible();
+  await workspace.getByRole("button", { name: "New draft" }).click();
+
+  const catalogueSelect = workspace.locator("#prescription-medication");
+  const catalogueOption = catalogueSelect.locator("option").filter({ hasText: manifest.prescriptionCatalogueCode! });
+  await expect(catalogueOption).toHaveCount(1);
+  const catalogueItemId = await catalogueOption.getAttribute("value");
+  expect(catalogueItemId).toBeTruthy();
+  await catalogueSelect.selectOption(catalogueItemId!);
+  await workspace.locator("#prescription-dose").fill("Synthetic browser test dose");
+  await workspace.locator("#prescription-route").fill("Test route");
+  await workspace.locator("#prescription-frequency").fill("Synthetic browser test frequency");
+  await workspace.locator("#prescription-duration").fill("3");
+  await workspace.locator("#prescription-quantity").fill("3");
+  await workspace.locator("#prescription-instructions").fill("Synthetic browser acceptance placeholder only.");
+  await workspace.getByRole("button", { name: "Add medication line" }).click();
+  await expect(workspace.locator(".prescription-draft-line")).toHaveCount(1);
+
+  const createDraftResponse = page.waitForResponse(response => {
+    const url = new URL(response.url());
+    return url.origin === "http://localhost:8081" &&
+      url.pathname === "/api/v1/hospitals/" + manifest.hospitalAId + "/opd/prescriptions" &&
+      response.request().method() === "POST";
+  });
+  await workspace.getByRole("button", { name: "Save prescription draft" }).click();
+  const createdDraftResponse = await createDraftResponse;
+  expect(createdDraftResponse.status()).toBe(201);
+  const createdDraft = await createdDraftResponse.json() as { id: string; status: string };
+  expect(createdDraft.id).toBeTruthy();
+  expect(createdDraft.status).toBe("Draft");
+  await expect(workspace.getByText(/Prescription draft saved\. It remains unsigned/)).toBeVisible();
+  await expect(workspace.getByRole("button", { name: "Review and sign prescription" })).toBeVisible();
+
+  const signResponse = page.waitForResponse(response => {
+    const url = new URL(response.url());
+    return url.origin === "http://localhost:8081" &&
+      url.pathname === "/api/v1/hospitals/" + manifest.hospitalAId + "/opd/prescriptions/" + createdDraft.id + "/sign" &&
+      response.request().method() === "POST";
+  });
+  await workspace.getByRole("button", { name: "Review and sign prescription" }).click();
+  expect((await signResponse).status()).toBe(200);
+  await expect(workspace.locator(".prescription-signed-panel")).toContainText("Signed");
+  await expect(workspace.locator(".prescription-handoff-list")).toContainText("PrescriptionSigned");
+  await expect(workspace.locator(".prescription-handoff-list")).toContainText("Pending");
+  await expect(workspace.getByText(/does not confirm acknowledgement or dispensing/)).toBeVisible();
+
+  await workspace.locator("#prescription-cancel-reason").fill("Synthetic browser acceptance cancellation; not a clinical instruction.");
+  const cancelResponse = page.waitForResponse(response => {
+    const url = new URL(response.url());
+    return url.origin === "http://localhost:8081" &&
+      url.pathname === "/api/v1/hospitals/" + manifest.hospitalAId + "/opd/prescriptions/" + createdDraft.id + "/cancel" &&
+      response.request().method() === "POST";
+  });
+  await workspace.getByRole("button", { name: "Cancel signed prescription" }).click();
+  expect((await cancelResponse).status()).toBe(200);
+  await expect(workspace.locator(".prescription-cancelled-panel")).toContainText("Cancelled");
+  await expect(workspace.locator(".prescription-cancelled-panel")).toContainText("Synthetic browser acceptance cancellation");
+
+  await workspace.getByRole("button", { name: "Prepare linked replacement draft" }).click();
+  await expect(workspace.getByRole("heading", { name: "Replacement draft" })).toBeVisible();
+  const replacementResponse = page.waitForResponse(response => {
+    const url = new URL(response.url());
+    return url.origin === "http://localhost:8081" &&
+      url.pathname === "/api/v1/hospitals/" + manifest.hospitalAId + "/opd/prescriptions" &&
+      response.request().method() === "POST";
+  });
+  await workspace.getByRole("button", { name: "Save prescription draft" }).click();
+  const replacementDraftResponse = await replacementResponse;
+  expect(replacementDraftResponse.status()).toBe(201);
+  const replacementDraft = await replacementDraftResponse.json() as {
+    id: string;
+    status: string;
+    reissueOfPrescriptionId: string | null;
+  };
+  expect(replacementDraft.id).toBeTruthy();
+  expect(replacementDraft.status).toBe("Draft");
+  expect(replacementDraft.reissueOfPrescriptionId).toBe(createdDraft.id);
+  await expect(workspace.getByRole("button", { name: "Review and sign prescription" })).toBeVisible();
+
+  const replacementSignResponse = page.waitForResponse(response => {
+    const url = new URL(response.url());
+    return url.origin === "http://localhost:8081" &&
+      url.pathname === "/api/v1/hospitals/" + manifest.hospitalAId + "/opd/prescriptions/" + replacementDraft.id + "/sign" &&
+      response.request().method() === "POST";
+  });
+  await workspace.getByRole("button", { name: "Review and sign prescription" }).click();
+  expect((await replacementSignResponse).status()).toBe(200);
+  await expect(workspace.locator(".prescription-signed-panel")).toContainText("Signed");
+
+  expect(prescriptionRequests.some(item =>
+    item.method === "POST" &&
+    item.path === "/api/v1/hospitals/" + manifest.hospitalAId + "/opd/prescriptions" &&
+    item.tenantId === manifest.tenantAId &&
+    item.hasBearerToken
+  )).toBe(true);
+  expect(prescriptionRequests.some(item =>
+    item.method === "POST" &&
+    item.path.endsWith("/" + createdDraft.id + "/sign") &&
+    item.tenantId === manifest.tenantAId &&
+    item.hasBearerToken
+  )).toBe(true);
+  expect(prescriptionRequests.some(item =>
+    item.method === "POST" &&
+    item.path.endsWith("/" + createdDraft.id + "/cancel") &&
+    item.tenantId === manifest.tenantAId &&
+    item.hasBearerToken
+  )).toBe(true);
+});
+
+function requestMethodIsGet(method: string): boolean {
+  return method === "GET";
+}
