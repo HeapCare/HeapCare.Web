@@ -1044,6 +1044,11 @@ test("real Keycloak HospitalAdmin can add and revoke a separately scoped role as
   await expect(membershipCard).toContainText("multiple active assignments");
 
   const revokeRole = managerAssignment.getByRole("button", { name: "Revoke role" });
+  // The assignment list refresh briefly disables lifecycle actions while the
+  // component replaces its authoritative server snapshot. Wait for the action
+  // to be enabled before moving focus so the keyboard assertion does not race
+  // that transient disabled state.
+  await expect(revokeRole).toBeEnabled();
   await revokeRole.focus();
   await expect(revokeRole).toBeFocused();
   await page.keyboard.press("Enter");
