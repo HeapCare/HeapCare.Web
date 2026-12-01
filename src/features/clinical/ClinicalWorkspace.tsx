@@ -2,6 +2,7 @@ import { useEffect,useRef,useState } from "react";
 import { ActionPrerequisiteHint } from "../../components/ActionPrerequisiteHint";
 import { ClinicalQueueRow } from "./ClinicalQueueRow";
 import { PatientHistoryTimeline } from "./PatientHistoryTimeline";
+import { PrescriptionWorkspace } from "./PrescriptionWorkspace";
 import {
   ApiError,
   listQueue,
@@ -291,6 +292,21 @@ export function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,depar
         error={patientHistoryError}
         onLoadMore={loadMorePatientHistory}
       />
+      {(permissions.includes("prescription.read") ||
+        permissions.includes("prescription.manage") ||
+        permissions.includes("prescription.sign") ||
+        permissions.includes("prescription.cancel")) && (
+        <PrescriptionWorkspace
+          key={encounter.id}
+          baseUrl={baseUrl}
+          accessToken={accessToken}
+          tenantId={tenantId}
+          hospitalId={hospitalId}
+          encounter={encounter}
+          permissions={permissions}
+          onBusyChange={setBusy}
+        />
+      )}
       <div className="clinical-note-grid">
         <div><label htmlFor="clinical-chief">Chief complaint *</label><textarea id="clinical-chief" rows={3} maxLength={500} value={chiefComplaint} onChange={e=>setChiefComplaint(e.target.value)} disabled={!editable||actionBusy}/><small>{chiefComplaint.length}/500</small></div>
         <div><label htmlFor="clinical-history">History</label><textarea id="clinical-history" rows={4} maxLength={4000} value={history} onChange={e=>setHistory(e.target.value)} disabled={!editable||actionBusy}/><small>{history.length}/4000</small></div>
