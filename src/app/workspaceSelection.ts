@@ -1,3 +1,62 @@
+
+export interface ScopedPermissionAssignment {
+  status: string;
+  effectiveFromUtc: string;
+  effectiveUntilUtc: string | null;
+  scopes: Array<{
+    scopeType: "Tenant" | "Hospital" | "Department";
+    hospitalId: string | null;
+    departmentId: string | null;
+  }>;
+  permissions: string[];
+}
+
+/**
+ * Combines legacy membership grants with active role-assignment grants for
+ * workspace visibility. Assignment permissions are included only when that
+ * same assignment's scope covers the selected hospital/department.
+ *
+ * This is a presentation helper only. Every API operation still performs its
+ * own server-side permission-and-resource-scope authorization.
+ */
+export function resolveTenantContextPermissions(
+  legacyPermissions: string[],
+  roleAssignments: ScopedPermissionAssignment[] | undefined,
+  hospitalId: string,
+  departmentId: string,
+  nowMilliseconds = Date.now()
+): string[] {
+  const effective = new Set(legacyPermissions);
+
+  for (const assignment of roleAssignments ?? []) {
+    if (assignment.status !== "Active") continue;
+
+    const startsAt = Date.parse(assignment.effectiveFromUtc);
+    if (!Number.isFinite(startsAt) || startsAt > nowMilliseconds) continue;
+
+    if (assignment.effectiveUntilUtc) {
+      const endsAt = Date.parse(assignment.effectiveUntilUtc);
+      if (!Number.isFinite(endsAt) || endsAt <= nowMilliseconds) continue;
+    }
+
+    const scopeApplies = assignment.scopes.some(scope => {
+      if (scope.scopeType === "Tenant") return true;
+      if (!hospitalId || scope.hospitalId !== hospitalId) return false;
+      if (scope.scopeType === "Hospital") return true;
+      return scope.scopeType === "Department" &&
+        !!departmentId &&
+        scope.departmentId === departmentId;
+    });
+
+    if (!scopeApplies) continue;
+    for (const permission of assignment.permissions) {
+      if (permission) effective.add(permission);
+    }
+  }
+
+  return [...effective].sort((left, right) => left.localeCompare(right));
+}
+
 export const WORKSPACE_TENANT_SELECTION_KEY = "heapcare.workspace.tenantId";
 const WORKSPACE_HOSPITAL_SELECTION_PREFIX = "heapcare.workspace.hospitalId.";
 const WORKSPACE_DEPARTMENT_SELECTION_PREFIX = "heapcare.workspace.departmentId.";
