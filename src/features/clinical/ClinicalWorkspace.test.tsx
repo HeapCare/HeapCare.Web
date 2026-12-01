@@ -47,6 +47,12 @@ describe("ClinicalWorkspace", () => {
     expect(screen.getByRole("option", { name: /Cardiology/ })).toBeInTheDocument();
   });
 
+  it("explains that signing and amendments require a verified clinician privilege", () => {
+    renderWorkspace({ permissions: ["encounter.read", "encounter.manage", "encounter.sign", "encounter.amend"] });
+
+    expect(screen.getByText(/Signing and amendments additionally require a verified clinician identity, current professional credential and active hospital\/department clinical privilege/)).toBeInTheDocument();
+  });
+
   it("uses the only available department as the initial selection", () => {
     renderWorkspace({ departments: [departments[0]] });
 
