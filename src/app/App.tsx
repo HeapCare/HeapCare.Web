@@ -844,7 +844,7 @@ function Workspace() {
           hospital={selectedHospital}
           departments={departments}
           departmentsLoading={departmentsLoading}
-          permissions={selectedContext.permissions ?? []}
+          permissions={effectiveContextPermissions}
           scopes={selectedContext.scopes ?? []}
           onRefreshHospitals={refreshHospitals}
           onRefreshDepartments={refreshDepartments}
@@ -883,7 +883,7 @@ function Workspace() {
           tenantId={selectedTenantId}
           currentIssuer={String(user.profile.iss ?? "")}
           currentSubject={String(user.profile.sub ?? "")}
-          permissions={selectedContext.permissions ?? []}
+          permissions={effectiveContextPermissions}
           scopes={selectedContext.scopes ?? []}
           hospitals={hospitals}
           roleRevision={tenantRoleRevision}
@@ -894,7 +894,7 @@ function Workspace() {
           baseUrl={apiBaseUrl}
           accessToken={user.access_token}
           tenantId={selectedTenantId}
-          permissions={selectedContext.permissions ?? []}
+          permissions={effectiveContextPermissions}
           scopes={selectedContext.scopes ?? []}
           onBusyChange={setRoleManagementBusy}
           onRolesChanged={() => setTenantRoleRevision(value => value + 1)}
