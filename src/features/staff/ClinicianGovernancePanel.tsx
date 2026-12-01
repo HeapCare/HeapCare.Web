@@ -59,6 +59,21 @@ function identityLabel(account: TenantMembership | undefined, identityId: string
   return account ? `${account.subject} · ${account.role}` : `Account ${identityId.slice(0, 8)}…`;
 }
 
+async function listAllTenantAccounts(
+  baseUrl: string,
+  accessToken: string,
+  tenantId: string
+): Promise<TenantMembership[]> {
+  const first = await listTenantMemberships(baseUrl, accessToken, tenantId, 1);
+  if (first.totalPages <= 1) return first.items;
+  const remaining = await Promise.all(
+    Array.from({ length: first.totalPages - 1 }, (_, index) =>
+      listTenantMemberships(baseUrl, accessToken, tenantId, index + 2)
+    )
+  );
+  return [ ...first.items, ...remaining.flatMap(page => page.items) ];
+}
+
 export function ClinicianGovernancePanel({
   baseUrl, accessToken, tenantId, hospitalId, staff, departments, permissions, canReadAccounts, onBusyChange
 }: Props) {
@@ -104,13 +119,13 @@ export function ClinicianGovernancePanel({
         canReadIdentity ? listClinicianIdentityLinks(baseUrl, accessToken, tenantId, staff.id) : Promise.resolve([]),
         canReadCredential ? listProfessionalCredentialEvidence(baseUrl, accessToken, tenantId, staff.id) : Promise.resolve([]),
         canReadPrivilege ? listClinicalPrivileges(baseUrl, accessToken, tenantId, staff.id) : Promise.resolve([]),
-        canReadAccounts ? listTenantMemberships(baseUrl, accessToken, tenantId) : Promise.resolve({ items: [], page: 1, pageSize: 50, totalCount: 0, totalPages: 0 })
+        canReadAccounts ? listAllTenantAccounts(baseUrl, accessToken, tenantId) : Promise.resolve([])
       ]);
       setLinks(nextLinks);
       setCredentials(nextCredentials);
       setPrivileges(nextPrivileges);
-      setAccounts(memberPage.items.filter(account => account.isActive));
-      setSelectedIdentityId(current => current || memberPage.items.find(account => account.isActive)?.userIdentityId || "");
+      setAccounts(memberPage.filter(account => account.isActive && !!account.userIdentityId));
+      setSelectedIdentityId(current => current || memberPage.find(account => account.isActive && account.userIdentityId)?.userIdentityId || "");
     } catch (cause) {
       setError(errorMessage(cause));
     } finally {
@@ -207,7 +222,9 @@ export function ClinicianGovernancePanel({
       (!privilege.departmentId || !assignment.departmentId || assignment.departmentId === privilege.departmentId)
     );
 
-  const hasIdentityAndCredentialPrerequisites = activeLinkExists && verifiedCredentialExists;
+  const hasIdentityAndCredentialPrerequisites =
+    (!canReadIdentity || activeLinkExists) &&
+    (!canReadCredential || verifiedCredentialExists);
 
   return <section className="clinician-governance-panel" aria-label={`Clinician governance for ${staff.staffCode}`}>
     <div className="clinician-governance-heading">
