@@ -69,6 +69,7 @@ describe("hospital operations overview", () => {
     memberships.mockResolvedValue({
       items: [{
         id: "membership-1", issuer: "https://id.example.test", subject: "private-subject",
+        userIdentityId: "identity-1",
         role: "FacilityManager", isActive: true,
         createdAtUtc: "2026-01-01T00:00:00Z", updatedAtUtc: "2026-01-01T00:00:00Z",
         scopes: [{ scopeType: "Hospital", hospitalId: "hospital-1", departmentId: null }]
