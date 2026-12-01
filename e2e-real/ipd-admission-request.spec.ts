@@ -83,24 +83,22 @@ test.describe.serial("real Keycloak doctor-to-IPD admission desk workflow", () =
       ) &&
       response.request().method() === "GET"
     );
+    await expect(openEncounter).toBeEnabled();
+    await openEncounter.click();
+    expect((await encounterResponse).status()).toBe(200);
+
+    // Clinical details stay hidden until the user confirms the hospital patient identity.
+    // The signed-encounter IPD request panel loads its history only after that confirmation.
+    const identityConfirmed = page.getByRole("checkbox", {
+      name: "I have verified the patient identity before documenting"
+    });
+    await expect(identityConfirmed).toBeVisible();
     const historyResponse = page.waitForResponse(response =>
       new URL(response.url()).origin === "http://localhost:8081" &&
       new URL(response.url()).pathname === `/api/v1/hospitals/${manifest.hospitalAId}/ipd/admission-requests` &&
       response.request().method() === "GET"
     );
-    await expect(openEncounter).toBeEnabled();
-    await openEncounter.click();
-    expect((await encounterResponse).status()).toBe(200);
-
-    // Clinical history and the admission-request panel are deliberately hidden
-    // until the clinician confirms the identity against the hospital banner.
-    // Exercise that required patient-safety acknowledgement before expecting
-    // the admission-request history lookup.
-    const identityConfirmation = page.getByRole("checkbox", {
-      name: "I have verified the patient identity before documenting"
-    });
-    await expect(identityConfirmation).toBeVisible();
-    await identityConfirmation.check();
+    await identityConfirmed.check();
     expect((await historyResponse).status()).toBe(200);
 
     await expect(page.getByRole("heading", { name: "Consultation note" })).toBeVisible();
