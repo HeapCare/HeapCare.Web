@@ -21,7 +21,7 @@ vi.mock("../../api/heapcare", async importOriginal => {
 const request: InpatientAdmissionRequest = {
   id: "request-12345678",
   hospitalId: "hospital-1",
-  patientId: "patient-12345678",
+  patientId: "12345678-1234-1234-1234-123456789012",
   encounterId: "encounter-1",
   sourceDepartmentId: "department-1",
   requestedDepartmentId: "department-2",

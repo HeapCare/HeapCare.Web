@@ -45,6 +45,7 @@ export function InpatientAdmissionRequestPanel({
   const [success, setSuccess] = useState("");
 
   useEffect(() => {
+    if (encounter.status !== "Signed" && encounter.status !== "Closed") return;
     let active = true;
     setLoadingExisting(true);
     setLookupError("");
@@ -64,7 +65,7 @@ export function InpatientAdmissionRequestPanel({
         if (active) setLoadingExisting(false);
       });
     return () => { active = false; };
-  }, [baseUrl, accessToken, tenantId, hospitalId, encounter.id]);
+  }, [baseUrl, accessToken, tenantId, hospitalId, encounter.id, encounter.status]);
 
   const requestIsActive = existingRequest?.status === "Pending" || existingRequest?.status === "Approved";
   const submit = async () => {
