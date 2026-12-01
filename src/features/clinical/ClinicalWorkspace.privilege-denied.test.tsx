@@ -3,10 +3,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ComponentProps } from "react";
 import {
   ApiError,
-  addOpdEncounterAmendment,
-  cancelOpdEncounter,
-  closeOpdEncounter,
-  createOpdEncounterFromQueue,
   getDepartmentPatient,
   getOpdEncounterForQueue,
   listOpdPatientClinicalHistory,
