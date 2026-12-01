@@ -12,6 +12,17 @@ export interface OrganizationScope {
   departmentId: string | null;
 }
 
+export interface UserTenantRoleAssignment {
+  assignmentId: string;
+  roleId: string;
+  roleCode: string;
+  status: "Pending" | "Active" | "Revoked" | "Expired";
+  effectiveFromUtc: string;
+  effectiveUntilUtc: string | null;
+  scopes: OrganizationScope[];
+  permissions: string[];
+}
+
 export interface UserTenantContext {
   tenantId: string;
   tenantName: string;
@@ -19,6 +30,7 @@ export interface UserTenantContext {
   role: string;
   scopes: OrganizationScope[];
   permissions: string[];
+  roleAssignments?: UserTenantRoleAssignment[];
 }
 
 export interface TenantMembership {
