@@ -1292,7 +1292,10 @@ test("real Keycloak verified clinician completes the OPD e-prescription composer
 
   const workspace = page.locator(".prescription-workspace");
   await expect(workspace.getByRole("heading", { name: "Medication orders" })).toBeVisible();
-  await expect(workspace.getByText("No prescriptions have been created for this encounter.")).toBeVisible();
+  // The API acceptance fixture has already created a cancelled prescription,
+  // its signed replacement and an unverified draft on this same synthetic encounter.
+  // The browser journey must preserve and build on that history rather than assume an empty chart.
+  await expect(workspace.locator(".prescription-history-item").first()).toBeVisible();
   await workspace.getByRole("button", { name: "New draft" }).click();
 
   const catalogueSelect = workspace.locator("#prescription-medication");
