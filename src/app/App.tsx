@@ -18,7 +18,7 @@ import { TenantMembershipManagement } from "../features/memberships/TenantMember
 import { TenantRoleManagement } from "../features/memberships/TenantRoleManagement";
 import { PlatformTenantManagement } from "../features/platform/PlatformTenantManagement";
 import { PlatformOnboarding } from "../features/platform/PlatformOnboarding";
-import { readWorkspaceSelection, resolveDepartmentSelection, resolveHospitalSelection, resolveTenantSelection, writeWorkspaceSelection, WORKSPACE_TENANT_SELECTION_KEY, workspaceDepartmentSelectionKey, workspaceHospitalSelectionKey } from "./workspaceSelection";
+import { readWorkspaceSelection, resolveDepartmentSelection, resolveHospitalSelection, resolveTenantSelection, resolveTenantContextPermissions, writeWorkspaceSelection, WORKSPACE_TENANT_SELECTION_KEY, workspaceDepartmentSelectionKey, workspaceHospitalSelectionKey } from "./workspaceSelection";
 import { getCanonicalWorkspaceLocation, getRequestedWorkspaceSection, isWorkspaceModuleSection, resolveAuthorizedWorkspaceSection } from "./workspaceRoutes";
 import {
   ApiError,
@@ -349,7 +349,13 @@ function Workspace() {
 
   const selectedContext = contexts.find(value => value.tenantId === selectedTenantId);
   const selectedHospital = hospitals.find(value => value.id === selectedHospitalId);
-  const hasPermission = (permission:string) => selectedContext?.permissions?.includes(permission) ?? false;
+  const effectiveContextPermissions = resolveTenantContextPermissions(
+    selectedContext?.permissions ?? [],
+    selectedContext?.roleAssignments,
+    selectedHospitalId,
+    selectedDepartmentId
+  );
+  const hasPermission = (permission:string) => effectiveContextPermissions.includes(permission);
   const isClinicalWorkspace = hasPermission("encounter.read");
   const canReadPatients = hasPermission("patient.read");
   const canReadPatientIdentifiers = hasPermission("patient.identifier.read");
@@ -981,9 +987,9 @@ function Workspace() {
           />
         </div>}
 
-        {canReadBilling && selectedTenantId && selectedHospitalId && user && <div className="workspace-route" hidden={activeSection !== "billing"}><BillingWorkspace baseUrl={apiBaseUrl} accessToken={user.access_token} tenantId={selectedTenantId} hospitalId={selectedHospitalId} hospitalName={selectedHospital?.name ?? ""} departments={departments} departmentsLoading={departmentsLoading} permissions={selectedContext?.permissions??[]} preferredDepartmentId={selectedDepartmentId} onDepartmentChange={setSelectedDepartmentId} isActive={activeSection === "billing"}/></div>}
+        {canReadBilling && selectedTenantId && selectedHospitalId && user && <div className="workspace-route" hidden={activeSection !== "billing"}><BillingWorkspace baseUrl={apiBaseUrl} accessToken={user.access_token} tenantId={selectedTenantId} hospitalId={selectedHospitalId} hospitalName={selectedHospital?.name ?? ""} departments={departments} departmentsLoading={departmentsLoading} permissions={effectiveContextPermissions} preferredDepartmentId={selectedDepartmentId} onDepartmentChange={setSelectedDepartmentId} isActive={activeSection === "billing"}/></div>}
 
-        {isClinicalWorkspace && selectedTenantId && selectedHospitalId && user && <div className="workspace-route" hidden={activeSection !== "clinical"}><ClinicalWorkspace baseUrl={apiBaseUrl} accessToken={user.access_token} tenantId={selectedTenantId} hospitalId={selectedHospitalId} departments={departments} departmentsLoading={departmentsLoading} permissions={selectedContext?.permissions??[]} preferredDepartmentId={selectedDepartmentId} onDepartmentChange={setSelectedDepartmentId} onBusyChange={setClinicalBusy}/></div>}
+        {isClinicalWorkspace && selectedTenantId && selectedHospitalId && user && <div className="workspace-route" hidden={activeSection !== "clinical"}><ClinicalWorkspace baseUrl={apiBaseUrl} accessToken={user.access_token} tenantId={selectedTenantId} hospitalId={selectedHospitalId} departments={departments} departmentsLoading={departmentsLoading} permissions={effectiveContextPermissions} preferredDepartmentId={selectedDepartmentId} onDepartmentChange={setSelectedDepartmentId} onBusyChange={setClinicalBusy}/></div>}
 
         {canRegisterPatients && <div className="workspace-route" hidden={activeSection !== "patient-registration"}>
           <PatientRegistrationWorkspace
