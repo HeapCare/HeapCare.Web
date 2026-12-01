@@ -35,7 +35,10 @@ interface Props {
   onBusyChange: (busy: boolean) => void;
 }
 
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => {
+  const date = new Date();
+  return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, "0"), String(date.getDate()).padStart(2, "0")].join("-");
+};
 
 function errorMessage(error: unknown): string {
   if (error instanceof ApiError) {
@@ -195,13 +198,16 @@ export function ClinicianGovernancePanel({
     (!item.validFrom || item.validFrom <= todayValue) &&
     (!item.validUntil || item.validUntil >= todayValue)
   );
-  const hasCurrentAssignment = staff.isActive && staff.assignments.some(assignment =>
-    assignment.hospitalId === hospitalId &&
-    assignment.isActive &&
-    assignment.effectiveFrom <= todayValue &&
-    (!assignment.effectiveTo || assignment.effectiveTo >= todayValue)
-  );
-  const hasActivationPrerequisites = activeLinkExists && verifiedCredentialExists && hasCurrentAssignment;
+  const hasCurrentAssignmentFor = (privilege: ClinicalPrivilege) =>
+    staff.isActive && staff.assignments.some(assignment =>
+      assignment.hospitalId === privilege.hospitalId &&
+      assignment.isActive &&
+      assignment.effectiveFrom <= todayValue &&
+      (!assignment.effectiveTo || assignment.effectiveTo >= todayValue) &&
+      (!privilege.departmentId || !assignment.departmentId || assignment.departmentId === privilege.departmentId)
+    );
+
+  const hasIdentityAndCredentialPrerequisites = activeLinkExists && verifiedCredentialExists;
 
   return <section className="clinician-governance-panel" aria-label={`Clinician governance for ${staff.staffCode}`}>
     <div className="clinician-governance-heading">
@@ -297,7 +303,7 @@ export function ClinicianGovernancePanel({
         {privileges.map(item => <article className="governance-record" key={item.id}>
           <div><strong>{item.capabilityCode}</strong><small>{departments.find(value => value.id === item.departmentId)?.name || "Hospital-wide"} · {localDate(item.effectiveFrom)} to {localDate(item.effectiveUntil)}</small></div>
           <span className={`governance-status governance-status-${item.status.toLowerCase()}`}>{item.status}</span>
-          {canManagePrivilege && decisionReason.trim() && item.status === "Pending" && <button type="button" disabled={saving || !hasActivationPrerequisites} aria-describedby={!hasActivationPrerequisites ? `privilege-prerequisite-${item.id}` : undefined} onClick={() => void perform(
+          {canManagePrivilege && decisionReason.trim() && item.status === "Pending" && <button type="button" disabled={saving || !hasIdentityAndCredentialPrerequisites || !hasCurrentAssignmentFor(item)} aria-describedby={!hasIdentityAndCredentialPrerequisites || !hasCurrentAssignmentFor(item) ? `privilege-prerequisite-${item.id}` : undefined} onClick={() => void perform(
             () => reviewClinicalPrivilege(baseUrl, accessToken, tenantId, staff.id, item.id, "Active", decisionReason.trim()),
             "Clinical privilege activated. The API revalidated all linked identity, credential and assignment prerequisites."
           )}>Activate privilege</button>}
@@ -311,11 +317,11 @@ export function ClinicianGovernancePanel({
               "Clinical privilege revoked."
             )}>Revoke</button>
           </>}
-          {canManagePrivilege && decisionReason.trim() && item.status === "Suspended" && <button type="button" disabled={saving || !hasActivationPrerequisites} onClick={() => void perform(
+          {canManagePrivilege && decisionReason.trim() && item.status === "Suspended" && <button type="button" disabled={saving || !hasIdentityAndCredentialPrerequisites || !hasCurrentAssignmentFor(item)} onClick={() => void perform(
             () => reviewClinicalPrivilege(baseUrl, accessToken, tenantId, staff.id, item.id, "Active", decisionReason.trim()),
             "Clinical privilege reactivated."
           )}>Reactivate</button>}
-          {canManagePrivilege && item.status === "Pending" && !hasActivationPrerequisites && <p className="action-prerequisite-hint" id={`privilege-prerequisite-${item.id}`}>Activation blocked until the staff profile has a current assignment, an active identity link and verified in-date credential evidence. The API performs the final check.</p>}
+          {canManagePrivilege && item.status === "Pending" && (!hasIdentityAndCredentialPrerequisites || !hasCurrentAssignmentFor(item)) && <p className="action-prerequisite-hint" id={`privilege-prerequisite-${item.id}`}>Activation blocked until this staff profile has a current assignment at the requested hospital/department, an active identity link and verified in-date credential evidence. The API performs the final check.</p>}
         </article>)}
       </div>}
       {canManagePrivilege && <form className="governance-form" onSubmit={createPrivilege}>
@@ -331,10 +337,10 @@ export function ClinicianGovernancePanel({
       </form>}
     </section>}
 
-    {!loading && canApproveIdentity || (!loading && canManageCredential) || (!loading && canManagePrivilege) ? <div className="governance-review-reason">
+    {!loading && (canApproveIdentity || canManageCredential || canManagePrivilege) && <div className="governance-review-reason">
       <label htmlFor={`governance-decision-reason-${staff.id}`}>Independent decision reason code</label>
       <input id={`governance-decision-reason-${staff.id}`} value={decisionReason} onChange={event => setDecisionReason(event.target.value)} maxLength={100} placeholder="Enter a reason before review, activation, suspension or revocation" />
       <small>The API enforces different-actor review and records audit attribution. This field does not replace the server-side authorization checks.</small>
-    </div> : null}
+    </div>}
   </section>;
 }
