@@ -414,12 +414,7 @@ export function PrescriptionWorkspace({
           <div className="prescription-line-editor">
             <div>
               <label htmlFor="prescription-medication">Medication catalogue item</label>
-              <select id="prescription-medication" value={catalogueItemId} onChange={event => {
-                const nextId = event.target.value;
-                setCatalogueItemId(nextId);
-                const next = catalogue.find(item => item.id === nextId);
-                if (next && !route.trim()) setRoute(next.defaultRoute);
-              }} disabled={catalogueLoading || busy}>
+              <select id="prescription-medication" value={catalogueItemId} onChange={event => setCatalogueItemId(event.target.value)} disabled={catalogueLoading || busy}>
                 <option value="">Choose a hospital catalogue item</option>
                 {catalogue.map(item => <option key={item.id} value={item.id}>{item.displayName} · {item.strength} · {item.code}</option>)}
               </select>
