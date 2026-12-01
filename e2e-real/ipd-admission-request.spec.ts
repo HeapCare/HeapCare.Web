@@ -83,9 +83,15 @@ test.describe.serial("real Keycloak doctor-to-IPD admission desk workflow", () =
       ) &&
       response.request().method() === "GET"
     );
+    const historyResponse = page.waitForResponse(response =>
+      new URL(response.url()).origin === "http://localhost:8081" &&
+      new URL(response.url()).pathname === `/api/v1/hospitals/${manifest.hospitalAId}/ipd/admission-requests` &&
+      response.request().method() === "GET"
+    );
     await expect(openEncounter).toBeEnabled();
     await openEncounter.click();
     expect((await encounterResponse).status()).toBe(200);
+    expect((await historyResponse).status()).toBe(200);
 
     await expect(page.getByRole("heading", { name: "Consultation note" })).toBeVisible();
     await expect(page.locator(".clinical-patient-banner")).toContainText(manifest.ipdUiPatientFamilyName!);
@@ -95,16 +101,7 @@ test.describe.serial("real Keycloak doctor-to-IPD admission desk workflow", () =
     await expect(panel).toContainText("signed OPD encounter");
     await expect(panel).toContainText("does not admit the patient or reserve/allocate a bed");
 
-    const historyResponse = page.waitForResponse(response =>
-      new URL(response.url()).origin === "http://localhost:8081" &&
-      new URL(response.url()).pathname === `/api/v1/hospitals/${manifest.hospitalAId}/ipd/admission-requests` &&
-      response.request().method() === "GET"
-    );
-    // The panel performs the scoped history read when it mounts.
-    // It may already have completed by the time its heading becomes visible,
-    // so the assertion below also checks the rendered empty/request state.
     await expect(panel.getByLabel("Clinical reason for admission request *")).toBeVisible();
-    await historyResponse.then(async response => expect(response.status()).toBe(200));
 
     await panel.getByLabel("Clinical reason for admission request *").fill(requestReason);
     await panel.getByLabel("Intended inpatient department (optional)").selectOption(manifest.departmentAId!);
@@ -184,9 +181,9 @@ test.describe.serial("real Keycloak doctor-to-IPD admission desk workflow", () =
     expect(approved.approvalReason).toBe(decisionReason);
     expect(approved.admissionId).toBeTruthy();
 
-    await expect(desk.getByRole("status")).toContainText(
+    await expect(desk.getByText(
       "Admission approved and one inpatient episode created. Bed placement is still a separate step."
-    );
+    )).toBeVisible();
     await expect(row).toContainText("Approved");
     await expect(row).toContainText("No bed is assigned by this approval");
   });
