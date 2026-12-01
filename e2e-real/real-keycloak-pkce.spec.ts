@@ -627,7 +627,9 @@ for (const roleCase of persistedRoleBrowserCases) {
       await expect(cancellationCard.locator(".appointment-status")).toHaveText("Booked");
       await expect(cancellationCard).not.toContainText(manifest.appointmentManagementCancelPatientFamilyName ?? "");
 
-      await cancellationCard.getByRole("button", { name: "Cancel appointment" }).focus();
+      const cancelAppointmentButton = cancellationCard.getByRole("button", { name: "Cancel appointment" });
+      await expect(cancelAppointmentButton).toBeEnabled();
+      await cancelAppointmentButton.focus();
       await page.keyboard.press("Enter");
       await expect(cancellationCard.getByRole("button", { name: "Confirm cancellation" })).toBeVisible();
 
