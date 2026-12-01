@@ -55,8 +55,8 @@ function localDate(value: string | null): string {
   return value.slice(0, 10);
 }
 
-function identityLabel(account: TenantMembership | undefined, identityId: string): string {
-  return account ? `${account.subject} · ${account.role}` : `Account ${identityId.slice(0, 8)}…`;
+function identityLabel(account: TenantMembership | undefined): string {
+  return account ? `${account.subject} · ${account.role}` : "Linked tenant account";
 }
 
 async function listAllTenantAccounts(
@@ -244,7 +244,7 @@ export function ClinicianGovernancePanel({
         {links.map(link => {
           const account = accounts.find(value => value.userIdentityId === link.userIdentityId);
           return <article className="governance-record" key={link.id}>
-            <div><strong>{identityLabel(account, link.userIdentityId)}</strong><small>Requested {new Date(link.requestedAtUtc).toLocaleString()} · {link.reasonCode || "No reason code"}</small></div>
+            <div><strong>{identityLabel(account)}</strong><small>Requested {new Date(link.requestedAtUtc).toLocaleString()} · {link.reasonCode || "No reason code"}</small></div>
             <span className={`governance-status governance-status-${link.status.toLowerCase()}`}>{link.status}</span>
             {canApproveIdentity && decisionReason.trim() && link.status === "Pending" && <>
               <button type="button" disabled={saving} onClick={() => void perform(
@@ -285,7 +285,9 @@ export function ClinicianGovernancePanel({
         {credentials.length === 0 && <p className="inline-status">No credential evidence has been recorded.</p>}
         {credentials.map(item => <article className="governance-record" key={item.id}>
           <div><strong>{item.evidenceType} · {item.issuingAuthority}</strong><small>Valid {localDate(item.validFrom)} to {localDate(item.validUntil)} · {item.verifiedAtUtc ? `Verified ${new Date(item.verifiedAtUtc).toLocaleDateString()}` : "Not verified"}</small></div>
-          <span className={`governance-status governance-status-${item.status.toLowerCase()}`}>{item.status}</span>
+          <span className={`governance-status governance-status-${(item.status === "Verified" && item.validUntil && item.validUntil < todayValue ? "expired" : item.status === "Verified" && item.validFrom && item.validFrom > todayValue ? "not-yet-valid" : item.status).toLowerCase()}`}>
+            {item.status === "Verified" && item.validUntil && item.validUntil < todayValue ? "Expired" : item.status === "Verified" && item.validFrom && item.validFrom > todayValue ? "Not yet valid" : item.status}
+          </span>
           {canManageCredential && decisionReason.trim() && item.status === "Pending" && <>
             <button type="button" disabled={saving} onClick={() => void perform(
               () => reviewProfessionalCredentialEvidence(baseUrl, accessToken, tenantId, staff.id, item.id, true, decisionReason.trim()),
@@ -319,7 +321,9 @@ export function ClinicianGovernancePanel({
         {privileges.length === 0 && <p className="inline-status">No clinical privilege requests have been recorded.</p>}
         {privileges.map(item => <article className="governance-record" key={item.id}>
           <div><strong>{item.capabilityCode}</strong><small>{departments.find(value => value.id === item.departmentId)?.name || "Hospital-wide"} · {localDate(item.effectiveFrom)} to {localDate(item.effectiveUntil)}</small></div>
-          <span className={`governance-status governance-status-${item.status.toLowerCase()}`}>{item.status}</span>
+          <span className={`governance-status governance-status-${(item.status === "Active" && item.effectiveUntil && item.effectiveUntil < todayValue ? "expired" : item.status).toLowerCase()}`}>
+            {item.status === "Active" && item.effectiveUntil && item.effectiveUntil < todayValue ? "Expired" : item.status}
+          </span>
           {canManagePrivilege && decisionReason.trim() && item.status === "Pending" && <button type="button" disabled={saving || !hasIdentityAndCredentialPrerequisites || !hasCurrentAssignmentFor(item)} aria-describedby={!hasIdentityAndCredentialPrerequisites || !hasCurrentAssignmentFor(item) ? `privilege-prerequisite-${item.id}` : undefined} onClick={() => void perform(
             () => reviewClinicalPrivilege(baseUrl, accessToken, tenantId, staff.id, item.id, "Active", decisionReason.trim()),
             "Clinical privilege activated. The API revalidated all linked identity, credential and assignment prerequisites."
