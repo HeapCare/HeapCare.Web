@@ -112,7 +112,7 @@ test.describe.serial("real Keycloak clinician governance and doctor onboarding",
   test("a different HospitalAdmin independently approves the identity link", async ({ page }) => {
     expect(identityLinkId, "the requester test must create an identity link first").toBeTruthy();
     const manifest = loadManifest();
-    const panel = await openStaffGovernance(page, manifest, "tenant-a-admin");
+    const panel = await openStaffGovernance(page, manifest, "clinician-reviewer");
     await expect(panel).toContainText(identityReason);
     await panel.getByLabel("Independent decision reason code").fill(identityDecisionReason);
 
@@ -156,7 +156,7 @@ test.describe.serial("real Keycloak clinician governance and doctor onboarding",
   test("a different HospitalAdmin verifies the professional credential evidence", async ({ page }) => {
     expect(credentialEvidenceId, "the requester test must register credential evidence first").toBeTruthy();
     const manifest = loadManifest();
-    const panel = await openStaffGovernance(page, manifest, "tenant-a-admin");
+    const panel = await openStaffGovernance(page, manifest, "clinician-reviewer");
     await expect(panel).toContainText("Professional registration");
     await panel.getByLabel("Independent decision reason code").fill(credentialDecisionReason);
 
@@ -203,7 +203,7 @@ test.describe.serial("real Keycloak clinician governance and doctor onboarding",
   test("a different HospitalAdmin activates the privilege after all prerequisites are met", async ({ page }) => {
     expect(clinicalPrivilegeId, "the requester test must create a pending clinical privilege first").toBeTruthy();
     const manifest = loadManifest();
-    const panel = await openStaffGovernance(page, manifest, "tenant-a-admin");
+    const panel = await openStaffGovernance(page, manifest, "clinician-reviewer");
     await expect(panel).toContainText("Pending");
     await panel.getByLabel("Independent decision reason code").fill(privilegeDecisionReason);
 
