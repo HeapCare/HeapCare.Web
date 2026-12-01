@@ -142,14 +142,8 @@ test.describe.serial("real Keycloak doctor-to-IPD admission desk workflow", () =
     expect(manifest.tenantAId).toBeTruthy();
     expect(manifest.hospitalAId).toBeTruthy();
 
-    await signIn(page, coordinator!);
-    await page.locator("#tenant-select").selectOption(manifest.tenantAId!);
-    await expect(page.locator("#hospital-select")).toHaveValue(manifest.hospitalAId!);
-
-    const admissionsLink = page.getByRole("link", { name: "IPD admissions" });
-    await expect(admissionsLink).toBeVisible();
-    await admissionsLink.click();
-
+    // The admissions workspace mounts as soon as the coordinator has an active hospital context,
+    // even while its navigation section is hidden. Observe the request before sign-in/selection.
     const listResponse = page.waitForResponse(response => {
       const url = new URL(response.url());
       return url.origin === "http://localhost:8081" &&
@@ -157,9 +151,17 @@ test.describe.serial("real Keycloak doctor-to-IPD admission desk workflow", () =
         url.searchParams.get("status") === "Pending" &&
         response.request().method() === "GET";
     });
+    await signIn(page, coordinator!);
+    await page.locator("#tenant-select").selectOption(manifest.tenantAId!);
+    await expect(page.locator("#hospital-select")).toHaveValue(manifest.hospitalAId!);
+    expect((await listResponse).status()).toBe(200);
+
+    const admissionsLink = page.getByRole("link", { name: "IPD admissions" });
+    await expect(admissionsLink).toBeVisible();
+    await admissionsLink.click();
+
     const desk = page.locator("#admissions");
     await expect(desk.getByRole("heading", { name: "Admission requests" })).toBeVisible();
-    expect((await listResponse).status()).toBe(200);
 
     const row = desk.locator(".admission-request-row").filter({ hasText: requestReason });
     await expect(row).toBeVisible();
