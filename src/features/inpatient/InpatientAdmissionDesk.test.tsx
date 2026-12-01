@@ -89,7 +89,7 @@ describe("InpatientAdmissionDesk", () => {
   it("shows scoped request details without exposing patient demographics", async () => {
     renderDesk(["inpatient.read"]);
     expect(await screen.findByText("Synthetic admission reason")).toBeInTheDocument();
-    expect(screen.getByText(/Patient reference 12345678/)).toBeInTheDocument();
+    expect(screen.getByText(/Patient identity is not disclosed in this request list/)).toBeInTheDocument();
     expect(screen.queryByText("Jane Doe")).not.toBeInTheDocument();
     expect(screen.queryByText("Review decision")).not.toBeInTheDocument();
   });

@@ -31,10 +31,6 @@ function formatDate(value: string): string {
   return Number.isNaN(date.getTime()) ? "Date unavailable" : date.toLocaleString();
 }
 
-function patientReference(patientId: string): string {
-  return patientId ? patientId.slice(0, 8).toUpperCase() : "Unavailable";
-}
-
 export function InpatientAdmissionDesk({
   baseUrl,
   accessToken,
@@ -148,7 +144,7 @@ export function InpatientAdmissionDesk({
               <div className="encounter-heading">
                 <div>
                   <strong>Request {request.id.slice(0, 8).toUpperCase()}</strong>
-                  <p className="helper-text">Patient reference {patientReference(request.patientId)} · Submitted {formatDate(request.requestedAtUtc)}</p>
+                  <p className="helper-text">Patient identity is not disclosed in this request list · Submitted {formatDate(request.requestedAtUtc)}</p>
                 </div>
                 <span className={"queue-status queue-status-" + request.status.toLowerCase()}>{request.status}</span>
               </div>
