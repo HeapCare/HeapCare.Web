@@ -228,6 +228,7 @@ describe("PrescriptionWorkspace", () => {
   it("explains the verified clinician gate when API signing is denied", async () => {
     signMock.mockRejectedValueOnce(new ApiError(403));
     renderComposer();
+    expect(await screen.findByRole("option", { name: /Synthetic catalogue item/ })).toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText("Medication catalogue item"), {
       target: { value: catalogueItem.id }
