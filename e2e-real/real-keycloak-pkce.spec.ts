@@ -33,6 +33,11 @@ type BrowserUserManifest = {
   clinicalQueueTokenNumber?: number;
   clinicalQueueDateLocal?: string;
   clinicalPatientFamilyName?: string;
+  prescriptionQueueEntryId?: string;
+  prescriptionQueueTokenNumber?: number;
+  prescriptionQueueDateLocal?: string;
+  prescriptionPatientFamilyName?: string;
+  prescriptionCatalogueCode?: string;
 };
 
 function loadBrowserUserManifest(): BrowserUserManifest {
