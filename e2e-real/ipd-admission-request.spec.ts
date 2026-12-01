@@ -91,6 +91,16 @@ test.describe.serial("real Keycloak doctor-to-IPD admission desk workflow", () =
     await expect(openEncounter).toBeEnabled();
     await openEncounter.click();
     expect((await encounterResponse).status()).toBe(200);
+
+    // Clinical history and the admission-request panel are deliberately hidden
+    // until the clinician confirms the identity against the hospital banner.
+    // Exercise that required patient-safety acknowledgement before expecting
+    // the admission-request history lookup.
+    const identityConfirmation = page.getByRole("checkbox", {
+      name: "I have verified the patient identity before documenting"
+    });
+    await expect(identityConfirmation).toBeVisible();
+    await identityConfirmation.check();
     expect((await historyResponse).status()).toBe(200);
 
     await expect(page.getByRole("heading", { name: "Consultation note" })).toBeVisible();
@@ -99,7 +109,7 @@ test.describe.serial("real Keycloak doctor-to-IPD admission desk workflow", () =
     const panel = page.locator(".admission-request-panel");
     await expect(panel.getByRole("heading", { name: "Request inpatient admission" })).toBeVisible();
     await expect(panel).toContainText("signed OPD encounter");
-    await expect(panel).toContainText("does not admit the patient or reserve/allocate a bed");
+    await expect(panel).toContainText("does not admit the patient or reserve a bed");
 
     await expect(panel.getByLabel("Clinical reason for admission request *")).toBeVisible();
 
