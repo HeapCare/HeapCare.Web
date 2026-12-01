@@ -1334,6 +1334,15 @@ test("real Keycloak verified clinician completes the OPD e-prescription composer
   await workspace.getByRole("button", { name: "New draft" }).click();
 
   const catalogueSelect = workspace.locator("#prescription-medication");
+  await workspace.locator("#prescription-catalogue-search").fill(manifest.prescriptionCatalogueCode!);
+  const catalogueSearchResponse = page.waitForResponse(response => {
+    const url = new URL(response.url());
+    return url.origin === "http://localhost:8081" &&
+      url.pathname.includes("/medication-catalogue") &&
+      response.request().method() === "GET";
+  });
+  await workspace.getByRole("button", { name: "Search", exact: true }).click();
+  expect((await catalogueSearchResponse).status()).toBe(200);
   const catalogueOption = catalogueSelect.locator("option").filter({ hasText: manifest.prescriptionCatalogueCode! });
   await expect(catalogueOption).toHaveCount(1);
   const catalogueItemId = await catalogueOption.getAttribute("value");
