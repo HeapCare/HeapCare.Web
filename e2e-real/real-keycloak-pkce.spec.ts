@@ -1338,7 +1338,7 @@ test("real Keycloak verified clinician completes the OPD e-prescription composer
   const catalogueSearchResponse = page.waitForResponse(response => {
     const url = new URL(response.url());
     return url.origin === "http://localhost:8081" &&
-      url.pathname.includes("/medication-catalogue") &&
+      url.pathname.includes("/medications/catalogue") &&
       response.request().method() === "GET";
   });
   await workspace.getByRole("button", { name: "Search", exact: true }).click();
