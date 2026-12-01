@@ -17,13 +17,19 @@ export default defineConfig({
   retries: 0,
   timeout: 90_000,
   expect: { timeout: 25_000 },
-  reporter: [["list"]],
-  outputDir: "test-results-real-oidc",
+  reporter: [
+    ["list"],
+    ["html", { outputFolder: "playwright-report-real-oidc/" + selectedBrowser, open: "never" }]
+  ],
+  // Keep browser outputs separate because the Local acceptance workflow runs
+  // Chromium, Firefox and WebKit sequentially in the same checkout.
+  outputDir: "test-results-real-oidc/" + selectedBrowser,
   use: {
     baseURL: "http://localhost:8080",
     browserName: selectedBrowser as (typeof supportedBrowsers)[number],
     trace: "retain-on-failure",
-    screenshot: "only-on-failure",
+    // Capture each synthetic acceptance journey for the downloadable QA report.
+    screenshot: "on",
     video: "off"
   }
 });

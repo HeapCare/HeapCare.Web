@@ -844,3 +844,56 @@ button:not(:disabled):active{transform:translateY(1px)}
 .clinical-history-more button:disabled{opacity:.5;cursor:not-allowed}
 .clinical-history-more button:focus-visible{outline:3px solid #7bd4c8;outline-offset:2px}
 @media(max-width:600px){.clinical-history-heading{flex-direction:column}.clinical-history-item{align-items:flex-start;flex-direction:column}.clinical-history-item-meta{justify-content:flex-start}}
+
+
+/* OPD e-prescription composer: encounter-bound, permission-gated authoring. */
+.prescription-workspace{display:grid;gap:15px;margin-top:18px;border:1px solid #dce8ec;background:#fbfdfd}
+.prescription-workspace-heading,.prescription-list-heading,.prescription-draft-line-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.prescription-workspace-heading h4,.prescription-editor h5,.prescription-signed-panel h5,.prescription-cancelled-panel h5{margin:3px 0 5px;color:#193247}
+.prescription-workspace-heading .helper-text{margin:5px 0 0;max-width:760px}
+.prescription-list{display:grid;gap:10px;padding:13px;border:1px solid #e0e9ed;border-radius:9px;background:#fff}
+.prescription-list-heading strong,.prescription-draft-lines>strong,.prescription-handoff-list>strong{font-size:12px;color:#29495e}
+.prescription-history-item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 2px;border-top:1px solid #edf1f3}
+.prescription-history-item>div{display:grid;grid-template-columns:auto auto;align-items:center;justify-content:start;gap:4px 9px;min-width:0}
+.prescription-history-item>div strong{color:#193247;font-size:11px}
+.prescription-history-item small{grid-column:1/-1;color:#718795;font-size:10px}
+.prescription-status{display:inline-flex;align-items:center;width:max-content;border:1px solid #d9e5e9;border-radius:20px;padding:3px 7px;background:#f6f9fa;color:#4d6675;font-size:9px;font-weight:800}
+.prescription-status-draft{background:#f4f8fb;color:#426377}
+.prescription-status-signed{background:#edf7f3;border-color:#cfe8dd;color:#226b59}
+.prescription-status-cancelled{background:#fbf5ef;border-color:#eadccc;color:#805c37}
+.prescription-editor,.prescription-signed-panel,.prescription-cancelled-panel{display:grid;gap:12px;padding:14px;border:1px solid #e1e9ed;border-radius:9px;background:#fff}
+.prescription-editor h5,.prescription-signed-panel h5,.prescription-cancelled-panel h5{font-size:13px}
+.prescription-catalogue-search{display:grid;gap:7px}
+.prescription-catalogue-search-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.prescription-line-editor{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.prescription-line-editor>div,.prescription-draft-line-grid>label{display:grid;align-content:start;gap:5px;min-width:0}
+.prescription-line-editor label,.prescription-cancel-controls label,.prescription-draft-line-grid label{font-size:11px;font-weight:750;color:#37566a}
+.prescription-line-editor small{color:#718795;font-size:10px}
+.prescription-line-editor input,.prescription-line-editor select,.prescription-line-editor textarea,
+.prescription-cancel-controls textarea,.prescription-draft-line-grid input,.prescription-draft-line-grid textarea{
+  width:100%;min-width:0;min-height:38px;border:1px solid #ccdbe1;border-radius:7px;background:#fff;color:#193247;padding:8px 10px;font:inherit;font-size:12px
+}
+.prescription-line-editor textarea,.prescription-cancel-controls textarea,.prescription-draft-line-grid textarea{resize:vertical}
+.prescription-instructions{grid-column:1/-1}
+.prescription-draft-lines{display:grid;gap:10px}
+.prescription-draft-line{display:grid;gap:10px;padding:12px;border:1px solid #e3ecef;border-radius:8px;background:#fbfdfd}
+.prescription-draft-line-heading{align-items:center}
+.prescription-draft-line-heading strong{font-size:11px;color:#193247}
+.prescription-draft-line-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.prescription-cancel-controls{display:grid;gap:8px}
+.prescription-handoff-list{display:grid;gap:9px;padding:12px;border:1px solid #e1e9ed;border-radius:9px;background:#fff}
+.prescription-handoff-item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;padding:8px 0;border-top:1px solid #edf1f3;font-size:10px}
+.prescription-handoff-item>span:first-child{font-weight:750;color:#37566a}
+.prescription-handoff-item small{grid-column:1/-1;color:#718795}
+.prescription-workspace input:focus-visible,.prescription-workspace select:focus-visible,.prescription-workspace textarea:focus-visible,.prescription-workspace button:focus-visible{outline:3px solid #7bd4c8;outline-offset:2px}
+@media(max-width:720px){
+  .prescription-line-editor{grid-template-columns:1fr}
+  .prescription-draft-line-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .prescription-workspace-heading{flex-direction:column}
+}
+@media(max-width:480px){
+  .prescription-catalogue-search-row{grid-template-columns:1fr}
+  .prescription-draft-line-grid{grid-template-columns:1fr}
+  .prescription-history-item{align-items:flex-start;flex-direction:column}
+  .prescription-history-item>button{align-self:flex-start}
+}

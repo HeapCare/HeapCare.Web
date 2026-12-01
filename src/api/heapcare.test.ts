@@ -6,6 +6,14 @@ import { cancelAppointment, createAvailabilitySession, listAppointments, listSta
 import { activatePlatformTenant,bootstrapPlatformOperator,closePlatformTenant,createDepartment,createHospital,createPlatformTenant,getPlatformOperatorStatus,listPlatformTenants,provisionInitialTenantAdministrator,suspendPlatformTenant } from "./heapcare";
 import { createBed, createRoom, createWard, deleteBed, deleteDepartment, deleteHospital, deleteRoom, deleteWard, getDepartment, getHospital, listBeds, listRooms, listWards, updateBed, updateDepartment, updateHospital, updateRoom, updateWard } from "./heapcare";
 import { createTenantMembership, createTenantRoleAssignment, deactivateTenantMembership, expireTenantRoleAssignment, listTenantMemberships, listTenantRoleAssignments, listTenantRoleAssignmentHistory, reactivateTenantMembership, revokeTenantRoleAssignment, updateTenantMembership, updateTenantRoleAssignmentScopes } from "./heapcare";
+import {
+  cancelOpdPrescription,
+  createOpdPrescriptionDraft,
+  listMedicationCatalogue,
+  listOpdPrescriptionsForEncounter,
+  signOpdPrescription,
+  updateOpdPrescriptionDraft
+} from "./heapcare";
 import { addOpdEncounterAmendment,cancelOpdEncounter,closeOpdEncounter,createOpdEncounterFromQueue,getDepartmentPatient,getHospitalPatient,getInvoiceForVisit,listBillingPayments,listOpdPatientClinicalHistory,getOpdEncounterForQueue,signOpdEncounter,updateOpdEncounterNote,assignPatientMedicalRecordNumber,findPatientByMrn,bookAppointment,checkInAppointment,checkPatientDuplicateCandidates,createWalkIn,getAppointmentSlots,getCurrentUserTenantContexts,getHospitals,listAvailabilitySessions,listDepartments,listQueue,registerPatient,searchPatients,transitionQueueEntry } from "./heapcare";
 
 describe("HeapCare API client",()=>{
@@ -676,6 +684,58 @@ describe("platform onboarding API client",()=>{
   expect(new Headers(options.headers).get("X-Tenant-ID")).toBe("tenant-1");
   expect(new Headers(options.headers).get("Authorization")).toBe("Bearer token");
   expect(options.credentials).toBe("omit");
+ });
+
+
+ it("uses hospital and tenant scope for medication catalogue search",async()=>{
+  const page={items:[{id:"med-1",hospitalId:"hospital-1",code:"MED-01",displayName:"Synthetic catalogue item",genericName:"Synthetic generic",brandName:null,dosageForm:"Tablet",strength:"Test strength",defaultRoute:"Oral",isActive:true}],page:1,pageSize:25,totalCount:1,totalPages:1};
+  fetchMock.mockResolvedValueOnce(new Response(JSON.stringify(page),{status:200}));
+  const result=await listMedicationCatalogue("https://api.example.test","access-token","tenant-123","hospital-456","synthetic medication");
+  expect(result.items[0].code).toBe("MED-01");
+  const [url,options]=fetchMock.mock.calls[0] as [string,RequestInit];
+  expect(url).toBe("https://api.example.test/api/v1/hospitals/hospital-456/medications/catalogue?page=1&pageSize=25&search=synthetic+medication");
+  expect(options.method).toBe("GET");
+  expect(new Headers(options.headers).get("X-Tenant-ID")).toBe("tenant-123");
+  expect(options.cache).toBe("no-store");
+  expect(options.credentials).toBe("omit");
+ });
+
+ it("creates, lists, updates, signs and cancels prescriptions through hospital-scoped routes",async()=>{
+  const input={encounterId:"encounter-1",reissueOfPrescriptionId:null,items:[{
+    medicationCatalogueItemId:"med-1",dose:"Clinician entered dose",route:"Oral",
+    frequency:"Clinician entered frequency",durationDays:3,quantity:3,instructions:null
+  }]};
+  const draft={id:"rx-1",hospitalId:"hospital-1",departmentId:"department-1",patientId:"patient-1",encounterId:"encounter-1",prescriptionNumber:"RX-0001",status:"Draft",reissueOfPrescriptionId:null,prescriberIssuer:"https://identity.example.test",prescriberSubject:"doctor-sub",prescriberStaffProfileId:"staff-1",createdAtUtc:"2026-12-01T00:00:00Z",signedAtUtc:null,signedByIssuer:null,signedBySubject:null,cancelledAtUtc:null,cancelledByIssuer:null,cancelledBySubject:null,cancellationReason:null,items:[],pharmacyHandoffs:[]};
+  fetchMock.mockResolvedValueOnce(new Response(JSON.stringify(draft),{status:201}));
+  const created=await createOpdPrescriptionDraft("https://api.example.test","token","tenant-1","hospital-1",input);
+  expect(created.status).toBe("Draft");
+  fetchMock.mockResolvedValueOnce(new Response(JSON.stringify([draft]),{status:200}));
+  expect(await listOpdPrescriptionsForEncounter("https://api.example.test","token","tenant-1","hospital-1","encounter-1")).toHaveLength(1);
+  fetchMock.mockResolvedValueOnce(new Response(JSON.stringify(draft),{status:200}));
+  await updateOpdPrescriptionDraft("https://api.example.test","token","tenant-1","hospital-1","rx-1",{items:input.items});
+  fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({...draft,status:"Signed",signedAtUtc:"2026-12-01T01:00:00Z",pharmacyHandoffs:[{id:"handoff-1",eventType:"PrescriptionSigned",status:"Pending",createdAtUtc:"2026-12-01T01:00:00Z",acknowledgedAtUtc:null}]}),{status:200}));
+  const signed=await signOpdPrescription("https://api.example.test","token","tenant-1","hospital-1","rx-1");
+  expect(signed.pharmacyHandoffs[0].status).toBe("Pending");
+  fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({...draft,status:"Cancelled",cancellationReason:"Clinician entered reason"}),{status:200}));
+  const cancelled=await cancelOpdPrescription("https://api.example.test","token","tenant-1","hospital-1","rx-1",{reason:"Clinician entered reason"});
+  expect(cancelled.status).toBe("Cancelled");
+
+  const calls=fetchMock.mock.calls as [string,RequestInit][];
+  expect(calls.map(([url,options])=>[url,options.method])).toEqual([
+    ["https://api.example.test/api/v1/hospitals/hospital-1/opd/prescriptions","POST"],
+    ["https://api.example.test/api/v1/hospitals/hospital-1/opd/encounters/encounter-1/prescriptions","GET"],
+    ["https://api.example.test/api/v1/hospitals/hospital-1/opd/prescriptions/rx-1","PUT"],
+    ["https://api.example.test/api/v1/hospitals/hospital-1/opd/prescriptions/rx-1/sign","POST"],
+    ["https://api.example.test/api/v1/hospitals/hospital-1/opd/prescriptions/rx-1/cancel","POST"]
+  ]);
+  expect(JSON.parse(String(calls[0][1].body))).toEqual(input);
+  expect(JSON.parse(String(calls[2][1].body))).toEqual({items:input.items});
+  expect(JSON.parse(String(calls[4][1].body))).toEqual({reason:"Clinician entered reason"});
+  for(const [,options] of calls){
+    expect(new Headers(options.headers).get("X-Tenant-ID")).toBe("tenant-1");
+    expect(options.cache).toBe("no-store");
+    expect(options.credentials).toBe("omit");
+  }
  });
 
 });
