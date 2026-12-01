@@ -173,7 +173,7 @@ describe("ClinicalWorkspace clinical privilege denial", () => {
     expect(screen.getByRole("alert")).toHaveTextContent(
       "active verified clinician identity, in-date credential and OPD signing privilege"
     );
-    expect(screen.getByRole("status", { name: "Queue status: InProgress" })).toBeInTheDocument();
+    expect(screen.getByRole("status", { name: "Clinical queue status: InProgress" })).toBeInTheDocument();
     expect(screen.queryByText("Encounter signed. The original note is now read-only.")).not.toBeInTheDocument();
     expect(updateNoteMock).toHaveBeenCalledWith(
       "https://api.heapcare.test",
