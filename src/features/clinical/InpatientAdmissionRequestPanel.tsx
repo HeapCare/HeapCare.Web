@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import {
   ApiError,
+  cancelInpatientAdmissionRequest,
   createInpatientAdmissionRequest,
   listInpatientAdmissionRequests,
   type Department,
@@ -43,6 +44,8 @@ export function InpatientAdmissionRequestPanel({
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState("");
   const [success, setSuccess] = useState("");
+  const [cancelReason, setCancelReason] = useState("");
+  const [cancelling, setCancelling] = useState(false);
 
   useEffect(() => {
     if (encounter.status !== "Signed" && encounter.status !== "Closed") return;
@@ -100,6 +103,36 @@ export function InpatientAdmissionRequestPanel({
     }
   };
 
+  const cancel = async () => {
+    if (
+      !existingRequest ||
+      existingRequest.status !== "Pending" ||
+      !cancelReason.trim() ||
+      submitting ||
+      cancelling
+    ) return;
+    setCancelling(true);
+    setSubmitError("");
+    setSuccess("");
+    try {
+      const cancelled = await cancelInpatientAdmissionRequest(
+        baseUrl,
+        accessToken,
+        tenantId,
+        hospitalId,
+        existingRequest.id,
+        { reason: cancelReason.trim() }
+      );
+      setExistingRequest(cancelled);
+      setCancelReason("");
+      setSuccess("Admission request cancelled. You may submit a new request if the clinical plan changes.");
+    } catch (error) {
+      setSubmitError(errorMessage(error));
+    } finally {
+      setCancelling(false);
+    }
+  };
+
   if (encounter.status !== "Signed" && encounter.status !== "Closed") return null;
 
   return (
@@ -129,6 +162,32 @@ export function InpatientAdmissionRequestPanel({
           {existingRequest.status === "Cancelled" && existingRequest.cancellationReason && (
             <p className="inline-status">Previous cancellation: {existingRequest.cancellationReason}</p>
           )}
+        </div>
+      )}
+      {existingRequest?.status === "Pending" && (
+        <div className="clinical-note-grid">
+          <div>
+            <label htmlFor="ipd-request-cancel-reason">Reason for cancelling pending admission request *</label>
+            <textarea
+              id="ipd-request-cancel-reason"
+              rows={2}
+              maxLength={500}
+              value={cancelReason}
+              onChange={event => setCancelReason(event.target.value)}
+              disabled={cancelling || submitting}
+            />
+            <small>{cancelReason.length}/500</small>
+          </div>
+          <div className="registration-actions">
+            <button
+              type="button"
+              className="secondary-action"
+              onClick={cancel}
+              disabled={cancelling || submitting || !cancelReason.trim()}
+            >
+              {cancelling ? "Cancelling…" : "Cancel pending request"}
+            </button>
+          </div>
         </div>
       )}
       {!requestIsActive && !loadingExisting && !lookupError && (
