@@ -1508,6 +1508,23 @@ export function rejectInpatientAdmissionRequest(
   );
 }
 
+export function cancelInpatientAdmissionRequest(
+  baseUrl: string,
+  accessToken: string,
+  tenantId: string,
+  hospitalId: string,
+  requestId: string,
+  input: InpatientAdmissionRequestDecisionInput
+): Promise<InpatientAdmissionRequest> {
+  return postJson(
+    baseUrl,
+    `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/ipd/admission-requests/${encodeURIComponent(requestId)}/cancel`,
+    accessToken,
+    tenantId,
+    input
+  );
+}
+
 export function getDepartmentPatient(
   baseUrl:string,accessToken:string,tenantId:string,hospitalId:string,departmentId:string,patientId:string
 ):Promise<Patient>{
