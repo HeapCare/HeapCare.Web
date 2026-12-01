@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import {
   readWorkspaceSelection, resolveDepartmentSelection, resolveHospitalSelection, resolveTenantSelection,
-  writeWorkspaceSelection, WORKSPACE_TENANT_SELECTION_KEY, workspaceDepartmentSelectionKey, workspaceHospitalSelectionKey
+  resolveTenantContextPermissions, writeWorkspaceSelection, WORKSPACE_TENANT_SELECTION_KEY,
+  workspaceDepartmentSelectionKey, workspaceHospitalSelectionKey
 } from "./workspaceSelection";
 
 describe("workspace context selection", () => {
@@ -42,6 +43,74 @@ describe("workspace context selection", () => {
     expect(resolveDepartmentSelection(departments, "", "")).toBe("");
     expect(resolveDepartmentSelection([{ id: "department-a" }], "", "")).toBe("department-a");
     expect(resolveDepartmentSelection([], "", "department-a")).toBe("");
+  });
+
+  it("includes assignment permissions only when that assignment covers the selected hospital and department", () => {
+    const now = Date.parse("2026-12-01T12:00:00.000Z");
+    const assignments = [
+      {
+        status: "Active",
+        effectiveFromUtc: "2026-11-01T00:00:00.000Z",
+        effectiveUntilUtc: null,
+        scopes: [{ scopeType: "Hospital" as const, hospitalId: "hospital-a", departmentId: null }],
+        permissions: ["medication.catalogue.read"]
+      },
+      {
+        status: "Active",
+        effectiveFromUtc: "2026-11-01T00:00:00.000Z",
+        effectiveUntilUtc: null,
+        scopes: [{ scopeType: "Department" as const, hospitalId: "hospital-a", departmentId: "department-a" }],
+        permissions: ["prescription.manage", "prescription.sign"]
+      }
+    ];
+
+    expect(resolveTenantContextPermissions(
+      ["encounter.read"], assignments, "hospital-a", "department-a", now
+    )).toEqual([
+      "encounter.read",
+      "medication.catalogue.read",
+      "prescription.manage",
+      "prescription.sign"
+    ]);
+
+    expect(resolveTenantContextPermissions(
+      ["encounter.read"], assignments, "hospital-a", "department-b", now
+    )).toEqual(["encounter.read", "medication.catalogue.read"]);
+
+    expect(resolveTenantContextPermissions(
+      ["encounter.read"], assignments, "hospital-b", "department-a", now
+    )).toEqual(["encounter.read"]);
+  });
+
+  it("excludes pending, future and expired assignment grants from the visible permission set", () => {
+    const now = Date.parse("2026-12-01T12:00:00.000Z");
+    const assignments = [
+      {
+        status: "Pending",
+        effectiveFromUtc: "2026-11-01T00:00:00.000Z",
+        effectiveUntilUtc: null,
+        scopes: [{ scopeType: "Tenant" as const, hospitalId: null, departmentId: null }],
+        permissions: ["pending.permission"]
+      },
+      {
+        status: "Active",
+        effectiveFromUtc: "2026-12-02T00:00:00.000Z",
+        effectiveUntilUtc: null,
+        scopes: [{ scopeType: "Tenant" as const, hospitalId: null, departmentId: null }],
+        permissions: ["future.permission"]
+      },
+      {
+        status: "Active",
+        effectiveFromUtc: "2026-11-01T00:00:00.000Z",
+        effectiveUntilUtc: "2026-12-01T12:00:00.000Z",
+        scopes: [{ scopeType: "Tenant" as const, hospitalId: null, departmentId: null }],
+        permissions: ["expired.permission"]
+      }
+    ];
+
+    expect(resolveTenantContextPermissions(
+      ["encounter.read"], assignments, "hospital-a", "department-a", now
+    )).toEqual(["encounter.read"]);
   });
 
   it("migrates existing session selections from the old brand keys without losing the selected context", () => {
