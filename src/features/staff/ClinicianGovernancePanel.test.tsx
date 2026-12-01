@@ -165,6 +165,8 @@ describe("clinician governance panel", () => {
       ]}
     />);
 
+    const decisionReason = await screen.findByLabelText("Independent decision reason code");
+    fireEvent.change(decisionReason, { target: { value: "precondition_check" } });
     const activate = await screen.findByRole("button", { name: "Activate privilege" });
     expect(activate).toBeDisabled();
     expect(screen.getByText(/Activation blocked until this staff profile has a current assignment/)).toBeInTheDocument();
