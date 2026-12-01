@@ -51,7 +51,7 @@ const createdRequest: InpatientAdmissionRequest = {
 const listMock = vi.mocked(listInpatientAdmissionRequests);
 const createMock = vi.mocked(createInpatientAdmissionRequest);
 
-function renderPanel(permissions = ["inpatient.admission.request"], status: string = "Signed") {
+function renderPanel(status: string = "Signed") {
   return render(
     <InpatientAdmissionRequestPanel
       baseUrl="https://api.example.test"
@@ -72,7 +72,7 @@ describe("InpatientAdmissionRequestPanel", () => {
   });
 
   it("does not show a request action on an unsigned encounter", () => {
-    const { container } = renderPanel(["inpatient.admission.request"], "InProgress");
+    const { container } = renderPanel("InProgress");
     expect(container).toBeEmptyDOMElement();
     expect(listMock).not.toHaveBeenCalled();
   });

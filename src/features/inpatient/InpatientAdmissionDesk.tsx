@@ -5,8 +5,7 @@ import {
   listInpatientAdmissionRequests,
   rejectInpatientAdmissionRequest,
   type Department,
-  type InpatientAdmissionRequest,
-  type InpatientAdmissionRequestStatus
+  type InpatientAdmissionRequest
 } from "../../api/heapcare";
 
 interface InpatientAdmissionDeskProps {
