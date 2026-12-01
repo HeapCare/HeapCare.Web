@@ -897,3 +897,188 @@ button:not(:disabled):active{transform:translateY(1px)}
   .prescription-history-item{align-items:flex-start;flex-direction:column}
   .prescription-history-item>button{align-self:flex-start}
 }
+
+
+/* Clinician identity, credential and privilege governance workspace. */
+.clinician-governance-panel {
+  display: grid;
+  gap: 14px;
+  margin-top: 14px;
+  padding: 16px;
+  border: 1px solid #dbe7eb;
+  border-radius: 11px;
+  background: #fbfdfd;
+}
+.clinician-governance-heading,
+.governance-subpanel-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.clinician-governance-heading h4,
+.governance-subpanel-heading h5 {
+  margin: 3px 0 5px;
+  color: #193247;
+}
+.clinician-governance-heading h4 { font-size: 15px; }
+.governance-subpanel-heading h5 { font-size: 13px; }
+.clinician-governance-panel > .helper-text,
+.governance-subpanel > .helper-text {
+  margin: 0;
+  color: #607887;
+  font-size: 11px;
+  line-height: 1.55;
+}
+.clinician-governance-panel .eyebrow {
+  color: #087f78;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .7px;
+}
+.governance-subpanel {
+  display: grid;
+  gap: 11px;
+  padding: 14px;
+  border: 1px solid #e1e9ed;
+  border-radius: 9px;
+  background: #fff;
+}
+.governance-step {
+  flex: 0 0 auto;
+  padding: 4px 8px;
+  border: 1px solid #dce7ea;
+  border-radius: 20px;
+  color: #587182;
+  background: #f7fafb;
+  font-size: 9px;
+  font-weight: 750;
+}
+.governance-record-list {
+  display: grid;
+  gap: 8px;
+}
+.governance-record {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 10px 11px;
+  border: 1px solid #e7eef1;
+  border-radius: 8px;
+  background: #fcfefe;
+}
+.governance-record > div:first-child {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.governance-record strong {
+  color: #29495e;
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+.governance-record small {
+  color: #718795;
+  font-size: 10px;
+  line-height: 1.45;
+}
+.governance-status {
+  justify-self: end;
+  padding: 4px 8px;
+  border: 1px solid #d9e5e9;
+  border-radius: 20px;
+  color: #516b7a;
+  background: #f6f9fa;
+  font-size: 9px;
+  font-weight: 800;
+}
+.governance-status-active,
+.governance-status-verified {
+  border-color: #cfe8dd;
+  color: #226b59;
+  background: #edf7f3;
+}
+.governance-status-pending {
+  border-color: #eee1b8;
+  color: #735a18;
+  background: #fff8e7;
+}
+.governance-status-rejected,
+.governance-status-revoked,
+.governance-status-expired,
+.governance-status-suspended {
+  border-color: #eadccc;
+  color: #805c37;
+  background: #fbf5ef;
+}
+.governance-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+  gap: 10px 12px;
+  padding-top: 10px;
+  border-top: 1px solid #edf1f3;
+}
+.governance-form > div,
+.governance-review-reason {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+.governance-form label,
+.governance-review-reason label {
+  color: #37566a;
+  font-size: 10px;
+  font-weight: 750;
+}
+.governance-form input,
+.governance-form select,
+.governance-review-reason input {
+  width: 100%;
+  min-width: 0;
+  min-height: 38px;
+  border: 1px solid #ccdbe1;
+  border-radius: 7px;
+  padding: 8px 10px;
+  background: #fff;
+  color: #193247;
+  font: inherit;
+  font-size: 11px;
+}
+.governance-form button {
+  justify-self: start;
+}
+.governance-review-reason {
+  padding: 11px 12px;
+  border: 1px solid #e1e9ed;
+  border-radius: 8px;
+  background: #f7fafb;
+}
+.governance-review-reason small {
+  color: #718795;
+  font-size: 10px;
+  line-height: 1.45;
+}
+.clinician-governance-panel button:focus-visible,
+.clinician-governance-panel input:focus-visible,
+.clinician-governance-panel select:focus-visible {
+  outline: 3px solid #7bd4c8;
+  outline-offset: 2px;
+}
+@media(max-width:650px) {
+  .clinician-governance-heading,
+  .governance-subpanel-heading {
+    flex-direction: column;
+  }
+  .governance-form {
+    grid-template-columns: 1fr;
+  }
+  .governance-record {
+    align-items: flex-start;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .governance-status {
+    justify-self: start;
+  }
+}
