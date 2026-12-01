@@ -861,6 +861,8 @@ function Workspace() {
           departmentsLoading={departmentsLoading}
           canRead={canReadStaff}
           canManage={canManageStaff}
+          permissions={effectiveContextPermissions}
+          canReadAccounts={canManageMemberships}
           onBusyChange={setStaffManagementBusy}
           onDirectoryChanged={() => setStaffDirectoryRevision(current => current + 1)}
         /></div>}
