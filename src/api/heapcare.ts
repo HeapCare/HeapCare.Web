@@ -1145,6 +1145,88 @@ export interface OpdEncounterHistoryPage extends Page<OpdEncounterHistoryItem> {
 export interface OpdEncounterAmendmentInput { reason:string; content:string; }
 export interface OpdEncounterCancelInput { reason:string; }
 
+export type PrescriptionStatus = "Draft" | "Signed" | "Cancelled" | string;
+export interface MedicationCatalogueItem {
+  id: string;
+  hospitalId: string;
+  code: string;
+  displayName: string;
+  genericName: string;
+  brandName: string | null;
+  dosageForm: string;
+  strength: string;
+  defaultRoute: string;
+  isActive: boolean;
+}
+export interface MedicationCataloguePage extends Page<MedicationCatalogueItem> {}
+export interface OpdPrescriptionItemInput {
+  medicationCatalogueItemId: string;
+  dose: string;
+  route: string;
+  frequency: string;
+  durationDays: number;
+  quantity: number;
+  instructions: string | null;
+}
+export interface OpdPrescriptionCreateInput {
+  encounterId: string;
+  reissueOfPrescriptionId: string | null;
+  items: OpdPrescriptionItemInput[];
+}
+export interface OpdPrescriptionDraftUpdateInput {
+  items: OpdPrescriptionItemInput[];
+}
+export interface OpdPrescriptionCancelInput {
+  reason: string;
+}
+export interface OpdPrescriptionItem {
+  id: string;
+  medicationCatalogueItemId: string;
+  medicationCode: string;
+  medicationDisplayName: string;
+  genericName: string;
+  brandName: string | null;
+  dosageForm: string;
+  strength: string;
+  dose: string;
+  route: string;
+  frequency: string;
+  durationDays: number;
+  quantity: number;
+  instructions: string | null;
+  sortOrder: number;
+}
+export interface PrescriptionPharmacyHandoff {
+  id: string;
+  eventType: string;
+  status: string;
+  createdAtUtc: string;
+  acknowledgedAtUtc: string | null;
+}
+export interface OpdPrescription {
+  id: string;
+  hospitalId: string;
+  departmentId: string;
+  patientId: string;
+  encounterId: string;
+  prescriptionNumber: string;
+  status: PrescriptionStatus;
+  reissueOfPrescriptionId: string | null;
+  prescriberIssuer: string;
+  prescriberSubject: string;
+  prescriberStaffProfileId: string | null;
+  createdAtUtc: string;
+  signedAtUtc: string | null;
+  signedByIssuer: string | null;
+  signedBySubject: string | null;
+  cancelledAtUtc: string | null;
+  cancelledByIssuer: string | null;
+  cancelledBySubject: string | null;
+  cancellationReason: string | null;
+  items: OpdPrescriptionItem[];
+  pharmacyHandoffs: PrescriptionPharmacyHandoff[];
+}
+
 async function deleteJson(baseUrl:string,path:string,accessToken:string,tenantId:string):Promise<void> {
   if(!baseUrl.trim()) throw new Error("The HeapCare API URL is not configured.");
   if(!accessToken.trim()) throw new Error("A valid API access token is not available. Sign in again.");
@@ -1210,6 +1292,105 @@ export function listOpdPatientClinicalHistory(
   );
 }
 
+
+export function listMedicationCatalogue(
+  baseUrl: string,
+  accessToken: string,
+  tenantId: string,
+  hospitalId: string,
+  search = "",
+  page = 1,
+  pageSize = 25
+): Promise<MedicationCataloguePage> {
+  const query = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
+  if (search.trim()) query.set("search", search.trim());
+  return getJson(
+    baseUrl,
+    `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/medications/catalogue?${query.toString()}`,
+    accessToken,
+    tenantId
+  );
+}
+
+export function createOpdPrescriptionDraft(
+  baseUrl: string,
+  accessToken: string,
+  tenantId: string,
+  hospitalId: string,
+  input: OpdPrescriptionCreateInput
+): Promise<OpdPrescription> {
+  return postJson(
+    baseUrl,
+    `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/opd/prescriptions`,
+    accessToken,
+    tenantId,
+    input
+  );
+}
+
+export function listOpdPrescriptionsForEncounter(
+  baseUrl: string,
+  accessToken: string,
+  tenantId: string,
+  hospitalId: string,
+  encounterId: string
+): Promise<OpdPrescription[]> {
+  return getJson(
+    baseUrl,
+    `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/opd/encounters/${encodeURIComponent(encounterId)}/prescriptions`,
+    accessToken,
+    tenantId
+  );
+}
+
+export function updateOpdPrescriptionDraft(
+  baseUrl: string,
+  accessToken: string,
+  tenantId: string,
+  hospitalId: string,
+  prescriptionId: string,
+  input: OpdPrescriptionDraftUpdateInput
+): Promise<OpdPrescription> {
+  return putJson(
+    baseUrl,
+    `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/opd/prescriptions/${encodeURIComponent(prescriptionId)}`,
+    accessToken,
+    tenantId,
+    input
+  );
+}
+
+export function signOpdPrescription(
+  baseUrl: string,
+  accessToken: string,
+  tenantId: string,
+  hospitalId: string,
+  prescriptionId: string
+): Promise<OpdPrescription> {
+  return postJson(
+    baseUrl,
+    `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/opd/prescriptions/${encodeURIComponent(prescriptionId)}/sign`,
+    accessToken,
+    tenantId
+  );
+}
+
+export function cancelOpdPrescription(
+  baseUrl: string,
+  accessToken: string,
+  tenantId: string,
+  hospitalId: string,
+  prescriptionId: string,
+  input: OpdPrescriptionCancelInput
+): Promise<OpdPrescription> {
+  return postJson(
+    baseUrl,
+    `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/opd/prescriptions/${encodeURIComponent(prescriptionId)}/cancel`,
+    accessToken,
+    tenantId,
+    input
+  );
+}
 
 export function getDepartmentPatient(
   baseUrl:string,accessToken:string,tenantId:string,hospitalId:string,departmentId:string,patientId:string
