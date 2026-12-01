@@ -103,6 +103,29 @@ describe("InpatientAdmissionDesk", () => {
     expect(screen.getByRole("button", { name: "Approve admission" })).toBeEnabled();
   });
 
+  it("records rejection only after an explicit reason and creates no inpatient episode", async () => {
+    renderDesk();
+    expect(await screen.findByText("Synthetic admission reason")).toBeInTheDocument();
+    fireEvent.click(screen.getByText("Review decision"));
+
+    const rejectButton = screen.getByRole("button", { name: "Reject request" });
+    expect(rejectButton).toBeDisabled();
+    fireEvent.change(screen.getByLabelText("Decision reason (required)"), {
+      target: { value: "Synthetic rejection: admission criteria not met." }
+    });
+    expect(rejectButton).toBeEnabled();
+    fireEvent.click(rejectButton);
+
+    await waitFor(() => expect(rejectMock).toHaveBeenCalledWith(
+      "https://api.example.test", "synthetic-token", "tenant-1", "hospital-1", request.id,
+      { reason: "Synthetic rejection: admission criteria not met." }
+    ));
+    expect(await screen.findByText("Admission request rejected. The decision reason has been recorded.")).toBeInTheDocument();
+    expect(screen.getByText("Rejected")).toBeInTheDocument();
+    expect(screen.queryByText(/Inpatient episode/)).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Reject request" })).not.toBeInTheDocument();
+  });
+
   it("records approval and clearly keeps bed placement separate", async () => {
     renderDesk();
     fireEvent.click(await screen.findByText("Review decision"));
