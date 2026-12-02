@@ -1,7 +1,7 @@
-import type { OpdEncounter } from "../../api/heapcare";
+import type { OpdEncounterHistoryNote } from "../../api/heapcare";
 
 interface HistoricalEncounterNoteProps {
-  encounter: OpdEncounter;
+  encounter: OpdEncounterHistoryNote;
   onClose: () => void;
 }
 
