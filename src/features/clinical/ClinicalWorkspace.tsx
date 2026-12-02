@@ -2,12 +2,14 @@ import { useEffect,useRef,useState } from "react";
 import { ActionPrerequisiteHint } from "../../components/ActionPrerequisiteHint";
 import { ClinicalQueueRow } from "./ClinicalQueueRow";
 import { PatientHistoryTimeline } from "./PatientHistoryTimeline";
+import { HistoricalEncounterNote } from "./HistoricalEncounterNote";
 import { PrescriptionWorkspace } from "./PrescriptionWorkspace";
 import { InpatientAdmissionRequestPanel } from "./InpatientAdmissionRequestPanel";
 import {
   ApiError,
   listQueue,
   getOpdEncounterForQueue,
+  getOpdEncounter,
   getDepartmentPatient,
   listOpdPatientClinicalHistory,
   createOpdEncounterFromQueue,
@@ -73,6 +75,10 @@ export function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,depar
   const [patientHistoryLoadingMore,setPatientHistoryLoadingMore]=useState(false);
   const [patientHistoryError,setPatientHistoryError]=useState("");
   const patientHistoryRequestVersion=useRef(0);
+  const [historicalEncounter,setHistoricalEncounter]=useState<OpdEncounter|null>(null);
+  const [historicalEncounterLoadingId,setHistoricalEncounterLoadingId]=useState<string|null>(null);
+  const [historicalEncounterError,setHistoricalEncounterError]=useState("");
+  const historicalEncounterRequestVersion=useRef(0);
   const [openingId,setOpeningId]=useState("");
   const [actionBusy,setActionBusy]=useState(false);
   const [actionError,setActionError]=useState("");
@@ -91,6 +97,10 @@ export function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,depar
   useEffect(()=>{
     if(!encounter||!identityConfirmed||!clinicalPatient||clinicalPatient.id!==encounter.patientId){
       patientHistoryRequestVersion.current++;
+      historicalEncounterRequestVersion.current++;
+      setHistoricalEncounter(null);
+      setHistoricalEncounterLoadingId(null);
+      setHistoricalEncounterError("");
       setPatientHistoryItems([]);
       setPatientHistoryTotalCount(0);
       setPatientHistoryPage(1);
@@ -132,11 +142,19 @@ export function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,depar
   const canManageEncounter=permissions.includes("encounter.manage");
   const canSignEncounter=permissions.includes("encounter.sign");
   const canAmendEncounter=permissions.includes("encounter.amend");
+  const canViewHistoricalNotes=permissions.includes("encounter.read")&&permissions.includes("patient.identity.read");
   const editable=encounter?.status==="InProgress"&&identityConfirmed&&canManageEncounter;
   const setBusy=(busy:boolean)=>{setActionBusy(busy);onBusyChange(busy);};
+  function clearHistoricalEncounter(){
+    historicalEncounterRequestVersion.current++;
+    setHistoricalEncounter(null);
+    setHistoricalEncounterLoadingId(null);
+    setHistoricalEncounterError("");
+  }
   function clearEncounterContext(){
     // Invalidate any outstanding history response before removing the selected patient.
     patientHistoryRequestVersion.current++;
+    clearHistoricalEncounter();
     setEncounter(null);
     setClinicalPatient(null);
     setIdentityConfirmed(false);
@@ -183,6 +201,30 @@ export function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,depar
       setPatientHistoryPage(result.page);
     }catch(error){if(requestVersion===patientHistoryRequestVersion.current)setPatientHistoryError(getErrorMessage(error));}
     finally{if(requestVersion===patientHistoryRequestVersion.current)setPatientHistoryLoadingMore(false);}
+  }
+
+  async function openHistoricalEncounter(item:OpdEncounterHistoryItem){
+    if(!encounter||!clinicalPatient||clinicalPatient.id!==encounter.patientId||!identityConfirmed||
+      !permissions.includes("encounter.read")||!permissions.includes("patient.identity.read")||
+      (item.status!=="Signed"&&item.status!=="Closed"))return;
+
+    const requestVersion=++historicalEncounterRequestVersion.current;
+    setHistoricalEncounter(null);
+    setHistoricalEncounterLoadingId(item.id);
+    setHistoricalEncounterError("");
+    try{
+      const value=await getOpdEncounter(baseUrl,accessToken,tenantId,hospitalId,item.id);
+      if(requestVersion!==historicalEncounterRequestVersion.current)return;
+      if(value.id!==item.id||value.hospitalId!==hospitalId||value.patientId!==encounter.patientId||
+        value.departmentId!==item.departmentId||(value.status!=="Signed"&&value.status!=="Closed")){
+        throw new Error("This signed visit is no longer available in the current patient context.");
+      }
+      setHistoricalEncounter(value);
+    }catch(error){
+      if(requestVersion===historicalEncounterRequestVersion.current)setHistoricalEncounterError(getErrorMessage(error));
+    }finally{
+      if(requestVersion===historicalEncounterRequestVersion.current)setHistoricalEncounterLoadingId(null);
+    }
   }
 
   async function refreshQueue(){
@@ -307,7 +349,7 @@ export function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,depar
     </div>
     {encounter&&<div className="search-panel encounter-panel">
       <div className="encounter-heading"><div><label>ENCOUNTER RECORD</label><h3>Consultation note</h3><p className="helper-text">Started {new Date(encounter.startedAtUtc).toLocaleString()}</p></div><span className={"queue-status queue-status-"+encounter.status.toLowerCase()}>{encounter.status}</span></div>
-      {clinicalPatient&&<div className="clinical-patient-banner"><div><small>HOSPITAL REGISTRATION</small><strong>{patientName(clinicalPatient)}</strong><span>{clinicalPatient.dateOfBirth?"Date of birth: "+clinicalPatient.dateOfBirth:"Date of birth not recorded"}</span></div><span>Patient identity loaded from the selected hospital</span><label className="clinical-identity-confirm"><input type="checkbox" checked={identityConfirmed} onChange={e=>setIdentityConfirmed(e.target.checked)} disabled={actionBusy}/> I have verified the patient identity before documenting</label></div>}
+      {clinicalPatient&&<div className="clinical-patient-banner"><div><small>HOSPITAL REGISTRATION</small><strong>{patientName(clinicalPatient)}</strong><span>{clinicalPatient.dateOfBirth?"Date of birth: "+clinicalPatient.dateOfBirth:"Date of birth not recorded"}</span></div><span>Patient identity loaded from the selected hospital</span><label className="clinical-identity-confirm"><input type="checkbox" checked={identityConfirmed} onChange={e=>{setIdentityConfirmed(e.target.checked);if(!e.target.checked)clearHistoricalEncounter();}} disabled={actionBusy}/> I have verified the patient identity before documenting</label></div>}
       <p className="helper-text">Patient identity is retrieved through the hospital-scoped patient API. Do not copy clinical note text into general logs, URLs or support messages.</p>
       {!identityConfirmed&&<p className="inline-status" role="status">Verify the patient identity above to view or edit this encounter note.</p>}
       {identityConfirmed&&<>
@@ -318,7 +360,12 @@ export function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,depar
         loadingMore={patientHistoryLoadingMore}
         error={patientHistoryError}
         onLoadMore={loadMorePatientHistory}
+        canViewNotes={canViewHistoricalNotes}
+        openingNoteId={historicalEncounterLoadingId}
+        onViewNote={openHistoricalEncounter}
       />
+      {historicalEncounterError&&<p className="inline-error" role="alert">{historicalEncounterError}</p>}
+      {historicalEncounter&&<HistoricalEncounterNote encounter={historicalEncounter} onClose={clearHistoricalEncounter}/>}
       {(encounter.status === "Signed" || encounter.status === "Closed") &&
         permissions.includes("inpatient.admission.request") && (
           <InpatientAdmissionRequestPanel
