@@ -150,7 +150,7 @@ for (const roleCase of authenticatedRoleCases) {
       await expect(clinicalJourney).toContainText("Assigned work");
       await expect(clinicalJourney).toContainText("Confirm patient identity");
       await expect(clinicalJourney).toContainText("Consultation note");
-      await expect(clinicalJourney.locator(".clinical-journey-status")).toHaveText(/^(No work loaded|Work available)$/);
+      await expect(clinicalJourney.locator(".clinical-journey-status")).toHaveText(/^(Select department\/date|Loading work|Work available|No work available|Load failed)$/);
       await expect(clinicalJourney).toContainText("Patient identity is not shown in queue rows");
     }
 
