@@ -4,14 +4,14 @@ import { PatientJourneyProgress } from "../patientJourney/PatientJourneyProgress
 import { QueueEntryRow } from "./QueueEntryRow";
 import type { Appointment, Department, QueueAction, QueueEntry } from "../../api/heapcare";
 export interface QueueWorkspaceProps {
-  hasSelectedPatient:boolean; canReturnToReception:boolean; canCheckInAppointment:boolean; selectedPatientName:string; selectedDepartmentName:string; selectedDepartmentId:string; departments:Department[]; departmentsLoading:boolean; isWorkflowBusy:boolean; isActive:boolean;
+  hasSelectedPatient:boolean; canReturnToReception?:boolean; canCheckInAppointment?:boolean; selectedPatientName:string; selectedDepartmentName:string; selectedDepartmentId:string; departments:Department[]; departmentsLoading:boolean; isWorkflowBusy:boolean; isActive:boolean;
   hospitalTimeZone:string; walkInLoading:boolean; walkInError:string; queueEntry:QueueEntry|null; bookedAppointment:Appointment|null; queueDate:string;
   queueLoading:boolean; queueError:string; canManageQueue:boolean; canReadQueue:boolean; queueEntries:QueueEntry[]; queueActionReason:string; queueActionError:string;
   queueActionLoadingId:string|null; onHospitalTimeZoneChange:(value:string)=>void; onWalkIn:()=>void; onDepartmentChange:(value:string)=>void;
   onQueueDateChange:(value:string)=>void; onLoadQueue:()=>void; onQueueActionReasonChange:(value:string)=>void; onQueueAction:(entry:QueueEntry,action:QueueAction)=>void;
 }
 export function QueueWorkspace(props:QueueWorkspaceProps) {
-  const {hasSelectedPatient,canReturnToReception,canCheckInAppointment,selectedPatientName,selectedDepartmentName,selectedDepartmentId,departments,departmentsLoading,isActive,hospitalTimeZone,walkInLoading,walkInError,queueEntry,bookedAppointment,queueDate,queueLoading,queueError,canManageQueue,canReadQueue,queueEntries,queueActionReason,queueActionError,queueActionLoadingId,onHospitalTimeZoneChange,onWalkIn,onDepartmentChange,onQueueDateChange,onLoadQueue,onQueueActionReasonChange,onQueueAction}=props;
+  const {hasSelectedPatient,canReturnToReception=false,canCheckInAppointment=false,selectedPatientName,selectedDepartmentName,selectedDepartmentId,departments,departmentsLoading,isActive,hospitalTimeZone,walkInLoading,walkInError,queueEntry,bookedAppointment,queueDate,queueLoading,queueError,canManageQueue,canReadQueue,queueEntries,queueActionReason,queueActionError,queueActionLoadingId,onHospitalTimeZoneChange,onWalkIn,onDepartmentChange,onQueueDateChange,onLoadQueue,onQueueActionReasonChange,onQueueAction}=props;
   const walkInPrerequisite = !hasSelectedPatient
     ? "Select a patient in Reception before adding a walk-in to the queue."
     : departmentsLoading
