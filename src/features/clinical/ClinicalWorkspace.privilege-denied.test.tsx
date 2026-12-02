@@ -4,6 +4,7 @@ import type { ComponentProps } from "react";
 import {
   ApiError,
   getDepartmentPatient,
+  getOpdEncounter,
   getOpdEncounterForQueue,
   listOpdPatientClinicalHistory,
   listQueue,
@@ -29,6 +30,7 @@ vi.mock("../../api/heapcare", () => ({
   closeOpdEncounter: vi.fn(),
   createOpdEncounterFromQueue: vi.fn(),
   getDepartmentPatient: vi.fn(),
+  getOpdEncounter: vi.fn(),
   getOpdEncounterForQueue: vi.fn(),
   listOpdPatientClinicalHistory: vi.fn(),
   listQueue: vi.fn(),
@@ -39,6 +41,7 @@ vi.mock("../../api/heapcare", () => ({
 const listQueueMock = vi.mocked(listQueue);
 const getEncounterMock = vi.mocked(getOpdEncounterForQueue);
 const getPatientMock = vi.mocked(getDepartmentPatient);
+const getHistoricalEncounterMock = vi.mocked(getOpdEncounter);
 const historyMock = vi.mocked(listOpdPatientClinicalHistory);
 const updateNoteMock = vi.mocked(updateOpdEncounterNote);
 const signMock = vi.mocked(signOpdEncounter);
@@ -96,6 +99,29 @@ const draftEncounter: OpdEncounter = {
   amendments: []
 };
 
+const historicalVisit = {
+  id: "historical-encounter-a",
+  departmentId: department.id,
+  departmentName: department.name,
+  status: "Signed",
+  startedAtUtc: "2026-11-20T09:00:00Z",
+  signedAtUtc: "2026-11-20T09:20:00Z",
+  closedAtUtc: "2026-11-20T09:25:00Z",
+  hasAmendments: false
+};
+
+const historicalEncounter: OpdEncounter = {
+  ...draftEncounter,
+  id: historicalVisit.id,
+  status: "Signed",
+  chiefComplaint: "Synthetic historical complaint",
+  assessment: "Synthetic historical assessment",
+  signedByIssuer: "https://identity.example.test/realms/heapcare",
+  signedBySubject: "private-signer-subject",
+  signedAtUtc: historicalVisit.signedAtUtc,
+  closedAtUtc: historicalVisit.closedAtUtc
+};
+
 function renderWorkspace(overrides: Partial<ComponentProps<typeof ClinicalWorkspace>> = {}) {
   const props: ComponentProps<typeof ClinicalWorkspace> = {
     baseUrl: "https://api.heapcare.test",
@@ -126,6 +152,7 @@ describe("ClinicalWorkspace clinical privilege denial", () => {
     });
     getEncounterMock.mockResolvedValue(draftEncounter);
     getPatientMock.mockResolvedValue(patient);
+    getHistoricalEncounterMock.mockResolvedValue(historicalEncounter);
     historyMock.mockResolvedValue({
       items: [],
       page: 1,
@@ -177,6 +204,70 @@ describe("ClinicalWorkspace clinical privilege denial", () => {
     expect(screen.queryByLabelText("I have verified the patient identity before documenting")).not.toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Consultation note" })).not.toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "OPD visit history" })).not.toBeInTheDocument();
+  });
+
+  it("opens a prior signed note read-only after patient identity confirmation and closes it", async () => {
+    historyMock.mockResolvedValue({
+      items: [historicalVisit],
+      page: 1,
+      pageSize: 25,
+      totalCount: 1,
+      totalPages: 1
+    });
+    const { container } = renderWorkspace({
+      permissions: ["encounter.read", "encounter.manage", "encounter.sign", "patient.identity.read"]
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Refresh clinical queue" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Open encounter for queue token 7" }));
+    fireEvent.click(await screen.findByLabelText("I have verified the patient identity before documenting"));
+
+    const viewButton = await screen.findByRole("button", { name: /View signed note from/ });
+    fireEvent.click(viewButton);
+
+    expect(await screen.findByRole("heading", { name: "Previous signed encounter note" })).toBeInTheDocument();
+    expect(screen.getByText("Synthetic historical complaint")).toBeInTheDocument();
+    expect(screen.getByText("Synthetic historical assessment")).toBeInTheDocument();
+    expect(screen.getByText(/Read-only clinical record/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /save|sign|amend/i })).not.toBeInTheDocument();
+    expect(getHistoricalEncounterMock).toHaveBeenCalledWith(
+      "https://api.heapcare.test",
+      "synthetic-access-token",
+      "tenant-a",
+      "hospital-a",
+      historicalVisit.id
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Close historical note" }));
+    expect(screen.queryByRole("heading", { name: "Previous signed encounter note" })).not.toBeInTheDocument();
+    expect(container.querySelector(".clinical-history-panel")).toBeInTheDocument();
+  });
+
+  it("rejects a historical note response that belongs to another patient", async () => {
+    historyMock.mockResolvedValue({
+      items: [historicalVisit],
+      page: 1,
+      pageSize: 25,
+      totalCount: 1,
+      totalPages: 1
+    });
+    getHistoricalEncounterMock.mockResolvedValue({
+      ...historicalEncounter,
+      patientId: "different-patient"
+    });
+    renderWorkspace({
+      permissions: ["encounter.read", "encounter.manage", "encounter.sign", "patient.identity.read"]
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Refresh clinical queue" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Open encounter for queue token 7" }));
+    fireEvent.click(await screen.findByLabelText("I have verified the patient identity before documenting"));
+    fireEvent.click(await screen.findByRole("button", { name: /View signed note from/ }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "This signed visit is no longer available in the current patient context."
+    );
+    expect(screen.queryByRole("heading", { name: "Previous signed encounter note" })).not.toBeInTheDocument();
   });
 
   it("saves the draft, keeps the encounter unsigned and explains the verified privilege requirement after signing is denied", async () => {
