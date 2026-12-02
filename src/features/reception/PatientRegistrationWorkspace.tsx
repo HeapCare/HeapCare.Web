@@ -1,9 +1,11 @@
 import type { FormEvent } from "react";
 import { ActionPrerequisiteHint } from "../../components/ActionPrerequisiteHint";
+import { PatientJourneyProgress } from "../patientJourney/PatientJourneyProgress";
 import type { PatientDuplicateCheck } from "../../api/heapcare";
 
 export interface PatientRegistrationWorkspaceProps {
   hospitalSelected: boolean;
+  canReturnToReception: boolean;
   givenName: string;
   middleName: string;
   familyName: string;
@@ -26,6 +28,7 @@ export interface PatientRegistrationWorkspaceProps {
 
 export function PatientRegistrationWorkspace({
   hospitalSelected,
+  canReturnToReception,
   givenName,
   middleName,
   familyName,
@@ -64,6 +67,17 @@ export function PatientRegistrationWorkspace({
       <div className="section-heading">
         <div><label>PATIENT REGISTRATION</label><h2>Register a new patient</h2></div>
       </div>
+      <PatientJourneyProgress
+        activeStep={registrationSuccess ? "visit" : "patient"}
+        patientStatus={registrationSuccess ? "registered" : "needed"}
+        visitStatus="not-started"
+        helperText={registrationSuccess
+          ? "The patient is registered. Return to Reception and search for the patient before booking an appointment or adding a walk-in."
+          : "Enter the patient's details, complete the possible-duplicate review and register. Then return to Reception to select the patient for the next step."}
+        actions={registrationSuccess && canReturnToReception
+          ? [{ label: "Return to Reception and find this patient", to: "/reception#reception" }]
+          : []}
+      />
       <form className="search-panel" onSubmit={onSubmit}>
         <p className="helper-text">Patient master and hospital registration are created together by the API. Contact details are intentionally not collected in this initial workflow.</p>
         <div className="registration-grid">
