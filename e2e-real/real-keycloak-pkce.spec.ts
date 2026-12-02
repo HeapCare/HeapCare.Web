@@ -187,7 +187,7 @@ test("real Keycloak Authorization Code + PKCE sign-in loads persisted tenant wor
     new RegExp("Patient " + uniqueGivenName + " Browser Acceptance was registered successfully")
   );
 
-  await page.getByRole("link", { name: "Reception" }).click();
+  await page.getByRole("link", { name: "Reception", exact: true }).click();
   await page.getByLabel("Patient name").fill(uniqueGivenName);
   await page.getByRole("button", { name: "Search patients" }).focus();
   await page.keyboard.press("Enter");
