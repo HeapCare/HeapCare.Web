@@ -1149,6 +1149,12 @@ function Workspace() {
           )}
         {canReadInpatientRequests && selectedTenantId && selectedHospitalId && user && apiBaseUrl && <div className="workspace-route" hidden={activeSection !== "admissions"}>
           <InpatientAdmissionDesk
+            key={JSON.stringify({
+              tenantId: selectedTenantId,
+              hospitalId: selectedHospitalId,
+              roleAssignments: selectedContext?.roleAssignments ?? selectedContext?.scopes ?? [],
+              permissions: effectiveContextPermissions
+            })}
             baseUrl={apiBaseUrl}
             accessToken={user.access_token}
             tenantId={selectedTenantId}
