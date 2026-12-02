@@ -362,6 +362,7 @@ export function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,depar
         onLoadMore={loadMorePatientHistory}
         canViewNotes={canViewHistoricalNotes}
         openingNoteId={historicalEncounterLoadingId}
+        currentEncounterId={encounter.id}
         onViewNote={openHistoricalEncounter}
       />
       {historicalEncounterError&&<p className="inline-error" role="alert">{historicalEncounterError}</p>}
