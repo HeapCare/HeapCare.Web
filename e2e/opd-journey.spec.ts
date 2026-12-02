@@ -811,6 +811,38 @@ test("authenticated workspace controls remain accessible across all persisted te
     if (index === 0) await page.goto("/");
     else await page.reload();
 
+    const primaryNavigation = page.getByRole("navigation", { name: "Primary navigation" });
+    if (profile.role === "HospitalAdmin") {
+      const patientJourney = primaryNavigation.getByRole("group", { name: "Patient journey" });
+      await expect(patientJourney).toBeVisible();
+      await expect(patientJourney.getByRole("link", { name: "Reception" })).toBeVisible();
+      await expect(patientJourney.getByRole("link", { name: "Patient registration" })).toBeVisible();
+      await expect(patientJourney.getByRole("link", { name: "Appointments" })).toBeVisible();
+      await expect(patientJourney.getByRole("link", { name: "Queue" })).toBeVisible();
+      await expect(primaryNavigation.getByRole("group", { name: "Hospital operations" })).toBeVisible();
+      await expect(primaryNavigation.getByRole("group", { name: "Administration" })).toBeVisible();
+      await expect(primaryNavigation.getByRole("group", { name: "Clinical care" })).toHaveCount(0);
+    }
+
+    if (profile.role === "FacilityManager" || profile.role === "FacilityViewer") {
+      await expect(primaryNavigation.getByRole("group", { name: "Hospital operations" })).toBeVisible();
+      await expect(primaryNavigation.getByRole("group", { name: "Patient journey" })).toHaveCount(0);
+      await expect(primaryNavigation.getByRole("group", { name: "Administration" })).toHaveCount(0);
+    }
+
+    if (profile.role === "PatientRegistrar") {
+      await expect(primaryNavigation.getByRole("group", { name: "Patient journey" })).toBeVisible();
+      await expect(primaryNavigation.getByRole("group", { name: "Hospital operations" })).toBeVisible();
+      await expect(primaryNavigation.getByRole("group", { name: "Clinical care" })).toHaveCount(0);
+    }
+
+    if (profile.role === "ClinicalUser") {
+      const clinicalCare = primaryNavigation.getByRole("group", { name: "Clinical care" });
+      await expect(clinicalCare).toBeVisible();
+      await expect(clinicalCare.getByRole("link", { name: "Clinical workspace" })).toBeVisible();
+      await expect(primaryNavigation.getByRole("group", { name: "Patient journey" })).toHaveCount(0);
+    }
+
     if (profile.role === "FacilityViewer") {
       await expect(page.getByRole("link", { name: "Facilities" })).toBeVisible();
       await expect(page.getByRole("link", { name: "Reception" })).toHaveCount(0);
