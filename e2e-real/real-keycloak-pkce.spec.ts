@@ -362,19 +362,22 @@ for (const roleCase of persistedRoleBrowserCases) {
       await page.getByRole("link", { name: "Clinical workspace" }).click();
       await page.locator("#clinical-department").selectOption(manifest.departmentAId!);
       await page.locator("#clinical-queue-date").fill(manifest.queueDateLocal!);
-      const refreshClinicalQueue = page.getByRole("button", { name: "Refresh clinical queue" });
-      await expect(refreshClinicalQueue).toBeEnabled();
-      const queueResponse = page.waitForResponse(response =>
-        new URL(response.url()).origin === "http://localhost:8081" &&
-        new URL(response.url()).pathname.includes("/queue") &&
-        response.request().method() === "GET"
-      );
-      await refreshClinicalQueue.click();
+
+      // The active Clinical workspace must load its authorized worklist without
+      // the clinician pressing Refresh. The request evidence contains only the
+      // tenant header and whether a bearer token was present, never the token.
+      await expect.poll(
+        () => queueRequests.some(item => item.tenantId === tenantAId && item.hasBearerToken)
+      ).toBe(true);
+      await expect.poll(() => queueResponses.includes(200)).toBe(true);
       await expect(page.getByRole("article", {
         name: "Clinical queue token " + manifest.queueTokenNumber
       })).toBeVisible();
-      const liveQueueResponse = await queueResponse;
-      expect(liveQueueResponse.status()).toBe(200);
+
+      // Keep the explicit Refresh action covered as a recovery path for a later
+      // date/context reload; the first seeded worklist above was auto-loaded.
+      const refreshClinicalQueue = page.getByRole("button", { name: "Refresh clinical queue" });
+      await expect(refreshClinicalQueue).toBeEnabled();
 
       const openEncounter = page.getByRole("button", {
         name: "Open encounter for queue token " + manifest.queueTokenNumber
