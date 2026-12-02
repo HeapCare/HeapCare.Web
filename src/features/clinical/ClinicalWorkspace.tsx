@@ -9,7 +9,7 @@ import {
   ApiError,
   listQueue,
   getOpdEncounterForQueue,
-  getOpdEncounter,
+  getOpdPatientHistoricalEncounter,
   getDepartmentPatient,
   listOpdPatientClinicalHistory,
   createOpdEncounterFromQueue,
@@ -21,6 +21,7 @@ import {
   type OpdEncounter,
   type OpdEncounterNoteInput,
   type OpdEncounterHistoryItem,
+  type OpdEncounterHistoryNote,
   type Patient,
   type Department,
   type QueueEntry
@@ -65,7 +66,7 @@ export function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,depar
   const [loadingQueue,setLoadingQueue]=useState(false);
   const [queueError,setQueueError]=useState("");
   const [encounterOpenError,setEncounterOpenError]=useState("");
-  const [encounter,setEncounter]=useState<OpdEncounter|null>(null);
+  const [encounter,setEncounter]=useState<OpdEncounterHistoryNote|null>(null);
   const [clinicalPatient,setClinicalPatient]=useState<Patient|null>(null);
   const [identityConfirmed,setIdentityConfirmed]=useState(false);
   const [patientHistoryItems,setPatientHistoryItems]=useState<OpdEncounterHistoryItem[]>([]);
@@ -219,7 +220,7 @@ export function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,depar
   }
 
   async function openHistoricalEncounter(item:OpdEncounterHistoryItem){
-    if(!encounter||!clinicalPatient||clinicalPatient.id!==encounter.patientId||!identityConfirmed||
+    if(!encounter||encounter.hospitalId!==hospitalId||!clinicalPatient||clinicalPatient.hospitalId!==hospitalId||clinicalPatient.id!==encounter.patientId||!identityConfirmed||
       !permissions.includes("encounter.read")||!permissions.includes("patient.identity.read")||
       (item.status!=="Signed"&&item.status!=="Closed"))return;
 
@@ -228,10 +229,9 @@ export function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,depar
     setHistoricalEncounterLoadingId(item.id);
     setHistoricalEncounterError("");
     try{
-      const value=await getOpdEncounter(baseUrl,accessToken,tenantId,hospitalId,item.id);
+      const value=await getOpdPatientHistoricalEncounter(baseUrl,accessToken,tenantId,hospitalId,clinicalPatient.id,item.id);
       if(requestVersion!==historicalEncounterRequestVersion.current)return;
-      if(value.id!==item.id||value.hospitalId!==hospitalId||value.patientId!==encounter.patientId||
-        value.departmentId!==item.departmentId||(value.status!=="Signed"&&value.status!=="Closed")){
+      if(value.id!==item.id||value.hospitalId!==hospitalId||value.departmentId!==item.departmentId||(value.status!=="Signed"&&value.status!=="Closed")){
         throw new Error("This signed visit is no longer available in the current patient context.");
       }
       setHistoricalEncounter(value);
