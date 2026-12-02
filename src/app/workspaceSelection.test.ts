@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import {
-  readWorkspaceSelection, resolveDepartmentSelection, resolveHospitalSelection, resolveTenantSelection,
+  readWorkspaceSelection, resolveDefaultWorkspaceSection, resolveDepartmentSelection, resolveHospitalSelection, resolveTenantSelection,
   resolveTenantContextPermissions, writeWorkspaceSelection, WORKSPACE_TENANT_SELECTION_KEY,
   workspaceDepartmentSelectionKey, workspaceHospitalSelectionKey
 } from "./workspaceSelection";
@@ -111,6 +111,25 @@ describe("workspace context selection", () => {
     expect(resolveTenantContextPermissions(
       ["encounter.read"], assignments, "hospital-a", "department-a", now
     )).toEqual(["encounter.read"]);
+  });
+
+  it("chooses the primary task workspace from role and effective scoped permissions", () => {
+    const allowed = ["clinical", "admissions", "reception", "overview", "facilities"];
+
+    expect(resolveDefaultWorkspaceSection("PatientRegistrar", allowed, ["patient.register"])).toBe("reception");
+    expect(resolveDefaultWorkspaceSection("ClinicalUser", allowed, ["encounter.read"])).toBe("clinical");
+    expect(resolveDefaultWorkspaceSection("HospitalAdmin", allowed, ["membership.manage", "patient.register"])).toBe("overview");
+    expect(resolveDefaultWorkspaceSection("HospitalAdmin", allowed, ["patient.register", "queue.manage"])).toBe("reception");
+    expect(resolveDefaultWorkspaceSection("HospitalAdmin", allowed, ["encounter.read"])).toBe("clinical");
+    expect(resolveDefaultWorkspaceSection("FacilityManager", allowed, ["facility.read", "facility.write"])).toBe("facilities");
+    expect(resolveDefaultWorkspaceSection("FacilityViewer", allowed, ["facility.read"])).toBe("overview");
+  });
+
+  it("falls back only to an allowed workspace when a role preference is unavailable", () => {
+    expect(resolveDefaultWorkspaceSection("PatientRegistrar", ["overview", "billing"], ["patient.register"])).toBe("overview");
+    expect(resolveDefaultWorkspaceSection("ClinicalUser", ["overview"], ["encounter.read"], ["clinical", "overview"])).toBe("overview");
+    expect(resolveDefaultWorkspaceSection("CustomRole", ["clinical", "billing"], [], ["billing", "clinical"])).toBe("billing");
+    expect(resolveDefaultWorkspaceSection("PatientRegistrar", [])).toBe("");
   });
 
   it("migrates existing session selections from the old brand keys without losing the selected context", () => {

@@ -140,3 +140,61 @@ export function resolveDepartmentSelection<T extends { id: string }>(
     return storedDepartmentId;
   return departments.length === 1 ? departments[0].id : "";
 }
+
+/**
+ * Selects a task-oriented initial workspace using the tenant membership role
+ * together with the effective permission set for the selected organization
+ * context. The base membership role alone is not sufficient when a user has
+ * additional scoped role assignments.
+ *
+ * This is a navigation preference only; route visibility and every API
+ * operation remain governed by effective permissions and server-side scope.
+ */
+export function resolveDefaultWorkspaceSection(
+  primaryRoleCode: string,
+  allowedSections: readonly string[],
+  effectivePermissions: readonly string[] = [],
+  fallbackOrder: readonly string[] = allowedSections
+): string {
+  if (allowedSections.length === 0) return "";
+
+  const has = (permission: string) => effectivePermissions.includes(permission);
+  const canOpen = (section: string) => allowedSections.includes(section);
+
+  if (primaryRoleCode === "PatientRegistrar" && canOpen("reception")) {
+    return "reception";
+  }
+
+  if (primaryRoleCode === "ClinicalUser" && has("encounter.read") && canOpen("clinical")) {
+    return "clinical";
+  }
+
+  if (primaryRoleCode === "HospitalAdmin") {
+    if (has("membership.manage") || has("staff.manage")) {
+      if (canOpen("overview")) return "overview";
+    }
+
+    if (has("encounter.read") && canOpen("clinical")) return "clinical";
+
+    if (
+      (has("patient.register") || has("appointment.manage") || has("queue.manage")) &&
+      canOpen("reception")
+    ) {
+      return "reception";
+    }
+
+    if (canOpen("overview")) return "overview";
+  }
+
+  if (primaryRoleCode === "FacilityManager" && has("facility.write") && canOpen("facilities")) {
+    return "facilities";
+  }
+
+  if (primaryRoleCode === "FacilityViewer" && canOpen("overview")) {
+    return "overview";
+  }
+
+  return fallbackOrder.find(section => canOpen(section)) ??
+    allowedSections[0] ??
+    "";
+}
