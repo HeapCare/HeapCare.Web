@@ -151,7 +151,8 @@ export function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,depar
     const eligible=!!encounter&&
       (encounter.status==="Signed"||encounter.status==="Closed")&&
       identityConfirmed&&
-      clinicalPatient?.hospitalId===hospitalId&&
+      !!clinicalPatient&&
+      clinicalPatient.hospitalId===hospitalId&&
       clinicalPatient.id===encounter.patientId&&
       canRequestInpatientAdmission;
     onAdmissionRequestEncounterChange?.(eligible?{id:encounter.id,status:encounter.status}:null);
