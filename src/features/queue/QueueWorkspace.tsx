@@ -55,7 +55,9 @@ export function QueueWorkspace(props:QueueWorkspaceProps) {
       queueTokenNumber={queueEntry?.tokenNumber}
       helperText={!hasSelectedPatient
         ? canManageQueue
-          ? "Choose a patient in Reception before adding a walk-in to the department queue. Viewing the queue itself does not require a patient selection."
+          ? canReturnToReception
+            ? "Choose a patient in Reception before adding a walk-in to the department queue. Viewing the queue itself does not require a patient selection."
+            : "This membership can manage queue entries but cannot access patient search. Ask a hospital administrator for the required patient-read access before adding a walk-in."
           : "Choose the department and date below to review the queue. A patient does not need to be selected for queue review."
         : queueEntry
           ? "The patient has a queue token. Use the department queue below to follow status and authorized actions."
