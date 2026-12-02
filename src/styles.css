@@ -1197,3 +1197,166 @@ button:not(:disabled):active{transform:translateY(1px)}
     padding: 8px 10px;
   }
 }
+
+
+/* Shared outpatient journey status and next-action guidance. */
+.patient-journey-progress {
+  display: grid;
+  gap: 14px;
+  margin: 16px 0 18px;
+  padding: 17px 18px;
+  border: 1px solid #dce8ec;
+  border-radius: 13px;
+  background: #fff;
+}
+.patient-journey-progress-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.patient-journey-progress-heading p {
+  margin: 0 0 4px;
+  color: #0e827c;
+  font-size: 9px;
+  font-weight: 850;
+  letter-spacing: 1.3px;
+}
+.patient-journey-progress-heading h3 {
+  margin: 0;
+  color: #193247;
+  font-size: 15px;
+  letter-spacing: -.2px;
+}
+.patient-journey-progress-heading>span {
+  max-width: 300px;
+  color: #617b8a;
+  font-size: 10px;
+  line-height: 1.5;
+  text-align: right;
+}
+.patient-journey-steps {
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  gap: 9px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.patient-journey-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  min-width: 0;
+  padding: 11px;
+  border: 1px solid #e5edf0;
+  border-radius: 10px;
+  background: #f8fafb;
+}
+.patient-journey-step-complete {
+  border-color: #cfe8df;
+  background: #f0f8f5;
+}
+.patient-journey-step-current {
+  border-color: #8dcfc6;
+  background: #eef8f6;
+  box-shadow: 0 0 0 2px rgba(14,130,124,.08);
+}
+.patient-journey-step-number {
+  display: grid;
+  flex: 0 0 27px;
+  width: 27px;
+  height: 27px;
+  place-items: center;
+  border-radius: 8px;
+  background: #e5edf0;
+  color: #486477;
+  font-size: 10px;
+  font-weight: 850;
+}
+.patient-journey-step-complete .patient-journey-step-number {
+  background: #d7eee5;
+  color: #176b52;
+}
+.patient-journey-step-current .patient-journey-step-number {
+  background: #0e827c;
+  color: #fff;
+}
+.patient-journey-step-copy {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.patient-journey-step-copy strong {
+  color: #24465b;
+  font-size: 11px;
+  line-height: 1.35;
+}
+.patient-journey-step-copy small {
+  color: #617b8a;
+  font-size: 10px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.patient-journey-step-copy em {
+  color: #718795;
+  font-size: 9px;
+  font-style: normal;
+  font-weight: 800;
+  letter-spacing: .35px;
+  text-transform: uppercase;
+}
+.patient-journey-step-current .patient-journey-step-copy em {
+  color: #0b746e;
+}
+.patient-journey-guidance {
+  margin: 0;
+  padding: 10px 12px;
+  border-left: 3px solid #0e827c;
+  border-radius: 0 7px 7px 0;
+  background: #f2f8f7;
+  color: #38596b;
+  font-size: 11px;
+  line-height: 1.55;
+}
+.patient-journey-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.patient-journey-actions a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 8px 12px;
+  border: 1px solid #c8e2df;
+  border-radius: 8px;
+  background: #f3faf8;
+  color: #086d67;
+  font-size: 10px;
+  font-weight: 800;
+  text-decoration: none;
+}
+.patient-journey-actions a:hover {
+  background: #e6f5f1;
+  border-color: #93cbc3;
+}
+.patient-journey-actions a:focus-visible {
+  outline: 3px solid #7bd4c8;
+  outline-offset: 2px;
+}
+@media (max-width: 760px) {
+  .patient-journey-progress-heading {
+    flex-direction: column;
+  }
+  .patient-journey-progress-heading>span {
+    max-width: none;
+    text-align: left;
+  }
+  .patient-journey-steps {
+    grid-template-columns: 1fr;
+  }
+  .patient-journey-step {
+    align-items: center;
+  }
+}
