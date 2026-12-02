@@ -245,7 +245,8 @@ describe("InpatientAdmissionDesk", () => {
     fireEvent.click(screen.getByRole("button", { name: "Approve admission" }));
 
     const episodeMessage = await screen.findByText((_, element) =>
-      element?.classList.contains("inline-status") &&
+      element !== null &&
+      element.classList.contains("inline-status") &&
       element.textContent?.includes("Inpatient episode") === true
     );
     expect(episodeMessage).toHaveTextContent("Inpatient episode ADMISSIO created.");
