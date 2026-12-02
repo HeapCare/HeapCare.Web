@@ -4,6 +4,7 @@ export interface DepartmentContextSelectorProps {
   departments: readonly Department[];
   selectedDepartmentId: string;
   loading: boolean;
+  error?: string;
   disabled: boolean;
   onChange: (departmentId: string) => void;
 }
@@ -12,10 +13,12 @@ export function DepartmentContextSelector({
   departments,
   selectedDepartmentId,
   loading,
+  error = "",
   disabled,
   onChange
 }: DepartmentContextSelectorProps) {
-  const unavailable = !loading && departments.length === 0;
+  const loadFailed = !loading && Boolean(error) && departments.length === 0;
+  const unavailable = !loading && !error && departments.length === 0;
 
   return (
     <div className="context-department-control">
@@ -24,11 +27,11 @@ export function DepartmentContextSelector({
         id="department-context-select"
         value={selectedDepartmentId}
         onChange={event => onChange(event.target.value)}
-        disabled={disabled || loading || unavailable}
+        disabled={disabled || loading || loadFailed || unavailable}
         aria-describedby="department-context-help"
       >
         <option value="">
-          {loading ? "Loading departments…" : unavailable ? "No departments available" : "Select a department"}
+          {loading ? "Loading departments…" : loadFailed ? "Departments could not be loaded" : unavailable ? "No departments available" : "Select a department"}
         </option>
         {departments.map(department => (
           <option key={department.id} value={department.id}>
