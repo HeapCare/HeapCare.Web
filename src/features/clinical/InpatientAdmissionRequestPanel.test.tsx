@@ -88,7 +88,7 @@ describe("InpatientAdmissionRequestPanel", () => {
     expect(listMock).not.toHaveBeenCalled();
   });
 
-  it("keeps one visible request panel and one history lookup for overlapping renders of the same encounter", async () => {
+  it("renders and loads history only in the active workspace when other workspace instances are retained", async () => {
     render(
       <>
         <InpatientAdmissionRequestPanel
@@ -98,6 +98,7 @@ describe("InpatientAdmissionRequestPanel", () => {
           hospitalId="hospital-1"
           encounter={{ id: "encounter-1", status: "Signed" }}
           departments={departments}
+          isActive={false}
         />
         <InpatientAdmissionRequestPanel
           baseUrl="https://api.example.test"
@@ -106,6 +107,7 @@ describe("InpatientAdmissionRequestPanel", () => {
           hospitalId="hospital-1"
           encounter={{ id: "encounter-1", status: "Signed" }}
           departments={departments}
+          isActive={false}
         />
         <InpatientAdmissionRequestPanel
           baseUrl="https://api.example.test"
@@ -114,6 +116,7 @@ describe("InpatientAdmissionRequestPanel", () => {
           hospitalId="hospital-1"
           encounter={{ id: "encounter-1", status: "Signed" }}
           departments={departments}
+          isActive
         />
       </>
     );
@@ -123,7 +126,7 @@ describe("InpatientAdmissionRequestPanel", () => {
     await waitFor(() => expect(listMock).toHaveBeenCalledTimes(1));
   });
 
-  it("does not let an inactive workspace hold the panel lease from the active workspace", async () => {
+  it("does not render or fetch admission history in an inactive workspace", async () => {
     render(
       <>
         <InpatientAdmissionRequestPanel
@@ -147,8 +150,8 @@ describe("InpatientAdmissionRequestPanel", () => {
       </>
     );
 
-    expect(await screen.findByRole("region", { name: "Request inpatient admission" })).toBeInTheDocument();
-    await waitFor(() => expect(listMock).toHaveBeenCalledTimes(1));
+    expect(screen.queryByRole("region", { name: "Request inpatient admission" })).not.toBeInTheDocument();
+    expect(listMock).not.toHaveBeenCalled();
   });
 
   it("allows the requester to cancel a pending request with a required reason", async () => {
