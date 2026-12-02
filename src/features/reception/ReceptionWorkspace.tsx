@@ -72,8 +72,18 @@ export function ReceptionWorkspace({
           : queueEntry
             ? "The patient has a queue token. Follow the current status in the department Queue."
             : bookedAppointment
-              ? "The appointment is booked. Check the patient in when they arrive."
-              : "Patient selected. Next, book an appointment or use Queue for a walk-in. An appointment is optional."}
+              ? canBookAppointments
+                ? "The appointment is booked. Continue to Appointment Booking to check the patient in when they arrive."
+                : "The appointment is booked, but check-in is not assigned to this membership. Ask an authorized appointments user to complete arrival check-in."
+              : canBookAppointments && canStartWalkIn && canAccessQueue
+                ? "Patient selected. Choose a scheduled appointment or register a walk-in directly in Queue. An appointment is optional."
+                : canBookAppointments
+                  ? "Patient selected. Book a scheduled appointment before the patient arrives."
+                  : canStartWalkIn && canAccessQueue
+                    ? "Patient selected. Register a direct walk-in in Queue; an appointment is optional."
+                    : canAccessQueue
+                      ? "This membership can review the department queue but cannot book appointments or register walk-ins."
+                      : "Patient selected. Appointment booking and walk-in registration are not assigned to this membership."}
         actions={!selectedPatientId
           ? canRegisterPatients ? [{ label: "Register a new patient", to: "/patient-registration#patient-registration" }] : []
           : queueEntry
@@ -82,7 +92,8 @@ export function ReceptionWorkspace({
               ? canBookAppointments ? [{ label: "Continue appointment and check-in", to: "/appointment-management#appointment-management" }] : []
               : [
                   ...(canBookAppointments ? [{ label: "Book an appointment", to: "/appointment-management#appointment-management" }] : []),
-                  ...(canStartWalkIn && canAccessQueue ? [{ label: "Register a walk-in", to: "/queue#queue" }] : [])
+                  ...(canStartWalkIn && canAccessQueue ? [{ label: "Register a walk-in", to: "/queue#queue" }] : []),
+                  ...(!canBookAppointments && !canStartWalkIn && canAccessQueue ? [{ label: "View department queue", to: "/queue#queue" }] : [])
                 ]}
       />
       <div className="search-panel">
