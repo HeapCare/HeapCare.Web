@@ -23,7 +23,7 @@ describe("AppointmentBookingWorkspace",()=>{
   it("requires patient, department and date before loading availability",()=>{
     const {rerender,props}=renderWorkspace({hasSelectedPatient:false});
     expect(screen.getByRole("button",{name:"Find available appointments"})).toBeDisabled();
-    rerender(<AppointmentBookingWorkspace {...props} hasSelectedPatient={true}/>);
+    rerender(<MemoryRouter><AppointmentBookingWorkspace {...props} hasSelectedPatient={true}/ /></MemoryRouter>);
     expect(screen.getByRole("button",{name:"Find available appointments"})).toBeEnabled();
   });
   it("explains the missing patient or Department prerequisite before searching availability", () => {
@@ -31,7 +31,7 @@ describe("AppointmentBookingWorkspace",()=>{
     expect(screen.getByText("Select a patient from Reception before searching for availability.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Find available appointments" })).toHaveAttribute("aria-describedby", "appointment-availability-prerequisite");
 
-    rerender(<AppointmentBookingWorkspace {...props} hasSelectedPatient={true} selectedDepartmentId="" />);
+    rerender(<MemoryRouter><AppointmentBookingWorkspace {...props} hasSelectedPatient={true} selectedDepartmentId="" / /></MemoryRouter>);
     expect(screen.getByText("Choose a department before searching for provider availability.")).toBeInTheDocument();
   });
 
