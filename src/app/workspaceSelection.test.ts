@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import {
-  readWorkspaceSelection, resolveDepartmentSelection, resolveHospitalSelection, resolveTenantSelection,
+  readWorkspaceSelection, resolveDefaultWorkspaceSection, resolveDepartmentSelection, resolveHospitalSelection, resolveTenantSelection,
   resolveTenantContextPermissions, writeWorkspaceSelection, WORKSPACE_TENANT_SELECTION_KEY,
   workspaceDepartmentSelectionKey, workspaceHospitalSelectionKey
 } from "./workspaceSelection";
@@ -111,6 +111,22 @@ describe("workspace context selection", () => {
     expect(resolveTenantContextPermissions(
       ["encounter.read"], assignments, "hospital-a", "department-a", now
     )).toEqual(["encounter.read"]);
+  });
+
+  it("lands each built-in tenant role in its primary task workspace, not permission-list order", () => {
+    const sharedPermissions = ["clinical", "admissions", "reception", "overview", "facilities"];
+    expect(resolveDefaultWorkspaceSection("PatientRegistrar", sharedPermissions)).toBe("reception");
+    expect(resolveDefaultWorkspaceSection("ClinicalUser", sharedPermissions)).toBe("clinical");
+    expect(resolveDefaultWorkspaceSection("HospitalAdmin", sharedPermissions)).toBe("overview");
+    expect(resolveDefaultWorkspaceSection("FacilityManager", sharedPermissions)).toBe("facilities");
+    expect(resolveDefaultWorkspaceSection("FacilityViewer", sharedPermissions)).toBe("facilities");
+  });
+
+  it("falls back only to an allowed workspace when the role preference is unavailable", () => {
+    expect(resolveDefaultWorkspaceSection("PatientRegistrar", ["overview", "billing"])).toBe("overview");
+    expect(resolveDefaultWorkspaceSection("ClinicalUser", ["overview"], ["clinical", "overview"])).toBe("overview");
+    expect(resolveDefaultWorkspaceSection("CustomRole", ["clinical", "billing"], ["billing", "clinical"])).toBe("billing");
+    expect(resolveDefaultWorkspaceSection("PatientRegistrar", [])).toBe("");
   });
 
   it("migrates existing session selections from the old brand keys without losing the selected context", () => {
