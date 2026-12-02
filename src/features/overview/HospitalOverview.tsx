@@ -15,6 +15,8 @@ interface Props {
   hospitalId: string;
   hospitalName: string;
   departments: Department[];
+  preferredDepartmentId: string;
+  onDepartmentChange: (departmentId: string) => void;
   timeZoneId: string;
   canReadAppointments: boolean;
   canManageAppointments: boolean;
@@ -56,7 +58,7 @@ function failure(error: unknown): string {
 }
 
 export function HospitalOverview({
-  baseUrl, accessToken, tenantId, hospitalId, hospitalName, departments, timeZoneId,
+  baseUrl, accessToken, tenantId, hospitalId, hospitalName, departments, preferredDepartmentId, onDepartmentChange, timeZoneId,
   canReadAppointments, canManageAppointments, canReadQueue, canReadCollection, canReadBilling, canReadPatients, canRegisterPatients, canReadClinical, canReadStaff, primaryRole,
   canReadFacilities, canReadIdentifierPolicy, canReadBillingCatalogue, canManageMemberships, isActive = false
 }: Props) {
@@ -75,9 +77,12 @@ export function HospitalOverview({
   const wasActive = useRef(isActive);
 
   useEffect(() => {
-    setDepartmentId(current => departments.some(item => item.id === current)
-      ? current : departments.length === 1 ? departments[0].id : "");
-  }, [departments, hospitalId]);
+    setDepartmentId(current => departments.some(item => item.id === preferredDepartmentId)
+      ? preferredDepartmentId
+      : departments.some(item => item.id === current)
+        ? current
+        : departments.length === 1 ? departments[0].id : "");
+  }, [departments, hospitalId, preferredDepartmentId]);
 
   async function refresh() {
     const sequence = ++requestSequence.current;
@@ -288,7 +293,7 @@ export function HospitalOverview({
     <div className="section-heading overview-heading">
       <div><label>HOSPITAL OPERATIONS</label><h2>Today at a glance</h2><p className="helper-text">{hospitalName} · Date and collection use {timeZoneId}</p></div>
       <div className="overview-controls">
-        {(canReadAppointments || canReadQueue) && <div><label htmlFor="overview-department">Department</label><select id="overview-department" value={departmentId} onChange={event => setDepartmentId(event.target.value)}><option value="">Select department</option>{departments.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></div>}
+        {(canReadAppointments || canReadQueue) && <div><label htmlFor="overview-department">Department</label><select id="overview-department" value={departmentId} onChange={event => { setDepartmentId(event.target.value); onDepartmentChange(event.target.value); }}><option value="">Select department</option>{departments.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></div>}
         <div><label htmlFor="overview-date">Business date</label><input id="overview-date" type="date" value={date} onChange={event => setDate(event.target.value)} /></div>
         <button type="button" onClick={() => void refresh()} disabled={loading}>{loading ? "Refreshing…" : "Refresh"}</button>
       </div>
