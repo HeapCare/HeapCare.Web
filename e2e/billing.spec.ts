@@ -287,8 +287,8 @@ test("cashier issues an invoice, records payment, reloads and reprints the recei
   await installApiMocks(page);
 
   await page.goto("/");
-  await expect(page.getByRole("link", { name: "Billing" })).toBeVisible();
-  await page.getByRole("link", { name: "Billing" }).click();
+  await expect(page.getByRole("link", { name: "Billing", exact: true })).toBeVisible();
+  await page.getByRole("link", { name: "Billing", exact: true }).click();
 
   await expect(page.getByRole("heading", { name: "OPD billing and settlement" })).toBeVisible();
   await expect(page.getByText("OPD Consultation")).toBeVisible();
@@ -317,8 +317,8 @@ test("cashier issues an invoice, records payment, reloads and reprints the recei
   await expect(page.locator(".invoice-status")).toHaveText("Paid");
 
   await page.reload();
-  await expect(page.getByRole("link", { name: "Billing" })).toBeVisible();
-  await page.getByRole("link", { name: "Billing" }).click();
+  await expect(page.getByRole("link", { name: "Billing", exact: true })).toBeVisible();
+  await page.getByRole("link", { name: "Billing", exact: true }).click();
   await loadBillableVisits(page, () => page.getByRole("button", { name: "Load billable visits" }).click());
   await page.getByLabel("In-progress or completed visit").selectOption(queueEntryId);
 
@@ -344,7 +344,7 @@ test("receipt omits an empty optional reconciliation reference", async ({ page }
   await installApiMocks(page);
 
   await page.goto("/");
-  await page.getByRole("link", { name: "Billing" }).click();
+  await page.getByRole("link", { name: "Billing", exact: true }).click();
   await expect(page.getByRole("heading", { name: "OPD billing and settlement" })).toBeVisible();
   await loadBillableVisits(page, () => page.getByRole("button", { name: "Load billable visits" }).click());
   await page.getByLabel("In-progress or completed visit").selectOption(queueEntryId);
@@ -371,7 +371,7 @@ test("partially paid invoice and receipt print the server-provided balance and p
   await installApiMocks(page);
 
   await page.goto("/");
-  await page.getByRole("link", { name: "Billing" }).click();
+  await page.getByRole("link", { name: "Billing", exact: true }).click();
   await expect(page.getByRole("heading", { name: "OPD billing and settlement" })).toBeVisible();
   await loadBillableVisits(page, () => page.getByRole("button", { name: "Load billable visits" }).click());
   await page.getByLabel("In-progress or completed visit").selectOption(queueEntryId);
@@ -621,7 +621,7 @@ test("switching visits prints only the current invoice and receipt and paginates
   });
 
   await page.goto("/");
-  await page.getByRole("link", { name: "Billing" }).click();
+  await page.getByRole("link", { name: "Billing", exact: true }).click();
   await expect(page.getByRole("heading", { name: "OPD billing and settlement" })).toBeVisible();
   await loadBillableVisits(page, () => page.getByRole("button", { name: "Load billable visits" }).click());
 
@@ -677,7 +677,7 @@ test("a membership without billing permissions does not expose the billing works
 
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Hospital workspace" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Billing" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Billing", exact: true })).toHaveCount(0);
   await expect(page.locator("#billing")).toHaveCount(0);
 });
 
@@ -686,7 +686,7 @@ test("cashier can select a billable visit and issue an invoice using keyboard na
   await installApiMocks(page);
 
   await page.goto("/");
-  const billingLink = page.getByRole("link", { name: "Billing" });
+  const billingLink = page.getByRole("link", { name: "Billing", exact: true });
   await expect(billingLink).toBeVisible();
   await billingLink.click();
   await expect(page.getByRole("heading", { name: "OPD billing and settlement" })).toBeVisible();
@@ -750,7 +750,7 @@ test("cashier can record a payment and print its receipt using keyboard controls
   await installApiMocks(page);
 
   await page.goto("/");
-  const billingLink = page.getByRole("link", { name: "Billing" });
+  const billingLink = page.getByRole("link", { name: "Billing", exact: true });
   await expect(billingLink).toBeVisible();
   await billingLink.focus();
   await page.keyboard.press("Enter");

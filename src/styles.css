@@ -1360,3 +1360,6 @@ button:not(:disabled):active{transform:translateY(1px)}
     align-items: center;
   }
 }
+
+.context-department-control{display:grid;gap:7px}
+.context-department-control small{font-size:10px;line-height:1.45;color:#6b8291}
