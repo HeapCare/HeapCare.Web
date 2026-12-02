@@ -749,6 +749,16 @@ function Workspace() {
     if (departmentId && !departments.some(item => item.id === departmentId)) return;
 
     setSelectedDepartmentId(departmentId);
+    // A department can narrow the active assignment and patient visibility.
+    // Drop patient search/selection and all visit context before another workspace renders.
+    setSelectedPatient(null);
+    setPatients([]);
+    setPatientTotal(0);
+    setPatientTotalPages(0);
+    setPatientPage(1);
+    setPatientQuery("");
+    setHasSearched(false);
+    setSearchError("");
     setAvailabilitySessions([]);
     setSelectedSessionId("");
     setSlots([]);
@@ -919,6 +929,8 @@ function Workspace() {
           hospitalId={selectedHospital.id}
           hospitalName={selectedHospital.name}
           departments={departments}
+          preferredDepartmentId={selectedDepartmentId}
+          onDepartmentChange={changeDepartment}
           timeZoneId={hospitalTimeZone}
           canReadAppointments={canReadAppointments}
           canReadQueue={canReadQueue}
@@ -1069,13 +1081,14 @@ function Workspace() {
 
         {canManageAppointments && <div className="workspace-route" hidden={activeSection !== "appointment-management"}>
           <AppointmentBookingWorkspace hasSelectedPatient={!!selectedPatient} canReturnToReception={canReadPatients} canStartWalkIn={canManageQueue} selectedPatientName={selectedPatient ? patientName(selectedPatient) : ""} departments={departments} selectedDepartmentId={selectedDepartmentId} selectedDepartmentName={selectedDepartment?.name || ""} departmentsLoading={departmentsLoading} departmentsError={departmentsError} isWorkflowBusy={isWorkflowBusy} appointmentDate={appointmentDate} availabilityLoading={availabilityLoading} availabilityError={availabilityError} availabilitySessions={availabilitySessions} selectedSessionId={selectedSessionId} slotsLoading={slotsLoading} slots={slots} selectedSlotStart={selectedSlotStart} selectedSessionTimeZoneId={selectedSession?.timeZoneId} bookedAppointment={bookedAppointment} appointmentReason={appointmentReason} bookingLoading={bookingLoading} bookingError={bookingError} checkInLoading={checkInLoading} checkInError={checkInError} queueEntry={queueEntry}
-            onDepartmentChange={value=>{setSelectedDepartmentId(value);setAvailabilitySessions([]);setSlots([]);setSelectedSessionId("");setSelectedSlotStart("");setQueueEntries([]);setBookedAppointment(null);setQueueEntry(null);}}
+            onDepartmentChange={value=>{changeDepartment(value);setAvailabilitySessions([]);setSlots([]);setSelectedSessionId("");setSelectedSlotStart("");setQueueEntries([]);setBookedAppointment(null);setQueueEntry(null);}}
             onAppointmentDateChange={value=>{setAppointmentDate(value);setAvailabilitySessions([]);setSlots([]);setSelectedSessionId("");setSelectedSlotStart("");}}
             onLoadAvailability={loadAvailability} onSelectSession={selectAvailabilitySession} onSelectSlot={setSelectedSlotStart} onSubmit={handleBookAppointment} onAppointmentReasonChange={setAppointmentReason} onCheckIn={handleAppointmentCheckIn}
           />
         </div>}
 
         {(canReadAppointments || canManageAppointments || canPublishAvailability) && selectedTenantId && selectedHospitalId && user && apiBaseUrl && <div className="workspace-route" hidden={activeSection !== "appointment-management"}><AppointmentManagement
+          key={`${selectedTenantId}:${selectedHospitalId}:${selectedDepartmentId}`}
           baseUrl={apiBaseUrl}
           accessToken={user.access_token}
           tenantId={selectedTenantId}
@@ -1084,7 +1097,7 @@ function Workspace() {
           departmentsLoading={departmentsLoading}
           preferredDepartmentId={selectedDepartmentId}
           isActive={activeSection === "appointment-management"}
-          onDepartmentChange={setSelectedDepartmentId}
+          onDepartmentChange={changeDepartment}
           canRead={canReadAppointments}
           canManage={canManageAppointments}
           canReadStaff={canReadStaff}
@@ -1095,13 +1108,13 @@ function Workspace() {
 
         {(canManageQueue || canReadQueue) && selectedTenantId && selectedHospitalId && user && apiBaseUrl && <div className="workspace-route" hidden={activeSection !== "queue"}>
           <QueueWorkspace hasSelectedPatient={!!selectedPatient} canReturnToReception={canReadPatients} canCheckInAppointment={canManageAppointments} selectedPatientName={selectedPatient ? patientName(selectedPatient) : ""} selectedDepartmentName={selectedDepartment?.name || ""} selectedDepartmentId={selectedDepartmentId} departments={departments} departmentsLoading={departmentsLoading} isWorkflowBusy={isWorkflowBusy} isActive={activeSection === "queue"} hospitalTimeZone={hospitalTimeZone} walkInLoading={walkInLoading} walkInError={walkInError} queueEntry={queueEntry} bookedAppointment={bookedAppointment} queueDate={queueDate} queueLoading={queueLoading} queueError={queueError} canManageQueue={canManageQueue} canReadQueue={canReadQueue} queueEntries={queueEntries} queueActionReason={queueActionReason} queueActionError={queueActionError} queueActionLoadingId={queueActionLoadingId}
-            onHospitalTimeZoneChange={setHospitalTimeZone} onWalkIn={handleWalkIn} onDepartmentChange={value=>{if(value===selectedDepartmentId)return;setSelectedDepartmentId(value);setQueueEntries([]);}} onQueueDateChange={value=>{setQueueDate(value);setQueueEntries([]);}} onLoadQueue={loadQueue} onQueueActionReasonChange={setQueueActionReason} onQueueAction={handleQueueAction}
+            onHospitalTimeZoneChange={setHospitalTimeZone} onWalkIn={handleWalkIn} onDepartmentChange={changeDepartment} onQueueDateChange={value=>{setQueueDate(value);setQueueEntries([]);}} onLoadQueue={loadQueue} onQueueActionReasonChange={setQueueActionReason} onQueueAction={handleQueueAction}
           />
         </div>}
 
-        {canReadBilling && selectedTenantId && selectedHospitalId && user && <div className="workspace-route" hidden={activeSection !== "billing"}><BillingWorkspace baseUrl={apiBaseUrl} accessToken={user.access_token} tenantId={selectedTenantId} hospitalId={selectedHospitalId} hospitalName={selectedHospital?.name ?? ""} departments={departments} departmentsLoading={departmentsLoading} permissions={effectiveContextPermissions} preferredDepartmentId={selectedDepartmentId} onDepartmentChange={setSelectedDepartmentId} isActive={activeSection === "billing"}/></div>}
+        {canReadBilling && selectedTenantId && selectedHospitalId && user && <div className="workspace-route" hidden={activeSection !== "billing"}><BillingWorkspace key={`${selectedTenantId}:${selectedHospitalId}:${selectedDepartmentId}`} baseUrl={apiBaseUrl} accessToken={user.access_token} tenantId={selectedTenantId} hospitalId={selectedHospitalId} hospitalName={selectedHospital?.name ?? ""} departments={departments} departmentsLoading={departmentsLoading} permissions={effectiveContextPermissions} preferredDepartmentId={selectedDepartmentId} onDepartmentChange={setSelectedDepartmentId} isActive={activeSection === "billing"}/></div>}
 
-        {isClinicalWorkspace && selectedTenantId && selectedHospitalId && user && <div className="workspace-route" hidden={activeSection !== "clinical"}><ClinicalWorkspace baseUrl={apiBaseUrl} accessToken={user.access_token} tenantId={selectedTenantId} hospitalId={selectedHospitalId} departments={departments} departmentsLoading={departmentsLoading} permissions={effectiveContextPermissions} isActive={activeSection === "clinical"} preferredDepartmentId={selectedDepartmentId} onDepartmentChange={setSelectedDepartmentId} onBusyChange={setClinicalBusy} onAdmissionRequestEncounterChange={reportAdmissionRequestEncounter}/></div>}
+        {isClinicalWorkspace && selectedTenantId && selectedHospitalId && user && <div className="workspace-route" hidden={activeSection !== "clinical"}><ClinicalWorkspace key={`${selectedTenantId}:${selectedHospitalId}:${selectedDepartmentId}`} baseUrl={apiBaseUrl} accessToken={user.access_token} tenantId={selectedTenantId} hospitalId={selectedHospitalId} departments={departments} departmentsLoading={departmentsLoading} permissions={effectiveContextPermissions} isActive={activeSection === "clinical"} preferredDepartmentId={selectedDepartmentId} onDepartmentChange={setSelectedDepartmentId} onBusyChange={setClinicalBusy} onAdmissionRequestEncounterChange={reportAdmissionRequestEncounter}/></div>}
         {admissionRequestContext &&
           activeSection === "clinical" &&
           isClinicalWorkspace &&
