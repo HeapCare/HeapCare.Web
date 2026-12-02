@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import type { ComponentProps } from "react";
 import { describe, expect, it, vi } from "vitest";
 import type { Appointment, AppointmentSlot, AvailabilitySession, Department, QueueEntry } from "../../api/heapcare";
@@ -10,9 +11,15 @@ const appointment:Appointment={id:"appointment-1",hospitalId:"hospital-1",depart
 const queueEntry:QueueEntry={id:"queue-1",hospitalId:"hospital-1",departmentId:department.id,queueDateLocal:"2026-11-28",tokenNumber:1,status:"Waiting",checkedInAtUtc:"2026-11-28T04:00:00Z",calledAtUtc:null,startedAtUtc:null,completedAtUtc:null};
 function renderWorkspace(overrides:Partial<ComponentProps<typeof AppointmentBookingWorkspace>>={}) {
   const props:ComponentProps<typeof AppointmentBookingWorkspace>={hasSelectedPatient:true,selectedPatientName:"Asha Patil",departments:[department],selectedDepartmentId:department.id,selectedDepartmentName:department.name,departmentsLoading:false,departmentsError:"",isWorkflowBusy:false,appointmentDate:"2026-11-28",availabilityLoading:false,availabilityError:"",availabilitySessions:[],selectedSessionId:"",slotsLoading:false,slots:[],selectedSlotStart:"",bookedAppointment:null,appointmentReason:"",bookingLoading:false,bookingError:"",checkInLoading:false,checkInError:"",queueEntry:null,onDepartmentChange:vi.fn(),onAppointmentDateChange:vi.fn(),onLoadAvailability:vi.fn(),onSelectSession:vi.fn(),onSelectSlot:vi.fn(),onSubmit:vi.fn(event=>event.preventDefault()),onAppointmentReasonChange:vi.fn(),onCheckIn:vi.fn(),...overrides};
-  return {...render(<AppointmentBookingWorkspace {...props}/>),props};
+  return {...render(<MemoryRouter><AppointmentBookingWorkspace {...props}/></MemoryRouter>),props};
 }
 describe("AppointmentBookingWorkspace",()=>{
+  it("directs users back to Reception when no patient is selected", () => {
+    renderWorkspace({ hasSelectedPatient: false, canReturnToReception: true });
+    expect(screen.getByRole("link", { name: "Return to Reception" })).toHaveAttribute("href", "/reception#reception");
+    expect(screen.getByText("A patient must be selected before scheduling. Return to Reception and find or register the patient first.")).toBeInTheDocument();
+  });
+
   it("requires patient, department and date before loading availability",()=>{
     const {rerender,props}=renderWorkspace({hasSelectedPatient:false});
     expect(screen.getByRole("button",{name:"Find available appointments"})).toBeDisabled();
