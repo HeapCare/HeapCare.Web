@@ -70,6 +70,7 @@ export function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,depar
   const [queue,setQueue]=useState<QueueEntry[]>([]);
   const [loadingQueue,setLoadingQueue]=useState(false);
   const [queueError,setQueueError]=useState("");
+  const lastAutoLoadContext=useRef("");
   const [encounterOpenError,setEncounterOpenError]=useState("");
   const [encounter,setEncounter]=useState<OpdEncounter|null>(null);
   const [clinicalPatient,setClinicalPatient]=useState<Patient|null>(null);
@@ -365,6 +366,20 @@ export function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,depar
     catch(error){setQueue([]);setQueueError(getErrorMessage(error));}
     finally{setLoadingQueue(false);}
   }
+  useEffect(()=>{
+    if(!isActive){
+      lastAutoLoadContext.current="";
+      return;
+    }
+    if(!permissions.includes("encounter.read")||departmentsLoading||!departmentId||!queueDate){
+      lastAutoLoadContext.current="";
+      return;
+    }
+    const contextKey=`${tenantId}:${hospitalId}:${departmentId}:${queueDate}`;
+    if(lastAutoLoadContext.current===contextKey)return;
+    lastAutoLoadContext.current=contextKey;
+    void refreshQueue();
+  },[isActive,permissions,departmentsLoading,departmentId,queueDate,tenantId,hospitalId,baseUrl,accessToken]);
   async function openEncounter(entry:QueueEntry){
     setOpeningId(entry.id);setBusy(true);clearEncounterContext();
     try{
