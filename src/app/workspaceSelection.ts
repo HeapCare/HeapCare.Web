@@ -140,3 +140,31 @@ export function resolveDepartmentSelection<T extends { id: string }>(
     return storedDepartmentId;
   return departments.length === 1 ? departments[0].id : "";
 }
+
+/**
+ * Selects the user's initial workspace from their primary tenant role.
+ * This is a navigation preference only; route visibility and every API
+ * operation remain governed by effective permissions and server-side scope.
+ */
+export function resolveDefaultWorkspaceSection(
+  primaryRoleCode: string,
+  allowedSections: readonly string[],
+  fallbackOrder: readonly string[] = allowedSections
+): string {
+  if (allowedSections.length === 0) return "";
+
+  const preferredByRole: Record<string, string> = {
+    HospitalAdmin: "overview",
+    FacilityManager: "facilities",
+    FacilityViewer: "facilities",
+    PatientRegistrar: "reception",
+    ClinicalUser: "clinical"
+  };
+
+  const preferred = preferredByRole[primaryRoleCode];
+  if (preferred && allowedSections.includes(preferred)) return preferred;
+
+  return fallbackOrder.find(section => allowedSections.includes(section)) ??
+    allowedSections[0] ??
+    "";
+}
