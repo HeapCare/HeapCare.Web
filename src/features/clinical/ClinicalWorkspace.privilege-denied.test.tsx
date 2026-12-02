@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ComponentProps } from "react";
 import {
@@ -226,6 +226,45 @@ describe("ClinicalWorkspace clinical privilege denial", () => {
       ...input
     }));
     signMock.mockRejectedValue(new ApiError(403));
+  });
+
+  it("does not auto-load without encounter-read permission", () => {
+    renderWorkspace({ isActive: true, permissions: ["patient.identity.read"] });
+    expect(listQueueMock).not.toHaveBeenCalled();
+  });
+
+  it("ignores a stale queue response when the selected date changes during loading", async () => {
+    let resolveOldRequest: ((value: Awaited<ReturnType<typeof listQueue>>) => void) | undefined;
+    const pageFor = (items: QueueEntry[]) => ({
+      items,
+      page: 1,
+      pageSize: 50,
+      totalCount: items.length,
+      totalPages: items.length > 0 ? 1 : 0
+    });
+    const staleEntry: QueueEntry = {
+      ...queueEntry,
+      id: "queue-entry-stale",
+      tokenNumber: 88
+    };
+
+    listQueueMock
+      .mockImplementationOnce(() => new Promise(resolve => { resolveOldRequest = resolve; }))
+      .mockResolvedValueOnce(pageFor([queueEntry]));
+
+    renderWorkspace({ isActive: true });
+    await waitFor(() => expect(listQueueMock).toHaveBeenCalledTimes(1));
+
+    fireEvent.change(screen.getByLabelText("Queue date"), { target: { value: "2026-12-01" } });
+    await waitFor(() => expect(listQueueMock).toHaveBeenCalledTimes(2));
+    expect(await screen.findByRole("button", { name: "Open encounter for queue token 7" })).toBeInTheDocument();
+
+    await act(async () => {
+      resolveOldRequest?.(pageFor([staleEntry]));
+    });
+
+    expect(screen.getByRole("button", { name: "Open encounter for queue token 7" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Open encounter for queue token 88" })).not.toBeInTheDocument();
   });
 
   it("tracks the real queue-to-encounter-to-identity workflow in the clinical journey guide", async () => {
