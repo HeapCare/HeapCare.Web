@@ -54,6 +54,12 @@ describe("PatientRegistrationWorkspace", () => {
     expect(screen.getByRole("link", { name: "Return to Reception and find this patient" })).toHaveAttribute("href", "/reception#reception");
   });
 
+  it("does not offer an inaccessible Reception handoff after registration", () => {
+    renderWorkspace({ registrationSuccess: "Patient Asha Patil was registered successfully.", canReturnToReception: false });
+    expect(screen.getByText(/cannot open Reception/)).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Return to Reception and find this patient" })).not.toBeInTheDocument();
+  });
+
   it("requires duplicate evaluation and explicit acknowledgement before registration", () => {
     renderWorkspace();
     expect(screen.getByRole("button", { name: "Check for possible duplicates" })).toBeEnabled();
