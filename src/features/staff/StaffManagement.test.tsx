@@ -12,7 +12,18 @@ vi.mock("../../api/heapcare", () => ({
   endStaffAssignment: vi.fn(),
   listStaffProfiles: vi.fn(),
   setStaffProfileActive: vi.fn(),
-  updateStaffProfile: vi.fn()
+  updateStaffProfile: vi.fn(),
+  listTenantMemberships: vi.fn(),
+  listClinicianIdentityLinks: vi.fn(),
+  requestClinicianIdentityLink: vi.fn(),
+  reviewClinicianIdentityLink: vi.fn(),
+  listProfessionalCredentialEvidence: vi.fn(),
+  registerProfessionalCredentialEvidence: vi.fn(),
+  reviewProfessionalCredentialEvidence: vi.fn(),
+  revokeProfessionalCredentialEvidence: vi.fn(),
+  listClinicalPrivileges: vi.fn(),
+  requestClinicalPrivilege: vi.fn(),
+  reviewClinicalPrivilege: vi.fn()
 }));
 
 const addAssignment = vi.mocked(addStaffAssignment);
@@ -30,6 +41,8 @@ const props = {
   departmentsLoading: false,
   canRead: true,
   canManage: true,
+  permissions: ["staff.read", "staff.manage"],
+  canReadAccounts: true,
   onBusyChange: vi.fn(),
   onDirectoryChanged: vi.fn()
 };

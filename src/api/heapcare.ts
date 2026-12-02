@@ -42,6 +42,7 @@ export interface TenantMembership {
   createdAtUtc: string;
   updatedAtUtc: string;
   scopes: OrganizationScope[];
+  userIdentityId: string;
 }
 
 export type TenantRoleAssignmentStatus = "Pending" | "Active" | "Revoked" | "Expired";
@@ -791,6 +792,63 @@ export interface StaffProfile {
   assignments: StaffAssignment[];
 }
 
+export interface ClinicianIdentityLink {
+  id: string;
+  staffProfileId: string;
+  userIdentityId: string;
+  status: string;
+  requestedAtUtc: string;
+  approvedAtUtc: string | null;
+  reasonCode: string | null;
+}
+
+export interface ProfessionalCredentialEvidence {
+  id: string;
+  staffProfileId: string;
+  evidenceType: string;
+  issuingAuthority: string;
+  status: string;
+  validFrom: string | null;
+  validUntil: string | null;
+  verifiedAtUtc: string | null;
+  reviewReasonCode: string | null;
+}
+
+export interface ClinicalPrivilege {
+  id: string;
+  staffProfileId: string;
+  hospitalId: string;
+  departmentId: string | null;
+  capabilityCode: string;
+  status: string;
+  effectiveFrom: string;
+  effectiveUntil: string | null;
+  revokedAtUtc: string | null;
+  reasonCode: string | null;
+}
+
+export interface ClinicianIdentityLinkCreateInput {
+  userIdentityId: string;
+  reasonCode: string;
+}
+
+export interface CredentialEvidenceCreateInput {
+  evidenceReference: string;
+  evidenceType: string;
+  issuingAuthority: string;
+  validFrom: string | null;
+  validUntil: string | null;
+}
+
+export interface ClinicalPrivilegeCreateInput {
+  hospitalId: string;
+  departmentId: string | null;
+  capabilityCode: "opd.encounter.sign" | "opd.encounter.amend";
+  effectiveFrom: string;
+  effectiveUntil: string | null;
+  reasonCode: string;
+}
+
 export interface QueueEntry {
   id: string;
   hospitalId: string;
@@ -1011,6 +1069,93 @@ export function listStaffProfiles(
   const parameters = new URLSearchParams({ page: String(page), pageSize: "100" });
   if (query) parameters.set("query", query);
   return getJson(baseUrl, `/api/v1/staff?${parameters.toString()}`, accessToken, tenantId);
+}
+
+export function listClinicianIdentityLinks(
+  baseUrl: string, accessToken: string, tenantId: string, staffId: string
+): Promise<ClinicianIdentityLink[]> {
+  return getJson(baseUrl, `/api/v1/staff/${encodeURIComponent(staffId)}/clinical/identity-links`, accessToken, tenantId);
+}
+
+export function requestClinicianIdentityLink(
+  baseUrl: string, accessToken: string, tenantId: string, staffId: string, input: ClinicianIdentityLinkCreateInput
+): Promise<ClinicianIdentityLink> {
+  return postJson(baseUrl, `/api/v1/staff/${encodeURIComponent(staffId)}/clinical/identity-links`, accessToken, tenantId, input);
+}
+
+export function reviewClinicianIdentityLink(
+  baseUrl: string, accessToken: string, tenantId: string, staffId: string, linkId: string,
+  action: "approve" | "reject" | "revoke", reasonCode: string
+): Promise<ClinicianIdentityLink> {
+  return postJson(
+    baseUrl,
+    `/api/v1/staff/${encodeURIComponent(staffId)}/clinical/identity-links/${encodeURIComponent(linkId)}/${action}`,
+    accessToken,
+    tenantId,
+    { reasonCode }
+  );
+}
+
+export function listProfessionalCredentialEvidence(
+  baseUrl: string, accessToken: string, tenantId: string, staffId: string
+): Promise<ProfessionalCredentialEvidence[]> {
+  return getJson(baseUrl, `/api/v1/staff/${encodeURIComponent(staffId)}/clinical/credentials`, accessToken, tenantId);
+}
+
+export function registerProfessionalCredentialEvidence(
+  baseUrl: string, accessToken: string, tenantId: string, staffId: string, input: CredentialEvidenceCreateInput
+): Promise<ProfessionalCredentialEvidence> {
+  return postJson(baseUrl, `/api/v1/staff/${encodeURIComponent(staffId)}/clinical/credentials`, accessToken, tenantId, input);
+}
+
+export function reviewProfessionalCredentialEvidence(
+  baseUrl: string, accessToken: string, tenantId: string, staffId: string, evidenceId: string,
+  verified: boolean, reasonCode: string
+): Promise<ProfessionalCredentialEvidence> {
+  return postJson(
+    baseUrl,
+    `/api/v1/staff/${encodeURIComponent(staffId)}/clinical/credentials/${encodeURIComponent(evidenceId)}/review`,
+    accessToken,
+    tenantId,
+    { verified, reasonCode }
+  );
+}
+
+export function revokeProfessionalCredentialEvidence(
+  baseUrl: string, accessToken: string, tenantId: string, staffId: string, evidenceId: string, reasonCode: string
+): Promise<ProfessionalCredentialEvidence> {
+  return postJson(
+    baseUrl,
+    `/api/v1/staff/${encodeURIComponent(staffId)}/clinical/credentials/${encodeURIComponent(evidenceId)}/revoke`,
+    accessToken,
+    tenantId,
+    { reasonCode }
+  );
+}
+
+export function listClinicalPrivileges(
+  baseUrl: string, accessToken: string, tenantId: string, staffId: string
+): Promise<ClinicalPrivilege[]> {
+  return getJson(baseUrl, `/api/v1/staff/${encodeURIComponent(staffId)}/clinical/privileges`, accessToken, tenantId);
+}
+
+export function requestClinicalPrivilege(
+  baseUrl: string, accessToken: string, tenantId: string, staffId: string, input: ClinicalPrivilegeCreateInput
+): Promise<ClinicalPrivilege> {
+  return postJson(baseUrl, `/api/v1/staff/${encodeURIComponent(staffId)}/clinical/privileges`, accessToken, tenantId, input);
+}
+
+export function reviewClinicalPrivilege(
+  baseUrl: string, accessToken: string, tenantId: string, staffId: string, privilegeId: string,
+  status: "Active" | "Suspended" | "Revoked" | "Expired", reasonCode: string
+): Promise<ClinicalPrivilege> {
+  return postJson(
+    baseUrl,
+    `/api/v1/staff/${encodeURIComponent(staffId)}/clinical/privileges/${encodeURIComponent(privilegeId)}/review`,
+    accessToken,
+    tenantId,
+    { status, reasonCode }
+  );
 }
 
 export function listAvailabilitySessions(
