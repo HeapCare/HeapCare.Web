@@ -983,10 +983,6 @@ function Workspace() {
             patients={patients}
             selectedPatientId={selectedPatient?.id}
             canBookAppointments={canManageAppointments}
-            onBookAppointment={() => {
-              if (!selectedPatient || !canManageAppointments) return;
-              navigate(getCanonicalWorkspaceLocation("appointment-management", "#appointment-management", false));
-            }}
             onSearchModeChange={mode => {
               setPatientSearchMode(mode);
               setPatientQuery("");
