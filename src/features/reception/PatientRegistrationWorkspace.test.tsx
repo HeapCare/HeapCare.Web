@@ -66,7 +66,7 @@ describe("PatientRegistrationWorkspace", () => {
     expect(screen.getByRole("button", { name: "Check for possible duplicates" })).toHaveAttribute("aria-describedby", "patient-duplicate-prerequisite");
     expect(screen.getByText("Select a hospital from the workspace context before registering a patient.")).toBeInTheDocument();
 
-    rerender(<MemoryRouter><PatientRegistrationWorkspace {...props} hospitalSelected={true} duplicateCheck={duplicateCheck} / /></MemoryRouter>);
+    rerender(<MemoryRouter><PatientRegistrationWorkspace {...props} hospitalSelected={true} duplicateCheck={duplicateCheck}  /></MemoryRouter>);
     expect(screen.getByText("Review the duplicate-check result and acknowledge the hospital identity-check procedure before registering.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Register patient" })).toHaveAttribute("aria-describedby", "patient-registration-prerequisite");
   });
@@ -78,7 +78,7 @@ describe("PatientRegistrationWorkspace", () => {
     const acknowledgement = screen.getByRole("checkbox", { name: /I reviewed the result/ });
     fireEvent.click(acknowledgement);
     expect(props.onDuplicateAcknowledgedChange).toHaveBeenCalledWith(true);
-    rerender(<MemoryRouter><PatientRegistrationWorkspace {...props} duplicateAcknowledged={true}/ /></MemoryRouter>);
+    rerender(<MemoryRouter><PatientRegistrationWorkspace {...props} duplicateAcknowledged={true} /></MemoryRouter>);
     expect(screen.getByRole("button", { name: "Register patient" })).toBeEnabled();
   });
 
