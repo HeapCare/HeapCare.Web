@@ -5,6 +5,7 @@ import {
 } from "../../api/heapcare";
 import type { DailyCollectionReport, Department } from "../../api/heapcare";
 import { getOverviewStartActions } from "./overviewStartActions";
+import { getOverviewSetupRecommendation, type SetupCheck } from "./overviewSetupRecommendation";
 import "./overview.css";
 
 interface Props {
@@ -38,14 +39,6 @@ const today = () => {
 };
 const currency = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 });
 
-type SetupCheckState = "ready" | "review" | "needs-action" | "not-verified";
-interface SetupCheck {
-  key: string;
-  title: string;
-  state: SetupCheckState;
-  detail: string;
-  href?: string;
-}
 
 function setupCheck(
   key: string,
@@ -276,6 +269,8 @@ export function HospitalOverview({
     canReadBillingCatalogue, canManageMemberships
   ]);
 
+  const setupRecommendation = getOverviewSetupRecommendation(primaryRole, setupChecks);
+
   const startActions = getOverviewStartActions(primaryRole, {
     canReadPatients,
     canRegisterPatients,
@@ -336,6 +331,26 @@ export function HospitalOverview({
         <p>{collectionError || (collection ? `${collection.paymentCount.toLocaleString("en-IN")} payments · hospital-wide` : "Daily collection summary is not available")}</p>
       </article>}
     </div>
+
+    {isActive && !setupLoading && setupRecommendation && (
+      <section className="overview-next-step" aria-labelledby="overview-next-step-title">
+        <div className="overview-next-step-copy">
+          <span className="overview-setup-eyebrow">NEXT SETUP STEP</span>
+          <h3 id="overview-next-step-title">Recommended next step</h3>
+          <strong>{setupRecommendation.title}</strong>
+          <p>{setupRecommendation.detail}</p>
+          <small>Based only on information visible to your current membership. This is a review prompt, not a setup certification.</small>
+        </div>
+        <div className="overview-next-step-action">
+          <span className={`overview-next-step-state overview-next-step-state-${setupRecommendation.state}`}>
+            {setupRecommendation.statusLabel}
+          </span>
+          {setupRecommendation.href
+            ? <a href={setupRecommendation.href}>{setupRecommendation.actionLabel}</a>
+            : <span>{setupRecommendation.actionLabel}</span>}
+        </div>
+      </section>
+    )}
 
     <section className="overview-setup-panel" aria-labelledby="overview-setup-title">
       <div className="overview-setup-heading">
