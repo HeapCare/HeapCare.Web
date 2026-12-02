@@ -134,6 +134,31 @@ for (const roleCase of authenticatedRoleCases) {
     await expect(main).toHaveAttribute("id", "workspace-main");
     await expect(main.locator("h1")).toHaveCount(1);
 
+    // Journey guides must appear only within the persisted role's authorized workspace.
+    if (roleCase.name === "PatientRegistrar") {
+      const outpatientJourney = main.getByRole("region", { name: "Outpatient patient journey" });
+      await expect(outpatientJourney).toBeVisible();
+      await expect(outpatientJourney).toContainText("Patient");
+      await expect(outpatientJourney).toContainText("Appointment or walk-in");
+      await expect(outpatientJourney).toContainText("Arrival and queue");
+      await expect(outpatientJourney).toContainText("Find an existing patient or register a new one");
+    }
+
+    if (roleCase.name === "ClinicalUser") {
+      const clinicalJourney = main.getByRole("region", { name: "Clinical consultation journey" });
+      await expect(clinicalJourney).toBeVisible();
+      await expect(clinicalJourney).toContainText("Assigned work");
+      await expect(clinicalJourney).toContainText("Confirm patient identity");
+      await expect(clinicalJourney).toContainText("Consultation note");
+      await expect(clinicalJourney).toContainText("No work loaded");
+      await expect(clinicalJourney).toContainText("Patient identity is not shown in queue rows");
+    }
+
+    if (roleCase.name === "FacilityViewer") {
+      await expect(main.getByRole("region", { name: "Outpatient patient journey" })).toHaveCount(0);
+      await expect(main.getByRole("region", { name: "Clinical consultation journey" })).toHaveCount(0);
+    }
+
     // Playwright forced-colors emulation is Chromium-only. The native
     // Windows High Contrast and real assistive-technology checks remain
     // separate manual acceptance items.
