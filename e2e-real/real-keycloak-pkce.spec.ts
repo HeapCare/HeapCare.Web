@@ -1327,8 +1327,35 @@ test("real Keycloak verified clinician completes the OPD e-prescription composer
   await expect(patientBanner).toContainText(manifest.prescriptionPatientFamilyName!);
   await expect(patientBanner).toContainText("Date of birth: 1993-07-18");
   const identityConfirmation = page.getByLabel("I have verified the patient identity before documenting");
+  const chartHistoryResponse = page.waitForResponse(response => {
+    const url = new URL(response.url());
+    const pathSegments = url.pathname.split("/").filter(Boolean);
+    return url.origin === "http://localhost:8081" &&
+      pathSegments.length === 8 &&
+      pathSegments[0] === "api" &&
+      pathSegments[1] === "v1" &&
+      pathSegments[2] === "hospitals" &&
+      pathSegments[3].length > 0 &&
+      pathSegments[4] === "opd" &&
+      pathSegments[5] === "patients" &&
+      pathSegments[6].length > 0 &&
+      pathSegments[7] === "prescriptions" &&
+      url.searchParams.get("departmentId") === manifest.departmentAId &&
+      url.searchParams.get("page") === "1" &&
+      response.request().method() === "GET";
+  });
   await identityConfirmation.check();
   await expect(identityConfirmation).toBeChecked();
+  expect((await chartHistoryResponse).status()).toBe(200);
+
+  const chartHistory = page.locator(".patient-prescription-history");
+  await expect(chartHistory.getByRole("heading", { name: "Prescription history" })).toBeVisible();
+  await expect(chartHistory).toContainText("Signed prescription");
+  await expect(chartHistory).toContainText("Cancelled prescription");
+  await expect(chartHistory).not.toContainText("Draft");
+  await expect(chartHistory).toContainText(
+    "A pending pharmacy hand-off is not confirmation of acknowledgement or dispensing."
+  );
 
   const workspace = page.locator(".prescription-workspace");
   await expect(workspace.getByRole("heading", { name: "Medication orders" })).toBeVisible();

@@ -7,6 +7,8 @@ import {
   getOpdPatientHistoricalEncounter,
   getOpdEncounterForQueue,
   listOpdPatientClinicalHistory,
+  listOpdPatientPrescriptionHistory,
+  listOpdPrescriptionsForEncounter,
   listQueue,
   signOpdEncounter,
   updateOpdEncounterNote
@@ -16,6 +18,7 @@ import type {
   OpdEncounter,
   OpdEncounterHistoryItem,
   OpdEncounterHistoryNote,
+  OpdPrescriptionHistoryItem,
   Patient,
   QueueEntry
 } from "../../api/heapcare";
@@ -35,6 +38,8 @@ vi.mock("../../api/heapcare", () => ({
   getOpdPatientHistoricalEncounter: vi.fn(),
   getOpdEncounterForQueue: vi.fn(),
   listOpdPatientClinicalHistory: vi.fn(),
+  listOpdPatientPrescriptionHistory: vi.fn(),
+  listOpdPrescriptionsForEncounter: vi.fn(),
   listQueue: vi.fn(),
   signOpdEncounter: vi.fn(),
   updateOpdEncounterNote: vi.fn()
@@ -45,6 +50,8 @@ const getEncounterMock = vi.mocked(getOpdEncounterForQueue);
 const getPatientMock = vi.mocked(getDepartmentPatient);
 const getHistoricalEncounterMock = vi.mocked(getOpdPatientHistoricalEncounter);
 const historyMock = vi.mocked(listOpdPatientClinicalHistory);
+const prescriptionHistoryMock = vi.mocked(listOpdPatientPrescriptionHistory);
+const encounterPrescriptionsMock = vi.mocked(listOpdPrescriptionsForEncounter);
 const updateNoteMock = vi.mocked(updateOpdEncounterNote);
 const signMock = vi.mocked(signOpdEncounter);
 
@@ -166,6 +173,14 @@ describe("ClinicalWorkspace clinical privilege denial", () => {
       totalCount: 0,
       totalPages: 0
     });
+    prescriptionHistoryMock.mockResolvedValue({
+      items: [],
+      page: 1,
+      pageSize: 25,
+      totalCount: 0,
+      totalPages: 0
+    });
+    encounterPrescriptionsMock.mockResolvedValue([]);
     updateNoteMock.mockImplementation(async (_baseUrl, _token, _tenant, _hospital, _encounterId, input) => ({
       ...draftEncounter,
       ...input
@@ -249,6 +264,93 @@ describe("ClinicalWorkspace clinical privilege denial", () => {
     fireEvent.click(screen.getByRole("button", { name: "Close historical note" }));
     expect(screen.queryByRole("heading", { name: "Previous signed encounter note" })).not.toBeInTheDocument();
     expect(container.querySelector(".clinical-history-panel")).toBeInTheDocument();
+  });
+
+  it("loads read-only prescription history only after the patient identity and prescription read permissions are confirmed", async () => {
+    const historicalPrescription: OpdPrescriptionHistoryItem = {
+      id: "prescription-history-a",
+      status: "Signed",
+      signedAtUtc: "2026-11-20T09:20:00Z",
+      cancelledAtUtc: null,
+      cancellationReason: null,
+      reissueOfPrescriptionId: null,
+      items: [{
+        id: "prescription-line-a",
+        medicationDisplayName: "Synthetic medicine snapshot",
+        genericName: "Synthetic generic",
+        brandName: null,
+        dosageForm: "Tablet",
+        strength: "Test strength",
+        dose: "Clinician entered dose",
+        route: "Oral",
+        frequency: "Clinician entered frequency",
+        durationDays: 3,
+        quantity: 6,
+        instructions: null
+      }]
+    };
+    prescriptionHistoryMock.mockResolvedValue({
+      items: [historicalPrescription],
+      page: 1,
+      pageSize: 25,
+      totalCount: 1,
+      totalPages: 1
+    });
+    renderWorkspace({
+      permissions: [
+        "encounter.read",
+        "encounter.manage",
+        "encounter.sign",
+        "patient.identity.read",
+        "prescription.read"
+      ]
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Refresh clinical queue" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Open encounter for queue token 7" }));
+
+    const identityConfirmation = await screen.findByLabelText(
+      "I have verified the patient identity before documenting"
+    );
+    expect(prescriptionHistoryMock).not.toHaveBeenCalled();
+    expect(screen.queryByRole("heading", { name: "Prescription history" })).not.toBeInTheDocument();
+
+    fireEvent.click(identityConfirmation);
+
+    expect(await screen.findByRole("heading", { name: "Prescription history" })).toBeInTheDocument();
+    expect(await screen.findByText("Synthetic medicine snapshot")).toBeInTheDocument();
+    expect(screen.getByText("Signed prescription")).toBeInTheDocument();
+    expect(prescriptionHistoryMock).toHaveBeenCalledTimes(1);
+    expect(prescriptionHistoryMock).toHaveBeenCalledWith(
+      "https://api.heapcare.test",
+      "synthetic-access-token",
+      "tenant-a",
+      "hospital-a",
+      patient.id,
+      department.id,
+      1,
+      25
+    );
+  });
+
+  it("does not request or render historical prescriptions without the prescription read permission", async () => {
+    renderWorkspace({
+      permissions: [
+        "encounter.read",
+        "encounter.manage",
+        "encounter.sign",
+        "patient.identity.read"
+      ]
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Refresh clinical queue" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Open encounter for queue token 7" }));
+    fireEvent.click(await screen.findByLabelText(
+      "I have verified the patient identity before documenting"
+    ));
+
+    expect(screen.queryByRole("heading", { name: "Prescription history" })).not.toBeInTheDocument();
+    expect(prescriptionHistoryMock).not.toHaveBeenCalled();
   });
 
   it("reports exactly one signed admission-request context only after identity confirmation", async () => {

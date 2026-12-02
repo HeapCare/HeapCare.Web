@@ -1442,6 +1442,35 @@ export interface OpdPrescription {
   pharmacyHandoffs: PrescriptionPharmacyHandoff[];
 }
 
+/** Minimized, immutable medication snapshot returned by the Patient Chart history endpoint. */
+export interface OpdPrescriptionHistoryLine {
+  id: string;
+  medicationDisplayName: string;
+  genericName: string;
+  brandName: string | null;
+  dosageForm: string;
+  strength: string;
+  dose: string;
+  route: string;
+  frequency: string;
+  durationDays: number;
+  quantity: number;
+  instructions: string | null;
+}
+
+/** A historical signed/cancelled prescription without patient or prescriber identity keys. */
+export interface OpdPrescriptionHistoryItem {
+  id: string;
+  status: "Signed" | "Cancelled" | string;
+  signedAtUtc: string | null;
+  cancelledAtUtc: string | null;
+  cancellationReason: string | null;
+  reissueOfPrescriptionId: string | null;
+  items: OpdPrescriptionHistoryLine[];
+}
+
+export interface OpdPrescriptionHistoryPage extends Page<OpdPrescriptionHistoryItem> {}
+
 async function deleteJson(baseUrl:string,path:string,accessToken:string,tenantId:string):Promise<void> {
   if(!baseUrl.trim()) throw new Error("The HeapCare API URL is not configured.");
   if(!accessToken.trim()) throw new Error("A valid API access token is not available. Sign in again.");
@@ -1569,6 +1598,26 @@ export function listOpdPrescriptionsForEncounter(
   return getJson(
     baseUrl,
     `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/opd/encounters/${encodeURIComponent(encounterId)}/prescriptions`,
+    accessToken,
+    tenantId
+  );
+}
+
+export function listOpdPatientPrescriptionHistory(
+  baseUrl: string,
+  accessToken: string,
+  tenantId: string,
+  hospitalId: string,
+  patientId: string,
+  departmentId?: string,
+  page = 1,
+  pageSize = 25
+): Promise<OpdPrescriptionHistoryPage> {
+  const query = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
+  if (departmentId) query.set("departmentId", departmentId);
+  return getJson(
+    baseUrl,
+    `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/opd/patients/${encodeURIComponent(patientId)}/prescriptions?${query.toString()}`,
     accessToken,
     tenantId
   );

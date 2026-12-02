@@ -1,0 +1,100 @@
+import type { OpdPrescriptionHistoryItem } from "../../api/heapcare";
+
+interface PatientPrescriptionHistoryProps {
+  items: OpdPrescriptionHistoryItem[];
+  totalCount: number;
+  loading: boolean;
+  loadingMore: boolean;
+  error: string;
+  onLoadMore: () => void;
+}
+
+function formatTimestamp(value: string | null): string {
+  if (!value) return "Not recorded";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? "Date unavailable" : date.toLocaleString();
+}
+
+function statusLabel(status: string): string {
+  return status === "Cancelled" ? "Cancelled prescription" : "Signed prescription";
+}
+
+export function PatientPrescriptionHistory({
+  items,
+  totalCount,
+  loading,
+  loadingMore,
+  error,
+  onLoadMore
+}: PatientPrescriptionHistoryProps) {
+  const hasMore = items.length < totalCount;
+
+  return (
+    <section className="clinical-history-panel patient-prescription-history" aria-labelledby="patient-prescription-history-title">
+      <div className="clinical-history-heading">
+        <div>
+          <h4 id="patient-prescription-history-title">Prescription history</h4>
+          <p className="helper-text">
+            Read-only signed prescription snapshots in the currently selected department. A pending pharmacy hand-off is not confirmation of acknowledgement or dispensing.
+          </p>
+        </div>
+        {!loading && totalCount > 0 && (
+          <span className="clinical-history-count">Showing {items.length} of {totalCount}</span>
+        )}
+      </div>
+
+      {loading && items.length === 0 && (
+        <p className="inline-status" role="status">Loading authorized prescription history…</p>
+      )}
+      {error && <p className="inline-error" role="alert">{error}</p>}
+      {!loading && items.length === 0 && !error && (
+        <p className="inline-status">No signed or cancelled prescriptions are recorded for this patient in the selected department.</p>
+      )}
+
+      {items.length > 0 && (
+        <ol className="clinical-history-list patient-prescription-history-list">
+          {items.map(item => {
+            const statusClass = item.status.toLowerCase().replace(/[^a-z0-9-]/g, "");
+            return (
+              <li className="patient-prescription-history-item" key={item.id}>
+                <div className="patient-prescription-history-meta">
+                  <strong>{statusLabel(item.status)}</strong>
+                  <span className={`prescription-status prescription-status-${statusClass}`}>{item.status}</span>
+                  <small>
+                    {item.status === "Cancelled"
+                      ? `Signed ${formatTimestamp(item.signedAtUtc)} · Cancelled ${formatTimestamp(item.cancelledAtUtc)}`
+                      : `Signed ${formatTimestamp(item.signedAtUtc)}`}
+                  </small>
+                  {item.cancellationReason && (
+                    <p className="patient-prescription-cancellation-reason">
+                      Cancellation reason: {item.cancellationReason}
+                    </p>
+                  )}
+                </div>
+                <ul className="prescription-readonly-items">
+                  {item.items.map(line => (
+                    <li key={line.id}>
+                      <strong>{line.medicationDisplayName}</strong>
+                      <span>{line.genericName}{line.brandName ? ` · ${line.brandName}` : ""} · {line.strength} · {line.dosageForm}</span>
+                      <span>Dose: {line.dose} · Route: {line.route} · Frequency: {line.frequency}</span>
+                      <span>Duration: {line.durationDays} day(s) · Quantity: {line.quantity}</span>
+                      {line.instructions && <span>Instructions: {line.instructions}</span>}
+                    </li>
+                  ))}
+                </ul>
+              </li>
+            );
+          })}
+        </ol>
+      )}
+
+      {hasMore && (
+        <div className="clinical-history-more">
+          <button type="button" onClick={onLoadMore} disabled={loading || loadingMore}>
+            {loadingMore ? "Loading older prescriptions…" : `Load older prescriptions (${totalCount - items.length} remaining)`}
+          </button>
+        </div>
+      )}
+    </section>
+  );
+}
