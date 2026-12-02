@@ -85,7 +85,7 @@ export function ClinicalJourneyGuide({
   let guidance: string;
   if (!hasEncounter) {
     guidance = queueCount > 0
-      ? "Open the appropriate in-progress queue entry or resume a completed visit. An encounter is linked to its queue entry; do not create a new encounter for a completed visit."
+      ? "Open the appropriate in-progress queue entry or resume a completed visit. An encounter is linked to its queue entry; do not create a new encounter for a completed visit. Queue rows never expose patient identity; open the authorized encounter before viewing the patient chart."
       : "No in-progress consultations or completed visits are currently visible. Refresh the queue or review the selected department and date. Patient identity is not shown in queue rows.";
   } else if (!identityConfirmed) {
     guidance = "The hospital patient details have been loaded for this encounter. Verify the patient's identity before viewing history, reviewing prescriptions or documenting.";
