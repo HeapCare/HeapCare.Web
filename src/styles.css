@@ -1363,3 +1363,130 @@ button:not(:disabled):active{transform:translateY(1px)}
 
 .context-department-control{display:grid;gap:7px}
 .context-department-control small{font-size:10px;line-height:1.45;color:#6b8291}
+
+
+/* Billing workflow guide */
+.billing-journey {
+  display: grid;
+  gap: 12px;
+  margin: 0 0 18px;
+  padding: 16px;
+  border: 1px solid #dce8ec;
+  border-radius: 12px;
+  background: #fff;
+}
+.billing-journey-heading>div {
+  display: grid;
+  gap: 5px;
+}
+.billing-journey-heading span {
+  color: #718795;
+  font-size: 9px;
+  font-weight: 850;
+  letter-spacing: 1.1px;
+}
+.billing-journey-heading h3 {
+  margin: 0;
+  color: #193247;
+  font-size: 15px;
+}
+.billing-journey-heading p {
+  margin: 0;
+  max-width: 820px;
+  color: #617b8a;
+  font-size: 11px;
+  line-height: 1.55;
+}
+.billing-journey-steps {
+  display: grid;
+  grid-template-columns: repeat(4,minmax(0,1fr));
+  gap: 9px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.billing-journey-step {
+  display: grid;
+  grid-template-columns: 26px minmax(0,1fr);
+  align-items: start;
+  gap: 8px;
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid #e3ecef;
+  border-radius: 9px;
+  background: #f8fafb;
+}
+.billing-journey-step-complete {
+  border-color: #cfe8df;
+  background: #f0f8f5;
+}
+.billing-journey-step-current {
+  border-color: #8dcfc6;
+  background: #eef8f6;
+}
+.billing-journey-step-blocked {
+  border-color: #eadfc7;
+  background: #fbf8f1;
+}
+.billing-journey-step-number {
+  display: grid;
+  width: 26px;
+  height: 26px;
+  place-items: center;
+  border-radius: 8px;
+  background: #e5edf0;
+  color: #486477;
+  font-size: 10px;
+  font-weight: 850;
+}
+.billing-journey-step-complete .billing-journey-step-number {
+  background: #d7eee5;
+  color: #176b52;
+}
+.billing-journey-step-current .billing-journey-step-number {
+  background: #0e827c;
+  color: #fff;
+}
+.billing-journey-step-copy {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.billing-journey-step-copy strong {
+  color: #24465b;
+  font-size: 10px;
+  line-height: 1.4;
+}
+.billing-journey-step-copy small {
+  color: #617b8a;
+  font-size: 9px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.billing-journey-step-copy em {
+  color: #718795;
+  font-size: 8px;
+  font-style: normal;
+  font-weight: 850;
+  letter-spacing: .45px;
+  text-transform: uppercase;
+}
+.billing-journey-step-current .billing-journey-step-copy em {
+  color: #0b746e;
+}
+.billing-journey-step-blocked .billing-journey-step-copy em {
+  color: #805d23;
+}
+@media(max-width:900px) {
+  .billing-journey-steps {
+    grid-template-columns: repeat(2,minmax(0,1fr));
+  }
+}
+@media(max-width:600px) {
+  .billing-journey {
+    padding: 13px;
+  }
+  .billing-journey-steps {
+    grid-template-columns: 1fr;
+  }
+}
