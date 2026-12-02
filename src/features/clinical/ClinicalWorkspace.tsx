@@ -1,5 +1,6 @@
 import { useEffect,useRef,useState } from "react";
 import { ActionPrerequisiteHint } from "../../components/ActionPrerequisiteHint";
+import { ClinicalJourneyGuide } from "./ClinicalJourneyGuide";
 import { ClinicalQueueRow } from "./ClinicalQueueRow";
 import { PatientHistoryTimeline } from "./PatientHistoryTimeline";
 import { HistoricalEncounterNote } from "./HistoricalEncounterNote";
@@ -458,6 +459,15 @@ export function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,depar
       : "";
   return <section className="section clinical-section" id="clinical">
     <div className="section-heading"><div><label>CLINICAL WORKSPACE</label><h2>Outpatient consultations</h2><p className="helper-text">Clinical records are separate from queue operations. A ClinicalUser membership may allow permitted OPD draft work. Signing and amendments additionally require a verified clinician identity, current professional credential and active hospital/department clinical privilege.</p></div></div>
+    <ClinicalJourneyGuide
+      queueCount={clinicalQueue.length}
+      queueLoading={loadingQueue}
+      encounterStatus={encounter?.status ?? null}
+      identityConfirmed={identityConfirmed}
+      canManageEncounter={canManageEncounter}
+      canSignEncounter={canSignEncounter}
+      canRequestInpatientAdmission={canRequestInpatientAdmission}
+    />
     <div className="search-panel clinical-panel">
       <div className="appointment-grid">
         <div><label htmlFor="clinical-department">Department</label><select id="clinical-department" value={departmentId} onChange={e=>{setDepartmentId(e.target.value);onDepartmentChange(e.target.value);setQueue([]);clearEncounterContext();}} disabled={actionBusy||loadingQueue}><option value="">Select department</option>{departments.map(d=><option key={d.id} value={d.id}>{d.name}{d.code?" · "+d.code:""}</option>)}</select></div>
