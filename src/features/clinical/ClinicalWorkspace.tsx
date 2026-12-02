@@ -382,7 +382,10 @@ export function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,depar
     }
     if(!canReadClinicalQueue||departmentsLoading||!departmentId||!queueDate){
       lastAutoLoadContext.current="";
+      setQueue([]);
       setQueueLoaded(false);
+      setQueueError("");
+      setLoadingQueue(false);
       return;
     }
     const contextKey=`${tenantId}:${hospitalId}:${departmentId}:${queueDate}`;
@@ -501,8 +504,8 @@ export function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,depar
     />
     <div className="search-panel clinical-panel">
       <div className="appointment-grid">
-        <div><label htmlFor="clinical-department">Department</label><select id="clinical-department" value={departmentId} onChange={e=>{setDepartmentId(e.target.value);onDepartmentChange(e.target.value);setQueue([]);setQueueLoaded(false);clearEncounterContext();}} disabled={actionBusy||loadingQueue}><option value="">Select department</option>{departments.map(d=><option key={d.id} value={d.id}>{d.name}{d.code?" · "+d.code:""}</option>)}</select></div>
-        <div><label htmlFor="clinical-queue-date">Queue date</label><input id="clinical-queue-date" type="date" value={queueDate} onChange={e=>{setQueueDate(e.target.value);setQueue([]);setQueueLoaded(false);clearEncounterContext();}} disabled={actionBusy||loadingQueue}/></div>
+        <div><label htmlFor="clinical-department">Department</label><select id="clinical-department" value={departmentId} onChange={e=>{setDepartmentId(e.target.value);onDepartmentChange(e.target.value);setQueue([]);setQueueLoaded(false);setQueueError("");clearEncounterContext();}} disabled={actionBusy||loadingQueue}><option value="">Select department</option>{departments.map(d=><option key={d.id} value={d.id}>{d.name}{d.code?" · "+d.code:""}</option>)}</select></div>
+        <div><label htmlFor="clinical-queue-date">Queue date</label><input id="clinical-queue-date" type="date" value={queueDate} onChange={e=>{setQueueDate(e.target.value);setQueue([]);setQueueLoaded(false);setQueueError("");clearEncounterContext();}} disabled={actionBusy||loadingQueue}/></div>
       </div>
       {clinicalQueuePrerequisite && <ActionPrerequisiteHint id="clinical-queue-prerequisite">{clinicalQueuePrerequisite}</ActionPrerequisiteHint>}<div className="registration-actions"><button type="button" aria-describedby={clinicalQueuePrerequisite ? "clinical-queue-prerequisite" : undefined} onClick={refreshQueue} disabled={!departmentId||loadingQueue||actionBusy}>{loadingQueue?"Loading clinical queue…":"Refresh clinical queue"}</button></div>
       <p className="helper-text">The queue view contains operational tokens only. Patient identity and clinical details are not exposed in queue rows.</p>
