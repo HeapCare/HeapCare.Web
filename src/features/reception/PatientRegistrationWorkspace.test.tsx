@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import type { ComponentProps } from "react";
 import { describe, expect, it, vi } from "vitest";
 import type { PatientDuplicateCheck } from "../../api/heapcare";
@@ -42,10 +43,16 @@ function renderWorkspace(overrides: Partial<ComponentProps<typeof PatientRegistr
     onSubmit: vi.fn(event => event.preventDefault()),
     ...overrides
   };
-  return { ...render(<PatientRegistrationWorkspace {...props}/>), props };
+  return { ...render(<MemoryRouter><PatientRegistrationWorkspace {...props}/></MemoryRouter>), props };
 }
 
 describe("PatientRegistrationWorkspace", () => {
+  it("guides a newly registered patient back to Reception for the next step", () => {
+    renderWorkspace({ registrationSuccess: "Patient Asha Patil was registered successfully.", canReturnToReception: true });
+    expect(screen.getByText("New patient registered")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Return to Reception and find this patient" })).toHaveAttribute("href", "/reception#reception");
+  });
+
   it("requires duplicate evaluation and explicit acknowledgement before registration", () => {
     renderWorkspace();
     expect(screen.getByRole("button", { name: "Check for possible duplicates" })).toBeEnabled();
