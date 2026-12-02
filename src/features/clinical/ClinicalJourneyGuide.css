@@ -1,0 +1,149 @@
+/* Clinical consultation journey: concise status and safe next-step orientation. */
+.clinical-journey-guide {
+  display: grid;
+  gap: 13px;
+  margin: 15px 0 17px;
+  padding: 16px 17px;
+  border: 1px solid #dce8ec;
+  border-radius: 12px;
+  background: #fff;
+}
+.clinical-journey-guide-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.clinical-journey-guide-heading p {
+  margin: 0 0 4px;
+  color: #0e827c;
+  font-size: 9px;
+  font-weight: 850;
+  letter-spacing: 1.25px;
+}
+.clinical-journey-guide-heading h3 {
+  margin: 0;
+  color: #193247;
+  font-size: 15px;
+  letter-spacing: -.2px;
+}
+.clinical-journey-status {
+  flex: 0 0 auto;
+  max-width: 230px;
+  padding: 5px 9px;
+  border: 1px solid #d9e5e9;
+  border-radius: 999px;
+  background: #f5f8fa;
+  color: #456273;
+  font-size: 9px;
+  font-weight: 800;
+  line-height: 1.35;
+  text-align: center;
+}
+.clinical-journey-steps {
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  gap: 9px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.clinical-journey-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid #e5edf0;
+  border-radius: 9px;
+  background: #f8fafb;
+}
+.clinical-journey-step-complete {
+  border-color: #cfe8df;
+  background: #f0f8f5;
+}
+.clinical-journey-step-current {
+  border-color: #8dcfc6;
+  background: #eef8f6;
+  box-shadow: 0 0 0 2px rgba(14,130,124,.08);
+}
+.clinical-journey-step-stopped {
+  border-color: #e7d6d1;
+  background: #fbf5f3;
+}
+.clinical-journey-step-number {
+  display: grid;
+  flex: 0 0 26px;
+  width: 26px;
+  height: 26px;
+  place-items: center;
+  border-radius: 8px;
+  background: #e5edf0;
+  color: #486477;
+  font-size: 10px;
+  font-weight: 850;
+}
+.clinical-journey-step-complete .clinical-journey-step-number {
+  background: #d7eee5;
+  color: #176b52;
+}
+.clinical-journey-step-current .clinical-journey-step-number {
+  background: #0e827c;
+  color: #fff;
+}
+.clinical-journey-step-stopped .clinical-journey-step-number {
+  background: #f1dfd8;
+  color: #8c4438;
+}
+.clinical-journey-step-copy {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.clinical-journey-step-copy strong {
+  color: #24465b;
+  font-size: 11px;
+  line-height: 1.35;
+}
+.clinical-journey-step-copy small {
+  color: #617b8a;
+  font-size: 10px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.clinical-journey-step-copy em {
+  color: #718795;
+  font-size: 9px;
+  font-style: normal;
+  font-weight: 800;
+  letter-spacing: .35px;
+  text-transform: uppercase;
+}
+.clinical-journey-step-current .clinical-journey-step-copy em {
+  color: #0b746e;
+}
+.clinical-journey-guidance {
+  margin: 0;
+  padding: 10px 12px;
+  border-left: 3px solid #0e827c;
+  border-radius: 0 7px 7px 0;
+  background: #f2f8f7;
+  color: #38596b;
+  font-size: 11px;
+  line-height: 1.55;
+}
+@media (max-width: 760px) {
+  .clinical-journey-guide-heading {
+    flex-direction: column;
+  }
+  .clinical-journey-status {
+    max-width: none;
+    text-align: left;
+  }
+  .clinical-journey-steps {
+    grid-template-columns: 1fr;
+  }
+  .clinical-journey-step {
+    align-items: center;
+  }
+}
