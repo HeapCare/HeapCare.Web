@@ -36,7 +36,9 @@ export function AppointmentBookingWorkspace(props:AppointmentBookingWorkspacePro
       queueStatus={queueEntry?.status}
       queueTokenNumber={queueEntry?.tokenNumber}
       helperText={!hasSelectedPatient
-        ? "A patient must be selected before scheduling. Return to Reception and find or register the patient first."
+        ? canReturnToReception
+          ? "A patient must be selected before scheduling. Return to Reception and find or register the patient first."
+          : "This membership cannot access patient search. Ask a hospital administrator to provide the required patient-read access or select an authorized role."
         : queueEntry
           ? "The patient has arrived and has a queue token. Follow the live status below."
           : bookedAppointment
