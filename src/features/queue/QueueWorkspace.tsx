@@ -54,7 +54,9 @@ export function QueueWorkspace(props:QueueWorkspaceProps) {
       queueStatus={queueEntry?.status}
       queueTokenNumber={queueEntry?.tokenNumber}
       helperText={!hasSelectedPatient
-        ? "Choose a patient in Reception before adding a walk-in or connecting a selected patient to the queue."
+        ? canManageQueue
+          ? "Choose a patient in Reception before adding a walk-in to the department queue. Viewing the queue itself does not require a patient selection."
+          : "Choose the department and date below to review the queue. A patient does not need to be selected for queue review."
         : queueEntry
           ? "The patient has a queue token. Use the department queue below to follow status and authorized actions."
           : bookedAppointment
@@ -62,7 +64,7 @@ export function QueueWorkspace(props:QueueWorkspaceProps) {
             : canManageQueue
               ? `Walk-ins do not need an appointment. Add ${selectedPatientName} below to create a queue entry.`
               : "Choose the department and date below to review the live queue. Walk-in registration is not assigned to this membership."}
-      actions={!hasSelectedPatient && canReturnToReception
+      actions={!hasSelectedPatient && canManageQueue && canReturnToReception
         ? [{ label: "Return to Reception", to: "/reception#reception" }]
         : hasSelectedPatient && bookedAppointment && !queueEntry && canCheckInAppointment
           ? [{ label: "Return to appointment check-in", to: "/appointment-management#appointment-management" }]
