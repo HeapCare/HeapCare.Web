@@ -13,7 +13,7 @@ function renderWorkspace(overrides:Partial<ComponentProps<typeof QueueWorkspace>
 describe("QueueWorkspace",()=>{
   it("explains that walk-ins do not require appointments and offers Reception when no patient is selected", () => {
     renderWorkspace({ hasSelectedPatient: false, canReturnToReception: true });
-    expect(screen.getByText("Choose a patient in Reception before adding a walk-in or connecting a selected patient to the queue.")).toBeInTheDocument();
+    expect(screen.getByText(/Choose a patient in Reception before adding a walk-in to the department queue/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Return to Reception" })).toHaveAttribute("href", "/reception#reception");
   });
 
