@@ -4,7 +4,7 @@ import type { ComponentProps } from "react";
 import {
   ApiError,
   getDepartmentPatient,
-  getOpdEncounter,
+  getOpdPatientHistoricalEncounter,
   getOpdEncounterForQueue,
   listOpdPatientClinicalHistory,
   listQueue,
@@ -15,6 +15,7 @@ import type {
   Department,
   OpdEncounter,
   OpdEncounterHistoryItem,
+  OpdEncounterHistoryNote,
   Patient,
   QueueEntry
 } from "../../api/heapcare";
@@ -31,7 +32,7 @@ vi.mock("../../api/heapcare", () => ({
   closeOpdEncounter: vi.fn(),
   createOpdEncounterFromQueue: vi.fn(),
   getDepartmentPatient: vi.fn(),
-  getOpdEncounter: vi.fn(),
+  getOpdPatientHistoricalEncounter: vi.fn(),
   getOpdEncounterForQueue: vi.fn(),
   listOpdPatientClinicalHistory: vi.fn(),
   listQueue: vi.fn(),
@@ -42,7 +43,7 @@ vi.mock("../../api/heapcare", () => ({
 const listQueueMock = vi.mocked(listQueue);
 const getEncounterMock = vi.mocked(getOpdEncounterForQueue);
 const getPatientMock = vi.mocked(getDepartmentPatient);
-const getHistoricalEncounterMock = vi.mocked(getOpdEncounter);
+const getHistoricalEncounterMock = vi.mocked(getOpdPatientHistoricalEncounter);
 const historyMock = vi.mocked(listOpdPatientClinicalHistory);
 const updateNoteMock = vi.mocked(updateOpdEncounterNote);
 const signMock = vi.mocked(signOpdEncounter);
@@ -81,22 +82,17 @@ const draftEncounter: OpdEncounter = {
   id: "encounter-a",
   hospitalId: "hospital-a",
   departmentId: department.id,
-  patientId: patient.id,
-  queueEntryId: queueEntry.id,
   status: "InProgress",
   chiefComplaint: null,
   history: null,
   examination: null,
   assessment: null,
   plan: null,
-  createdByIssuer: "https://identity.example.test/realms/heapcare",
-  createdBySubject: "clinical-user-subject",
   startedAtUtc: "2026-12-01T04:10:00Z",
   signedByIssuer: null,
   signedBySubject: null,
   signedAtUtc: null,
   closedAtUtc: null,
-  cancellationReason: null,
   amendments: []
 };
 
@@ -111,14 +107,14 @@ const historicalVisit: OpdEncounterHistoryItem = {
   hasAmendments: false
 };
 
-const historicalEncounter: OpdEncounter = {
-  ...draftEncounter,
+const historicalEncounter: OpdEncounterHistoryNote = {
+  id: historicalVisit.id,
+  hospitalId: "hospital-a",
+  departmentId: department.id,
   id: historicalVisit.id,
   status: "Signed",
   chiefComplaint: "Synthetic historical complaint",
   assessment: "Synthetic historical assessment",
-  signedByIssuer: "https://identity.example.test/realms/heapcare",
-  signedBySubject: "private-signer-subject",
   signedAtUtc: historicalVisit.signedAtUtc,
   closedAtUtc: historicalVisit.closedAtUtc
 };
@@ -237,6 +233,7 @@ describe("ClinicalWorkspace clinical privilege denial", () => {
       "synthetic-access-token",
       "tenant-a",
       "hospital-a",
+      patient.id,
       historicalVisit.id
     );
 
