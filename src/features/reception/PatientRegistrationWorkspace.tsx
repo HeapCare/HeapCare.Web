@@ -5,7 +5,7 @@ import type { PatientDuplicateCheck } from "../../api/heapcare";
 
 export interface PatientRegistrationWorkspaceProps {
   hospitalSelected: boolean;
-  canReturnToReception: boolean;
+  canReturnToReception?: boolean;
   givenName: string;
   middleName: string;
   familyName: string;
@@ -28,7 +28,7 @@ export interface PatientRegistrationWorkspaceProps {
 
 export function PatientRegistrationWorkspace({
   hospitalSelected,
-  canReturnToReception,
+  canReturnToReception = false,
   givenName,
   middleName,
   familyName,
