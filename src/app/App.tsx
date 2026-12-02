@@ -433,7 +433,7 @@ function Workspace() {
     canManageRoleDefinitions ? "roles" : "",
     isPlatformOperator ? "platform-tenants" : ""
   ].filter(Boolean).join("|");
-  const defaultActiveSection = resolveDefaultWorkspaceSection(selectedContext?.role ?? "", allowedSectionKey ? allowedSectionKey.split("|") : []);
+  const defaultActiveSection = resolveDefaultWorkspaceSection(selectedContext?.role ?? "", allowedSectionKey ? allowedSectionKey.split("|") : [], effectiveContextPermissions);
   const activeWorkspaceTitle = activeSection === "overview" ? "Hospital workspace" : activeSection === "staff-management" ? "Staff and providers" : activeSection === "appointment-management" ? "Appointments" : activeSection === "appointments" ? "Appointment booking" : activeSection === "queue" ? "Queue operations" : activeSection === "billing" ? "Billing" : activeSection === "facilities" ? "Facility management" : activeSection === "mrn-policy" ? "MRN policy administration" : activeSection === "memberships" ? "Membership administration" : activeSection === "roles" ? "Roles and permissions" : activeSection === "platform-tenants" ? "Platform tenant administration" : activeSection === "patient-registration" ? "Patient registration" : activeSection === "admissions" ? "IPD admission requests" : activeSection === "clinical" || isClinicalWorkspace ? "Clinical workspace" : activeSection === "reception" || canReadPatients || !user ? "Reception workspace" : "Hospital workspace";
 
   useEffect(() => {
