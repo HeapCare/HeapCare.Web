@@ -1490,3 +1490,137 @@ button:not(:disabled):active{transform:translateY(1px)}
     grid-template-columns: 1fr;
   }
 }
+
+
+/* IPD admission request workflow guide */
+.ipd-admission-guide {
+  display: grid;
+  gap: 12px;
+  margin: 0 0 18px;
+  padding: 16px;
+  border: 1px solid #dce8ec;
+  border-radius: 12px;
+  background: #fff;
+}
+.ipd-admission-guide-heading>div {
+  display: grid;
+  gap: 5px;
+}
+.ipd-admission-guide-heading span {
+  color: #718795;
+  font-size: 9px;
+  font-weight: 850;
+  letter-spacing: 1.1px;
+}
+.ipd-admission-guide-heading h3 {
+  margin: 0;
+  color: #193247;
+  font-size: 15px;
+}
+.ipd-admission-guide-heading p {
+  margin: 0;
+  max-width: 820px;
+  color: #617b8a;
+  font-size: 11px;
+  line-height: 1.55;
+}
+.ipd-admission-guide-steps {
+  display: grid;
+  grid-template-columns: repeat(4,minmax(0,1fr));
+  gap: 9px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ipd-admission-guide-step {
+  display: grid;
+  grid-template-columns: 26px minmax(0,1fr);
+  align-items: start;
+  gap: 8px;
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid #e3ecef;
+  border-radius: 9px;
+  background: #f8fafb;
+}
+.ipd-admission-guide-step-complete {
+  border-color: #cfe8df;
+  background: #f0f8f5;
+}
+.ipd-admission-guide-step-current {
+  border-color: #8dcfc6;
+  background: #eef8f6;
+}
+.ipd-admission-guide-step-blocked {
+  border-color: #eadfc7;
+  background: #fbf8f1;
+}
+.ipd-admission-guide-step-separate {
+  border-style: dashed;
+  background: #f7f8f9;
+}
+.ipd-admission-guide-step-number {
+  display: grid;
+  width: 26px;
+  height: 26px;
+  place-items: center;
+  border-radius: 8px;
+  background: #e5edf0;
+  color: #486477;
+  font-size: 10px;
+  font-weight: 850;
+}
+.ipd-admission-guide-step-complete .ipd-admission-guide-step-number {
+  background: #d7eee5;
+  color: #176b52;
+}
+.ipd-admission-guide-step-current .ipd-admission-guide-step-number {
+  background: #0e827c;
+  color: #fff;
+}
+.ipd-admission-guide-step-copy {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.ipd-admission-guide-step-copy strong {
+  color: #24465b;
+  font-size: 10px;
+  line-height: 1.4;
+}
+.ipd-admission-guide-step-copy small {
+  color: #617b8a;
+  font-size: 9px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.ipd-admission-guide-step-copy em {
+  color: #718795;
+  font-size: 8px;
+  font-style: normal;
+  font-weight: 850;
+  letter-spacing: .45px;
+  text-transform: uppercase;
+}
+.ipd-admission-guide-step-current .ipd-admission-guide-step-copy em {
+  color: #0b746e;
+}
+.ipd-admission-guide-step-blocked .ipd-admission-guide-step-copy em {
+  color: #805d23;
+}
+.ipd-admission-guide-step-separate .ipd-admission-guide-step-copy em {
+  color: #596b78;
+}
+@media(max-width:900px) {
+  .ipd-admission-guide-steps {
+    grid-template-columns: repeat(2,minmax(0,1fr));
+  }
+}
+@media(max-width:600px) {
+  .ipd-admission-guide {
+    padding: 13px;
+  }
+  .ipd-admission-guide-steps {
+    grid-template-columns: 1fr;
+  }
+}
