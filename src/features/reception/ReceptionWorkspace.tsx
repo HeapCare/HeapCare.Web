@@ -18,12 +18,12 @@ export interface ReceptionWorkspaceProps {
   patientTotalPages: number;
   patients: Patient[];
   selectedPatientId?: string;
-  bookedAppointment: Appointment | null;
-  queueEntry: QueueEntry | null;
-  canRegisterPatients: boolean;
+  bookedAppointment?: Appointment | null;
+  queueEntry?: QueueEntry | null;
+  canRegisterPatients?: boolean;
   canBookAppointments: boolean;
-  canStartWalkIn: boolean;
-  canAccessQueue: boolean;
+  canStartWalkIn?: boolean;
+  canAccessQueue?: boolean;
   onBookAppointment: () => void;
   onSearchModeChange: (mode: PatientSearchMode) => void;
   onQueryChange: (query: string) => void;
@@ -45,12 +45,12 @@ export function ReceptionWorkspace({
   patientTotalPages,
   patients,
   selectedPatientId,
-  bookedAppointment,
-  queueEntry,
-  canRegisterPatients,
+  bookedAppointment = null,
+  queueEntry = null,
+  canRegisterPatients = false,
   canBookAppointments,
-  canStartWalkIn,
-  canAccessQueue,
+  canStartWalkIn = false,
+  canAccessQueue = false,
   onBookAppointment,
   onSearchModeChange,
   onQueryChange,
