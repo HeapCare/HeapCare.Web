@@ -82,17 +82,22 @@ const draftEncounter: OpdEncounter = {
   id: "encounter-a",
   hospitalId: "hospital-a",
   departmentId: department.id,
+  patientId: patient.id,
+  queueEntryId: queueEntry.id,
   status: "InProgress",
   chiefComplaint: null,
   history: null,
   examination: null,
   assessment: null,
   plan: null,
+  createdByIssuer: "https://identity.example.test/realms/heapcare",
+  createdBySubject: "clinical-user-subject",
   startedAtUtc: "2026-12-01T04:10:00Z",
   signedByIssuer: null,
   signedBySubject: null,
   signedAtUtc: null,
   closedAtUtc: null,
+  cancellationReason: null,
   amendments: []
 };
 
@@ -111,12 +116,16 @@ const historicalEncounter: OpdEncounterHistoryNote = {
   id: historicalVisit.id,
   hospitalId: "hospital-a",
   departmentId: department.id,
-  id: historicalVisit.id,
   status: "Signed",
   chiefComplaint: "Synthetic historical complaint",
+  history: "Synthetic historical history",
+  examination: "Synthetic historical examination",
   assessment: "Synthetic historical assessment",
+  plan: "Synthetic historical plan",
+  startedAtUtc: historicalVisit.startedAtUtc,
   signedAtUtc: historicalVisit.signedAtUtc,
-  closedAtUtc: historicalVisit.closedAtUtc
+  closedAtUtc: historicalVisit.closedAtUtc,
+  amendments: []
 };
 
 function renderWorkspace(overrides: Partial<ComponentProps<typeof ClinicalWorkspace>> = {}) {
@@ -242,7 +251,7 @@ describe("ClinicalWorkspace clinical privilege denial", () => {
     expect(container.querySelector(".clinical-history-panel")).toBeInTheDocument();
   });
 
-  it("rejects a historical note response that belongs to another patient", async () => {
+  it("rejects a historical note response from another department", async () => {
     historyMock.mockResolvedValue({
       items: [historicalVisit],
       page: 1,
@@ -252,7 +261,7 @@ describe("ClinicalWorkspace clinical privilege denial", () => {
     });
     getHistoricalEncounterMock.mockResolvedValue({
       ...historicalEncounter,
-      patientId: "different-patient"
+      departmentId: "different-department"
     });
     renderWorkspace({
       permissions: ["encounter.read", "encounter.manage", "encounter.sign", "patient.identity.read"]
