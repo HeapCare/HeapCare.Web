@@ -12,6 +12,7 @@ describe("route-level workspace navigation", () => {
     expect(getRequestedWorkspaceSection("/", "#clinical")).toBe("clinical");
     expect(getRequestedWorkspaceSection("/appointment-management", "")).toBe("appointment-management");
     expect(getRequestedWorkspaceSection("/roles", "#roles")).toBe("roles");
+    expect(getRequestedWorkspaceSection("/admissions", "#admissions")).toBe("admissions");
   });
 
   it("preserves non-module anchors while canonicalizing legacy module hashes", () => {
