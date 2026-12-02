@@ -45,7 +45,7 @@ export function getOverviewSetupRecommendation(
     ordered.find(check => check.state === "review") ??
     ordered.find(check => check.state === "not-verified");
 
-  if (!selected) return null;
+  if (!selected || selected.state === "ready") return null;
 
   const statusLabel = selected.state === "needs-action"
     ? "Setup needed"
