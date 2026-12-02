@@ -188,6 +188,31 @@ describe("ClinicalWorkspace clinical privilege denial", () => {
     signMock.mockRejectedValue(new ApiError(403));
   });
 
+  it("tracks the real queue-to-encounter-to-identity workflow in the clinical journey guide", async () => {
+    renderWorkspace();
+
+    const guide = screen.getByRole("region", { name: "Clinical consultation journey" });
+    expect(within(guide).getByText("No work loaded")).toBeInTheDocument();
+    expect(within(guide).getByText("Assigned work").closest("li")).toHaveAttribute("aria-current", "step");
+
+    fireEvent.click(screen.getByRole("button", { name: "Refresh clinical queue" }));
+    const openButton = await screen.findByRole("button", { name: "Open encounter for queue token 7" });
+    expect(within(guide).getByText("Work available")).toBeInTheDocument();
+
+    fireEvent.click(openButton);
+    await screen.findByRole("heading", { name: "Consultation note" });
+
+    expect(within(guide).getByText("Identity confirmation required")).toBeInTheDocument();
+    expect(within(guide).getByText("Confirm patient identity").closest("li")).toHaveAttribute("aria-current", "step");
+    expect(within(guide).getByText(/Verify the patient's identity before viewing history/)).toBeInTheDocument();
+
+    fireEvent.click(await screen.findByLabelText("I have verified the patient identity before documenting"));
+
+    expect(within(guide).getByText("Draft in progress")).toBeInTheDocument();
+    expect(within(guide).getByText("Consultation note").closest("li")).toHaveAttribute("aria-current", "step");
+    expect(within(guide).getByText(/Review the note carefully before signing/)).toBeInTheDocument();
+  });
+
   it("clears the previously confirmed patient context before opening another encounter, including when that request fails", async () => {
     const secondQueueEntry: QueueEntry = {
       ...queueEntry,
