@@ -35,6 +35,7 @@ interface ClinicalWorkspaceProps {
   departments: Department[];
   departmentsLoading: boolean;
   permissions: string[];
+  isActive?: boolean;
   preferredDepartmentId: string;
   onDepartmentChange: (departmentId: string) => void;
   onBusyChange: (busy: boolean) => void;
@@ -59,7 +60,7 @@ const localDateToday = () => {
   ].join("-");
 };
 
-export function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,departments,departmentsLoading,permissions,preferredDepartmentId,onDepartmentChange,onBusyChange}:ClinicalWorkspaceProps) {
+export function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,departments,departmentsLoading,permissions,isActive=true,preferredDepartmentId,onDepartmentChange,onBusyChange}:ClinicalWorkspaceProps) {
   const [departmentId,setDepartmentId]=useState("");
   const [queueDate,setQueueDate]=useState(localDateToday());
   const [queue,setQueue]=useState<QueueEntry[]>([]);
@@ -392,6 +393,7 @@ export function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,depar
             hospitalId={hospitalId}
             encounter={encounter}
             departments={departments}
+            isActive={isActive}
           />
         )}
       {(permissions.includes("prescription.read") ||
