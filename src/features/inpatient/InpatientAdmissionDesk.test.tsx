@@ -244,7 +244,11 @@ describe("InpatientAdmissionDesk", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "Approve admission" }));
 
-    expect(await screen.findByText(/Inpatient episode ADMISSION created/)).toBeInTheDocument();
+    const episodeMessage = await screen.findByText((_, element) =>
+      element?.classList.contains("inline-status") &&
+      element.textContent?.includes("Inpatient episode") === true
+    );
+    expect(episodeMessage).toHaveTextContent("Inpatient episode ADMISSIO created.");
     await waitFor(() => {
       expect(within(guide).getByRole("listitem", {
         name: /Step 2: Record a reasoned decision\. Recorded/
