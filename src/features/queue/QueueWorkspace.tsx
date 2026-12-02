@@ -64,7 +64,9 @@ export function QueueWorkspace(props:QueueWorkspaceProps) {
         : queueEntry
           ? "The patient has a queue token. Use the department queue below to follow status and authorized actions."
           : bookedAppointment
+            ? canCheckInAppointment
             ? "An appointment is already booked. Return to Appointments to check the patient in when they arrive."
+            : "An appointment is already booked, but check-in is not assigned to this membership. Ask an authorized appointments user to complete arrival check-in."
             : canManageQueue
               ? `Walk-ins do not need an appointment. Add ${selectedPatientName} below to create a queue entry.`
               : "Choose the department and date below to review the live queue. Walk-in registration is not assigned to this membership."}
