@@ -61,6 +61,7 @@ export function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,depar
   const [queue,setQueue]=useState<QueueEntry[]>([]);
   const [loadingQueue,setLoadingQueue]=useState(false);
   const [queueError,setQueueError]=useState("");
+  const [encounterOpenError,setEncounterOpenError]=useState("");
   const [encounter,setEncounter]=useState<OpdEncounter|null>(null);
   const [clinicalPatient,setClinicalPatient]=useState<Patient|null>(null);
   const [identityConfirmed,setIdentityConfirmed]=useState(false);
@@ -154,6 +155,7 @@ export function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,depar
     setAmendmentContent("");
     setActionError("");
     setActionSuccess("");
+    setEncounterOpenError("");
   }
   function applyEncounter(value:OpdEncounter,patientValue:Patient|null=clinicalPatient,resetIdentity=false){
     setEncounter(value);setClinicalPatient(patientValue);if(resetIdentity)setIdentityConfirmed(false);setChiefComplaint(value.chiefComplaint??"");setHistory(value.history??"");
@@ -205,7 +207,7 @@ export function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,depar
       }
       const verifiedPatient=await getDepartmentPatient(baseUrl,accessToken,tenantId,hospitalId,entry.departmentId,value.patientId);
       applyEncounter(value,verifiedPatient,true);
-    }catch(error){setActionError(getErrorMessage(error));}
+    }catch(error){setEncounterOpenError(getErrorMessage(error));}
     finally{setOpeningId("");setBusy(false);}
   }
   function noteInput():OpdEncounterNoteInput{
@@ -290,6 +292,7 @@ export function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,depar
       {clinicalQueuePrerequisite && <ActionPrerequisiteHint id="clinical-queue-prerequisite">{clinicalQueuePrerequisite}</ActionPrerequisiteHint>}<div className="registration-actions"><button type="button" aria-describedby={clinicalQueuePrerequisite ? "clinical-queue-prerequisite" : undefined} onClick={refreshQueue} disabled={!departmentId||loadingQueue||actionBusy}>{loadingQueue?"Loading clinical queue…":"Refresh clinical queue"}</button></div>
       <p className="helper-text">The queue view contains operational tokens only. Patient identity and clinical details are not exposed in queue rows.</p>
       {queueError&&<p className="inline-error" role="alert">{queueError}</p>}
+      {encounterOpenError&&<p className="inline-error" role="alert">{encounterOpenError}</p>}
       {queue.length>0?<div className="clinical-queue" aria-label="Clinical queue and recent completed visits">
         {clinicalQueue.map(entry=><ClinicalQueueRow
           key={entry.id}
