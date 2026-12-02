@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError, getDailyCollectionReport, getPatientIdentifierPolicy, listAppointments, listBillingServiceItems, listQueue, listStaffProfiles, listTenantMemberships } from "../../api/heapcare";
 import { HospitalOverview } from "./HospitalOverview";
@@ -154,11 +154,35 @@ describe("hospital operations overview", () => {
     expect(memberships).toHaveBeenCalledWith(props.baseUrl, props.accessToken, props.tenantId);
   });
 
+  it("gives a HospitalAdmin one permission-aware next setup step", async () => {
+    mrnPolicy.mockRejectedValue(new ApiError(404));
+    render(<HospitalOverview {...props} isActive />);
+
+    const guide = await screen.findByRole("region", { name: "Recommended next step" });
+    expect(within(guide).getByText("Patient identifier policy")).toBeInTheDocument();
+    expect(within(guide).getByText("Setup needed")).toBeInTheDocument();
+    expect(within(guide).getByRole("link", { name: "Review Patient identifier policy" }))
+      .toHaveAttribute("href", "#mrn-policy");
+    expect(within(guide).getByText(/not a setup certification/)).toBeInTheDocument();
+  });
+
+  it("uses only setup areas assigned to a FacilityManager when choosing the next step", async () => {
+    render(<HospitalOverview {...props} primaryRole="FacilityManager" isActive />);
+
+    const guide = await screen.findByRole("region", { name: "Recommended next step" });
+    expect(within(guide).getByText("Hospital structure")).toBeInTheDocument();
+    expect(within(guide).queryByText("Billing service catalogue")).not.toBeInTheDocument();
+    expect(within(guide).queryByText("Team access")).not.toBeInTheDocument();
+    expect(within(guide).getByRole("link", { name: "Review Hospital structure" }))
+      .toHaveAttribute("href", "#facilities");
+  });
+
   it("marks a missing MRN policy as setup needed instead of treating it as an API failure", async () => {
     mrnPolicy.mockRejectedValue(new ApiError(404));
     render(<HospitalOverview {...props} isActive />);
 
-    expect(await screen.findByText("No MRN policy is configured for this hospital.")).toBeInTheDocument();
+    const setupPanel = screen.getByRole("region", { name: "Hospital setup checklist" });
+    expect(await within(setupPanel).findByText("No MRN policy is configured for this hospital.")).toBeInTheDocument();
   });
 
   it("does not call setup APIs when the current membership lacks the corresponding permission", async () => {
@@ -172,7 +196,12 @@ describe("hospital operations overview", () => {
       canManageMemberships={false}
     />);
 
-    expect(await screen.findAllByText("Not verified")).toHaveLength(5);
+    const setupPanel = screen.getByRole("region", { name: "Hospital setup checklist" });
+    expect(await within(setupPanel).findAllByText("Not verified")).toHaveLength(5);
+    const nextStep = await screen.findByRole("region", { name: "Recommended next step" });
+    expect(within(nextStep).getByText("Not verified")).toBeInTheDocument();
+    expect(within(nextStep).getByText("Ask an administrator")).toBeInTheDocument();
+    expect(within(nextStep).queryByRole("link")).not.toBeInTheDocument();
     expect(mrnPolicy).not.toHaveBeenCalled();
     expect(staffProfiles).not.toHaveBeenCalled();
     expect(billingItems).not.toHaveBeenCalled();
