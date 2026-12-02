@@ -21,6 +21,16 @@ interface InpatientAdmissionDeskProps {
 
 type StatusFilter = "" | "Pending" | "Approved" | "Rejected" | "Cancelled";
 
+type AdmissionJourneyState = "complete" | "current" | "waiting" | "blocked" | "separate";
+
+interface AdmissionJourneyStep {
+  key: string;
+  title: string;
+  description: string;
+  state: AdmissionJourneyState;
+  status: string;
+}
+
 function errorMessage(error: unknown): string {
   if (error instanceof ApiError) return error.message;
   if (error instanceof Error) return error.message;
@@ -57,6 +67,63 @@ export function InpatientAdmissionDesk({
   const [bedBoardRefreshVersion, setBedBoardRefreshVersion] = useState(0);
   const canReview = permissions.includes("inpatient.admission.approve");
   const canReadBedBoard = permissions.includes("inpatient.read");
+  const pendingVisibleCount = requests.filter(request => request.status === "Pending").length;
+  const decidedVisibleCount = requests.filter(request => request.status === "Approved" || request.status === "Rejected").length;
+  const approvedEpisodeCount = requests.filter(request => request.status === "Approved" && !!request.admissionId).length;
+  const admissionJourneySteps: AdmissionJourneyStep[] = [
+    {
+      key: "review",
+      title: "Review admission requests",
+      description: loading
+        ? "Loading requests in the selected status filter."
+        : error
+          ? "Requests could not be loaded. Resolve the error and refresh before making a decision."
+          : `${requests.length} request(s) are visible in this result page. Review the source and intended departments and the recorded reason.`,
+      state: loading ? "current" : error ? "blocked" : "complete",
+      status: loading ? "Loading" : error ? "Load failed" : "Reviewed"
+    },
+    {
+      key: "decision",
+      title: "Record a reasoned decision",
+      description: !canReview
+        ? "This membership is read-only for admission requests. An authorized coordinator must approve or reject a pending request."
+        : pendingVisibleCount > 0
+          ? `${pendingVisibleCount} pending request(s) are visible on this page. Approve or reject only after entering a decision reason.`
+          : decidedVisibleCount > 0
+            ? "The visible approved/rejected requests already have recorded decisions."
+            : "No pending requests are visible in this page. Change the status filter or refresh to review another request.",
+      state: !canReview
+        ? "blocked"
+        : pendingVisibleCount > 0
+          ? "current"
+          : decidedVisibleCount > 0
+            ? "complete"
+            : "waiting",
+      status: !canReview
+        ? "Access required"
+        : pendingVisibleCount > 0
+          ? "Next step"
+          : decidedVisibleCount > 0
+            ? "Recorded"
+            : "No pending requests"
+    },
+    {
+      key: "episode",
+      title: "Confirm the inpatient episode",
+      description: approvedEpisodeCount > 0
+        ? `${approvedEpisodeCount} approved request(s) in this page show an inpatient episode reference.`
+        : "Approval creates an inpatient episode only. Confirm the Approved status and episode reference after the coordinator records the decision.",
+      state: approvedEpisodeCount > 0 ? "complete" : "waiting",
+      status: approvedEpisodeCount > 0 ? "Episode created" : "After approval"
+    },
+    {
+      key: "placement",
+      title: "Bed placement is separate",
+      description: "This desk does not assign or transfer beds. The occupancy board is read-only; unoccupied does not mean clean, reserved, ready or clinically available.",
+      state: "separate",
+      status: "Separate operation"
+    }
+  ];
 
   useEffect(() => {
     let active = true;
@@ -157,6 +224,31 @@ export function InpatientAdmissionDesk({
           <p className="helper-text">Review requests linked to signed OPD encounters. Approval creates an inpatient episode only; bed availability, placement and transfer remain separate governed actions.</p>
         </div>
       </div>
+      <section className="ipd-admission-guide" role="region" aria-labelledby="ipd-admission-guide-title">
+        <div className="ipd-admission-guide-heading">
+          <div>
+            <span>WORKFLOW GUIDE</span>
+            <h3 id="ipd-admission-guide-title">Admission request workflow</h3>
+            <p>Follow the request from review to a recorded decision and confirmed inpatient episode. Bed placement remains a distinct, separately governed operation.</p>
+          </div>
+        </div>
+        <ol className="ipd-admission-guide-steps" aria-label="Admission request workflow steps">
+          {admissionJourneySteps.map((step, index) => (
+            <li
+              className={`ipd-admission-guide-step ipd-admission-guide-step-${step.state}`}
+              key={step.key}
+              aria-label={`Step ${index + 1}: ${step.title}. ${step.status}`}
+            >
+              <span className="ipd-admission-guide-step-number" aria-hidden="true">{index + 1}</span>
+              <div className="ipd-admission-guide-step-copy">
+                <strong>{step.title}</strong>
+                <small>{step.description}</small>
+                <em>{step.status}</em>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </section>
       {canReadBedBoard && (
         <div className="search-panel ipd-bed-board" role="region" aria-labelledby="ipd-bed-board-heading">
           <div className="section-heading">
