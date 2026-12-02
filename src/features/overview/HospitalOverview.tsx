@@ -3,7 +3,7 @@ import {
   ApiError, getDailyCollectionReport, getPatientIdentifierPolicy, listAppointments,
   listBillingServiceItems, listQueue, listStaffProfiles, listTenantMemberships
 } from "../../api/heapcare";
-import type { DailyCollectionReport, Department } from "../../api/heapcare";
+import type { Appointment, DailyCollectionReport, Department, QueueEntry } from "../../api/heapcare";
 import { getOverviewStartActions } from "./overviewStartActions";
 import { getOverviewSetupRecommendation, type SetupCheck, type SetupCheckState } from "./overviewSetupRecommendation";
 import "./overview.css";
@@ -57,6 +57,25 @@ function failure(error: unknown): string {
   return error instanceof Error ? error.message : "This metric could not be loaded.";
 }
 
+function formatTime(value: string, timeZoneId: string): string {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "Time unavailable";
+  try {
+    return new Intl.DateTimeFormat("en-IN", {
+      hour: "numeric",
+      minute: "2-digit",
+      timeZone: timeZoneId
+    }).format(date);
+  } catch {
+    return new Intl.DateTimeFormat("en-IN", { hour: "numeric", minute: "2-digit" }).format(date);
+  }
+}
+
+function displayStatus(status: string): string {
+  if (status === "NoShow") return "No-show";
+  return status.replace(/([a-z0-9])([A-Z])/g, "$1 $2");
+}
+
 export function HospitalOverview({
   baseUrl, accessToken, tenantId, hospitalId, hospitalName, departments, preferredDepartmentId, onDepartmentChange, timeZoneId,
   canReadAppointments, canManageAppointments, canReadQueue, canReadCollection, canReadBilling, canReadPatients, canRegisterPatients, canReadClinical, canReadStaff, primaryRole,
@@ -65,7 +84,9 @@ export function HospitalOverview({
   const [departmentId, setDepartmentId] = useState("");
   const [date, setDate] = useState(today());
   const [appointmentCount, setAppointmentCount] = useState<number | null>(null);
+  const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [queueCount, setQueueCount] = useState<number | null>(null);
+  const [queueEntries, setQueueEntries] = useState<QueueEntry[]>([]);
   const [collection, setCollection] = useState<DailyCollectionReport | null>(null);
   const [appointmentError, setAppointmentError] = useState("");
   const [queueError, setQueueError] = useState("");
@@ -91,14 +112,14 @@ export function HospitalOverview({
     const tasks: Promise<void>[] = [];
     if (canReadAppointments && departmentId) {
       tasks.push(listAppointments(baseUrl, accessToken, tenantId, hospitalId, departmentId, date, date)
-        .then(result => { if (sequence === requestSequence.current) setAppointmentCount(result.totalCount); })
-        .catch(error => { if (sequence === requestSequence.current) { setAppointmentCount(null); setAppointmentError(failure(error)); } }));
-    } else setAppointmentCount(null);
+        .then(result => { if (sequence === requestSequence.current) { setAppointmentCount(result.totalCount); setAppointments(result.items); } })
+        .catch(error => { if (sequence === requestSequence.current) { setAppointmentCount(null); setAppointments([]); setAppointmentError(failure(error)); } }));
+    } else { setAppointmentCount(null); setAppointments([]); }
     if (canReadQueue && departmentId) {
       tasks.push(listQueue(baseUrl, accessToken, tenantId, hospitalId, departmentId, date)
-        .then(result => { if (sequence === requestSequence.current) setQueueCount(result.totalCount); })
-        .catch(error => { if (sequence === requestSequence.current) { setQueueCount(null); setQueueError(failure(error)); } }));
-    } else setQueueCount(null);
+        .then(result => { if (sequence === requestSequence.current) { setQueueCount(result.totalCount); setQueueEntries(result.items); } })
+        .catch(error => { if (sequence === requestSequence.current) { setQueueCount(null); setQueueEntries([]); setQueueError(failure(error)); } }));
+    } else { setQueueCount(null); setQueueEntries([]); }
     if (canReadCollection) {
       tasks.push(getDailyCollectionReport(baseUrl, accessToken, tenantId, hospitalId, date, timeZoneId)
         .then(result => { if (sequence === requestSequence.current) setCollection(result); })
@@ -276,6 +297,14 @@ export function HospitalOverview({
 
   const setupRecommendation = getOverviewSetupRecommendation(primaryRole, setupChecks);
 
+  const appointmentPreview = [...appointments]
+    .sort((left, right) => Date.parse(left.slotStartsAtUtc) - Date.parse(right.slotStartsAtUtc))
+    .slice(0, 5);
+  const queuePreview = queueEntries
+    .filter(entry => ["Waiting", "Called", "InProgress"].includes(entry.status))
+    .sort((left, right) => Date.parse(left.checkedInAtUtc) - Date.parse(right.checkedInAtUtc))
+    .slice(0, 5);
+
   const startActions = getOverviewStartActions(primaryRole, {
     canReadPatients,
     canRegisterPatients,
@@ -336,6 +365,62 @@ export function HospitalOverview({
         <p>{collectionError || (collection ? `${collection.paymentCount.toLocaleString("en-IN")} payments · hospital-wide` : "Daily collection summary is not available")}</p>
       </article>}
     </div>
+
+    {(canReadAppointments || canReadQueue) && <section className="overview-work-panel" aria-labelledby="overview-work-title">
+      <div className="overview-work-heading">
+        <div>
+          <span className="overview-setup-eyebrow">LIVE ACTIVITY</span>
+          <h3 id="overview-work-title">Department activity</h3>
+          <p>Read-only status preview for the selected department and business date. Patient names, identifiers and clinical details are not shown.</p>
+        </div>
+      </div>
+      <div className="overview-work-grid">
+        {canReadAppointments && <section className="overview-work-card" aria-labelledby="overview-appointments-title">
+          <header>
+            <h4 id="overview-appointments-title">Appointments</h4>
+            <a href="#appointment-management">Open schedule</a>
+          </header>
+          {!departmentId
+            ? <p className="overview-work-message">Select a department to view its appointments.</p>
+            : loading
+              ? <p className="overview-work-message" role="status">Loading appointment activity…</p>
+              : appointmentError
+                ? <p className="overview-work-message inline-error" role="alert">{appointmentError}</p>
+                : appointmentPreview.length > 0
+                  ? <ul>{appointmentPreview.map(item => (
+                      <li key={item.id}>
+                        <strong>{formatTime(item.slotStartsAtUtc, timeZoneId)}</strong>
+                        <span>{displayStatus(item.status)}</span>
+                      </li>
+                    ))}</ul>
+                  : <p className="overview-work-message">No appointments were returned for this department and date.</p>}
+          {departmentId && !loading && !appointmentError && appointmentCount !== null &&
+            <small>Up to 5 from the first 25 results · {appointmentCount.toLocaleString("en-IN")} total</small>}
+        </section>}
+        {canReadQueue && <section className="overview-work-card" aria-labelledby="overview-queue-title">
+          <header>
+            <h4 id="overview-queue-title">Department queue</h4>
+            <a href="#queue">Open queue</a>
+          </header>
+          {!departmentId
+            ? <p className="overview-work-message">Select a department to view its queue.</p>
+            : loading
+              ? <p className="overview-work-message" role="status">Loading queue activity…</p>
+              : queueError
+                ? <p className="overview-work-message inline-error" role="alert">{queueError}</p>
+                : queuePreview.length > 0
+                  ? <ul>{queuePreview.map(item => (
+                      <li key={item.id}>
+                        <strong>Token {item.tokenNumber}</strong>
+                        <span>{displayStatus(item.status)}</span>
+                      </li>
+                    ))}</ul>
+                  : <p className="overview-work-message">No waiting, called or in-progress entries were returned.</p>}
+          {departmentId && !loading && !queueError && queueCount !== null &&
+            <small>Up to 5 active entries from the first 50 results · {queueCount.toLocaleString("en-IN")} total</small>}
+        </section>}
+      </div>
+    </section>}
 
     {isActive && !setupLoading && setupRecommendation && (
       <section className="overview-next-step" aria-labelledby="overview-next-step-title">
