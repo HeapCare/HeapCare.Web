@@ -5,6 +5,8 @@ type StepState = "complete" | "current" | "upcoming" | "stopped";
 export interface ClinicalJourneyGuideProps {
   queueCount: number;
   queueLoading: boolean;
+  queueLoaded?: boolean;
+  queueFailed?: boolean;
   encounterStatus: string | null;
   identityConfirmed: boolean;
   canManageEncounter: boolean;
@@ -25,6 +27,8 @@ function step(
 export function ClinicalJourneyGuide({
   queueCount,
   queueLoading,
+  queueLoaded = false,
+  queueFailed = false,
   encounterStatus,
   identityConfirmed,
   canManageEncounter,
@@ -54,9 +58,13 @@ export function ClinicalJourneyGuide({
 
   const worklistDescription = queueLoading
     ? "Loading assigned consultations and recent completed visits"
-    : queueCount > 0
-      ? `${queueCount} in-progress or completed visit${queueCount === 1 ? "" : "s"} available`
-      : "Choose a department/date and refresh the clinical queue";
+    : queueFailed
+      ? "The worklist could not be loaded. Review the error below and use Refresh to retry."
+      : queueCount > 0
+        ? `${queueCount} in-progress or completed visit${queueCount === 1 ? "" : "s"} available`
+        : queueLoaded
+          ? "No in-progress consultations or completed visits are available for the selected department and date"
+          : "Select an authorized department and date. The worklist loads automatically when that context is available.";
 
   const identityDescription = !hasEncounter
     ? "Open an authorized queue-linked encounter first"
@@ -84,9 +92,15 @@ export function ClinicalJourneyGuide({
 
   let guidance: string;
   if (!hasEncounter) {
-    guidance = queueCount > 0
-      ? "Open the appropriate in-progress queue entry or resume a completed visit. An encounter is linked to its queue entry; do not create a new encounter for a completed visit. Queue rows never expose patient identity; open the authorized encounter before viewing the patient chart."
-      : "No in-progress consultations or completed visits are currently visible. Refresh the queue or review the selected department and date. Patient identity is not shown in queue rows.";
+    guidance = queueLoading
+      ? "The clinical worklist is loading. Patient identity remains hidden in queue rows until you open an authorized encounter."
+      : queueFailed
+        ? "The clinical worklist could not be loaded. Review the error message below and use Refresh to retry. Patient identity is not shown in queue rows."
+        : queueCount > 0
+          ? "Open the appropriate in-progress queue entry or resume a completed visit. An encounter is linked to its queue entry; do not create a new encounter for a completed visit. Queue rows never expose patient identity; open the authorized encounter before viewing the patient chart."
+          : queueLoaded
+            ? "No in-progress consultations or completed visits are currently available for the selected department and date. Change the department/date or use Refresh to retry. Patient identity is not shown in queue rows."
+            : "Select an authorized department and date. The clinical worklist loads automatically when both are available. Patient identity is not shown in queue rows.";
   } else if (!identityConfirmed) {
     guidance = "The hospital patient details have been loaded for this encounter. Verify the patient's identity before viewing history, reviewing prescriptions or documenting.";
   } else if (cancelled) {
@@ -108,9 +122,13 @@ export function ClinicalJourneyGuide({
   const statusLabel = !hasEncounter
     ? queueLoading
       ? "Loading work"
-      : queueCount > 0
-        ? "Work available"
-        : "No work loaded"
+      : queueFailed
+        ? "Load failed"
+        : queueCount > 0
+          ? "Work available"
+          : queueLoaded
+            ? "No work available"
+            : "Select department/date"
     : !identityConfirmed
       ? "Identity confirmation required"
       : cancelled
