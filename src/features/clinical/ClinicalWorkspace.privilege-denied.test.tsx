@@ -1,5 +1,6 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { StrictMode } from "react";
 import type { ComponentProps } from "react";
 import {
   ApiError,
@@ -143,6 +144,7 @@ function renderWorkspace(overrides: Partial<ComponentProps<typeof ClinicalWorksp
     hospitalId: "hospital-a",
     departments: [department],
     departmentsLoading: false,
+    isActive: false,
     permissions: ["encounter.read", "encounter.manage", "encounter.sign"],
     preferredDepartmentId: department.id,
     onDepartmentChange: vi.fn(),
@@ -150,10 +152,73 @@ function renderWorkspace(overrides: Partial<ComponentProps<typeof ClinicalWorksp
     ...overrides
   };
 
-  return render(<ClinicalWorkspace {...props} />);
+  return { ...render(<ClinicalWorkspace {...props} />), props };
 }
 
 describe("ClinicalWorkspace clinical privilege denial", () => {
+  it("loads the selected clinical worklist once on entry and when its department/date context changes", async () => {
+    const { rerender, props } = renderWorkspace();
+    expect(listQueueMock).not.toHaveBeenCalled();
+
+    rerender(<ClinicalWorkspace {...props} isActive={true} />);
+    await waitFor(() => expect(listQueueMock).toHaveBeenCalledTimes(1));
+    expect(listQueueMock).toHaveBeenLastCalledWith(
+      "https://api.heapcare.test",
+      "synthetic-access-token",
+      "tenant-a",
+      "hospital-a",
+      department.id,
+      expect.any(String)
+    );
+
+    // Re-renders caused by loading state must not schedule a duplicate request.
+    rerender(<ClinicalWorkspace {...props} isActive={true} />);
+    expect(listQueueMock).toHaveBeenCalledTimes(1);
+
+    fireEvent.change(screen.getByLabelText("Queue date"), { target: { value: "2026-12-01" } });
+    await waitFor(() => expect(listQueueMock).toHaveBeenCalledTimes(2));
+
+    rerender(<ClinicalWorkspace {...props} isActive={false} />);
+    rerender(<ClinicalWorkspace {...props} isActive={true} />);
+    await waitFor(() => expect(listQueueMock).toHaveBeenCalledTimes(3));
+  });
+
+  it("loads the selected clinical worklist when StrictMode replays mount effects", async () => {
+    const props: ComponentProps<typeof ClinicalWorkspace> = {
+      baseUrl: "https://api.heapcare.test",
+      accessToken: "synthetic-access-token",
+      tenantId: "tenant-a",
+      hospitalId: "hospital-a",
+      departments: [department],
+      departmentsLoading: false,
+      isActive: true,
+      permissions: ["encounter.read"],
+      preferredDepartmentId: department.id,
+      onDepartmentChange: vi.fn(),
+      onBusyChange: vi.fn()
+    };
+
+    render(
+      <StrictMode>
+        <ClinicalWorkspace {...props} />
+      </StrictMode>
+    );
+
+    expect(await screen.findByRole("button", { name: "Open encounter for queue token 7" })).toBeInTheDocument();
+  });
+
+  it("does not auto-load without encounter-read permission or while departments are unresolved", async () => {
+    const { rerender, props } = renderWorkspace({ isActive: true, departmentsLoading: true });
+    expect(listQueueMock).not.toHaveBeenCalled();
+
+    rerender(<ClinicalWorkspace {...props} departmentsLoading={false} />);
+    await waitFor(() => expect(listQueueMock).toHaveBeenCalledTimes(1));
+
+    listQueueMock.mockClear();
+    renderWorkspace({ isActive: true, permissions: ["patient.identity.read"] });
+    expect(listQueueMock).not.toHaveBeenCalled();
+  });
+
   beforeEach(() => {
     vi.resetAllMocks();
     listQueueMock.mockResolvedValue({
@@ -186,6 +251,45 @@ describe("ClinicalWorkspace clinical privilege denial", () => {
       ...input
     }));
     signMock.mockRejectedValue(new ApiError(403));
+  });
+
+  it("does not auto-load without encounter-read permission", () => {
+    renderWorkspace({ isActive: true, permissions: ["patient.identity.read"] });
+    expect(listQueueMock).not.toHaveBeenCalled();
+  });
+
+  it("ignores a stale queue response when the selected date changes during loading", async () => {
+    let resolveOldRequest: ((value: Awaited<ReturnType<typeof listQueue>>) => void) | undefined;
+    const pageFor = (items: QueueEntry[]) => ({
+      items,
+      page: 1,
+      pageSize: 50,
+      totalCount: items.length,
+      totalPages: items.length > 0 ? 1 : 0
+    });
+    const staleEntry: QueueEntry = {
+      ...queueEntry,
+      id: "queue-entry-stale",
+      tokenNumber: 88
+    };
+
+    listQueueMock
+      .mockImplementationOnce(() => new Promise(resolve => { resolveOldRequest = resolve; }))
+      .mockResolvedValueOnce(pageFor([queueEntry]));
+
+    renderWorkspace({ isActive: true });
+    await waitFor(() => expect(listQueueMock).toHaveBeenCalledTimes(1));
+
+    fireEvent.change(screen.getByLabelText("Queue date"), { target: { value: "2026-12-01" } });
+    await waitFor(() => expect(listQueueMock).toHaveBeenCalledTimes(2));
+    expect(await screen.findByRole("button", { name: "Open encounter for queue token 7" })).toBeInTheDocument();
+
+    await act(async () => {
+      resolveOldRequest?.(pageFor([staleEntry]));
+    });
+
+    expect(screen.getByRole("button", { name: "Open encounter for queue token 7" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Open encounter for queue token 88" })).not.toBeInTheDocument();
   });
 
   it("tracks the real queue-to-encounter-to-identity workflow in the clinical journey guide", async () => {
@@ -322,6 +426,7 @@ describe("ClinicalWorkspace clinical privilege denial", () => {
       totalPages: 1
     });
     renderWorkspace({
+      isActive: true,
       permissions: [
         "encounter.read",
         "encounter.manage",
@@ -331,7 +436,6 @@ describe("ClinicalWorkspace clinical privilege denial", () => {
       ]
     });
 
-    fireEvent.click(screen.getByRole("button", { name: "Refresh clinical queue" }));
     fireEvent.click(await screen.findByRole("button", { name: "Open encounter for queue token 7" }));
 
     const identityConfirmation = await screen.findByLabelText(
@@ -360,6 +464,7 @@ describe("ClinicalWorkspace clinical privilege denial", () => {
 
   it("does not request or render historical prescriptions without the prescription read permission", async () => {
     renderWorkspace({
+      isActive: true,
       permissions: [
         "encounter.read",
         "encounter.manage",
@@ -368,7 +473,6 @@ describe("ClinicalWorkspace clinical privilege denial", () => {
       ]
     });
 
-    fireEvent.click(screen.getByRole("button", { name: "Refresh clinical queue" }));
     fireEvent.click(await screen.findByRole("button", { name: "Open encounter for queue token 7" }));
     fireEvent.click(await screen.findByLabelText(
       "I have verified the patient identity before documenting"
@@ -400,7 +504,6 @@ describe("ClinicalWorkspace clinical privilege denial", () => {
     });
 
     expect(reportAdmissionContext).toHaveBeenLastCalledWith(null);
-    fireEvent.click(screen.getByRole("button", { name: "Refresh clinical queue" }));
     fireEvent.click(await screen.findByRole("button", { name: "Open encounter for queue token 7" }));
 
     const identityConfirmation = await screen.findByLabelText(

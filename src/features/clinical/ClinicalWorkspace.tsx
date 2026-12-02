@@ -70,6 +70,8 @@ export function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,depar
   const [queue,setQueue]=useState<QueueEntry[]>([]);
   const [loadingQueue,setLoadingQueue]=useState(false);
   const [queueError,setQueueError]=useState("");
+  const lastAutoLoadContext=useRef("");
+  const queueRequestVersion=useRef(0);
   const [encounterOpenError,setEncounterOpenError]=useState("");
   const [encounter,setEncounter]=useState<OpdEncounter|null>(null);
   const [clinicalPatient,setClinicalPatient]=useState<Patient|null>(null);
@@ -198,6 +200,7 @@ export function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,depar
     isActive,clinicalPatient?.id,clinicalPatient?.hospitalId,identityConfirmed,canViewHistoricalPrescriptions
   ]);
   const clinicalQueue=queue.filter(x=>x.status==="InProgress"||x.status==="Completed");
+  const canReadClinicalQueue=permissions.includes("encounter.read");
   const canManageEncounter=permissions.includes("encounter.manage");
   const canSignEncounter=permissions.includes("encounter.sign");
   const canAmendEncounter=permissions.includes("encounter.amend");
@@ -360,11 +363,35 @@ export function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,depar
   }
 
   async function refreshQueue(){
+    const requestVersion=++queueRequestVersion.current;
     setLoadingQueue(true);setQueueError("");clearEncounterContext();
-    try{const result=await listQueue(baseUrl,accessToken,tenantId,hospitalId,departmentId,queueDate);setQueue(result.items);}
-    catch(error){setQueue([]);setQueueError(getErrorMessage(error));}
-    finally{setLoadingQueue(false);}
+    try{
+      const result=await listQueue(baseUrl,accessToken,tenantId,hospitalId,departmentId,queueDate);
+      if(requestVersion===queueRequestVersion.current)setQueue(result.items);
+    }catch(error){
+      if(requestVersion===queueRequestVersion.current){setQueue([]);setQueueError(getErrorMessage(error));}
+    }finally{
+      if(requestVersion===queueRequestVersion.current)setLoadingQueue(false);
+    }
   }
+  useEffect(()=>{
+    if(!isActive){
+      lastAutoLoadContext.current="";
+      return;
+    }
+    if(!canReadClinicalQueue||departmentsLoading||!departmentId||!queueDate){
+      lastAutoLoadContext.current="";
+      return;
+    }
+    const contextKey=`${tenantId}:${hospitalId}:${departmentId}:${queueDate}`;
+    if(lastAutoLoadContext.current===contextKey)return;
+    lastAutoLoadContext.current=contextKey;
+    void refreshQueue();
+    return ()=>{
+      queueRequestVersion.current++;
+      if(lastAutoLoadContext.current===contextKey)lastAutoLoadContext.current="";
+    };
+  },[isActive,canReadClinicalQueue,departmentsLoading,departmentId,queueDate,tenantId,hospitalId,baseUrl,accessToken]);
   async function openEncounter(entry:QueueEntry){
     setOpeningId(entry.id);setBusy(true);clearEncounterContext();
     try{
