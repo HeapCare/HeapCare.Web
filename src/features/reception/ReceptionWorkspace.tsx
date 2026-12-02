@@ -24,7 +24,6 @@ export interface ReceptionWorkspaceProps {
   canBookAppointments: boolean;
   canStartWalkIn?: boolean;
   canAccessQueue?: boolean;
-  onBookAppointment: () => void;
   onSearchModeChange: (mode: PatientSearchMode) => void;
   onQueryChange: (query: string) => void;
   onSearch: (page?: number) => void;
@@ -51,7 +50,6 @@ export function ReceptionWorkspace({
   canBookAppointments,
   canStartWalkIn = false,
   canAccessQueue = false,
-  onBookAppointment,
   onSearchModeChange,
   onQueryChange,
   onSearch,
@@ -78,10 +76,14 @@ export function ReceptionWorkspace({
               : "Patient selected. Next, book an appointment or use Queue for a walk-in. An appointment is optional."}
         actions={!selectedPatientId
           ? canRegisterPatients ? [{ label: "Register a new patient", to: "/patient-registration#patient-registration" }] : []
-          : [
-              ...(canBookAppointments ? [{ label: bookedAppointment ? "Continue appointment and check-in" : "Book an appointment", to: "/appointment-management#appointment-management" }] : []),
-              ...(canAccessQueue ? [{ label: queueEntry ? "View department queue" : canStartWalkIn ? "Register a walk-in" : "View department queue", to: "/queue#queue" }] : [])
-            ]}
+          : queueEntry
+            ? canAccessQueue ? [{ label: "View department queue", to: "/queue#queue" }] : []
+            : bookedAppointment
+              ? canBookAppointments ? [{ label: "Continue appointment and check-in", to: "/appointment-management#appointment-management" }] : []
+              : [
+                  ...(canBookAppointments ? [{ label: "Book an appointment", to: "/appointment-management#appointment-management" }] : []),
+                  ...(canStartWalkIn && canAccessQueue ? [{ label: "Register a walk-in", to: "/queue#queue" }] : [])
+                ]}
       />
       <div className="search-panel">
         <div className="appointment-grid">
@@ -104,11 +106,6 @@ export function ReceptionWorkspace({
         {searchError && <p className="inline-error" role="alert">{searchError}</p>}
         {hasSearched && <p className="result-count" role="status">Showing {patientTotal === 0 ? 0 : (patientPage - 1) * 25 + 1}–{Math.min(patientPage * 25,patientTotal)} of {patientTotal} matching patients</p>}
         {hasSearched && patients.length === 0 && <p className="inline-status">No matching patients were found.</p>}
-        {canBookAppointments && selectedPatientId && <div className="registration-actions">
-          <button type="button" onClick={onBookAppointment} disabled={searchLoading || isWorkflowBusy}>
-            Book appointment with selected patient
-          </button>
-        </div>}
         {patients.length > 0 && <PatientSearchResults
           patients={patients}
           selectedPatientId={selectedPatientId}
