@@ -371,6 +371,19 @@ function Workspace() {
   const canReadPatientIdentifiers = hasPermission("patient.identifier.read");
 
   useEffect(() => {
+    if (canReadPatients) return;
+    setSelectedPatient(null);
+    setPatients([]);
+    setPatientTotal(0);
+    setPatientTotalPages(0);
+    setPatientPage(1);
+    setPatientQuery("");
+    setPatientSearchMode("name");
+    setHasSearched(false);
+    setSearchError("");
+  }, [canReadPatients]);
+
+  useEffect(() => {
     if (canReadPatientIdentifiers || patientSearchMode !== "mrn") return;
     setPatientSearchMode("name");
     setPatientQuery("");
@@ -749,9 +762,8 @@ function Workspace() {
     if (departmentId && !departments.some(item => item.id === departmentId)) return;
 
     setSelectedDepartmentId(departmentId);
-    // A department can narrow the active assignment and patient visibility.
-    // Drop patient search/selection and all visit context before another workspace renders.
-    setSelectedPatient(null);
+    // Clear department-specific patient search results; the selected patient is
+    // retained only if the new department still grants patient.read (see below).
     setPatients([]);
     setPatientTotal(0);
     setPatientTotalPages(0);
@@ -1080,7 +1092,7 @@ function Workspace() {
 
 
         {canManageAppointments && <div className="workspace-route" hidden={activeSection !== "appointment-management"}>
-          <AppointmentBookingWorkspace hasSelectedPatient={!!selectedPatient} canReturnToReception={canReadPatients} canStartWalkIn={canManageQueue} selectedPatientName={selectedPatient ? patientName(selectedPatient) : ""} departments={departments} selectedDepartmentId={selectedDepartmentId} selectedDepartmentName={selectedDepartment?.name || ""} departmentsLoading={departmentsLoading} departmentsError={departmentsError} isWorkflowBusy={isWorkflowBusy} appointmentDate={appointmentDate} availabilityLoading={availabilityLoading} availabilityError={availabilityError} availabilitySessions={availabilitySessions} selectedSessionId={selectedSessionId} slotsLoading={slotsLoading} slots={slots} selectedSlotStart={selectedSlotStart} selectedSessionTimeZoneId={selectedSession?.timeZoneId} bookedAppointment={bookedAppointment} appointmentReason={appointmentReason} bookingLoading={bookingLoading} bookingError={bookingError} checkInLoading={checkInLoading} checkInError={checkInError} queueEntry={queueEntry}
+          <AppointmentBookingWorkspace hasSelectedPatient={!!selectedPatient && canReadPatients} canReturnToReception={canReadPatients} canStartWalkIn={canManageQueue} selectedPatientName={selectedPatient && canReadPatients ? patientName(selectedPatient) : ""} departments={departments} selectedDepartmentId={selectedDepartmentId} selectedDepartmentName={selectedDepartment?.name || ""} departmentsLoading={departmentsLoading} departmentsError={departmentsError} isWorkflowBusy={isWorkflowBusy} appointmentDate={appointmentDate} availabilityLoading={availabilityLoading} availabilityError={availabilityError} availabilitySessions={availabilitySessions} selectedSessionId={selectedSessionId} slotsLoading={slotsLoading} slots={slots} selectedSlotStart={selectedSlotStart} selectedSessionTimeZoneId={selectedSession?.timeZoneId} bookedAppointment={bookedAppointment} appointmentReason={appointmentReason} bookingLoading={bookingLoading} bookingError={bookingError} checkInLoading={checkInLoading} checkInError={checkInError} queueEntry={queueEntry}
             onDepartmentChange={value=>{changeDepartment(value);setAvailabilitySessions([]);setSlots([]);setSelectedSessionId("");setSelectedSlotStart("");setQueueEntries([]);setBookedAppointment(null);setQueueEntry(null);}}
             onAppointmentDateChange={value=>{setAppointmentDate(value);setAvailabilitySessions([]);setSlots([]);setSelectedSessionId("");setSelectedSlotStart("");}}
             onLoadAvailability={loadAvailability} onSelectSession={selectAvailabilitySession} onSelectSlot={setSelectedSlotStart} onSubmit={handleBookAppointment} onAppointmentReasonChange={setAppointmentReason} onCheckIn={handleAppointmentCheckIn}
