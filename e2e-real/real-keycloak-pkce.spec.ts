@@ -1329,12 +1329,17 @@ test("real Keycloak verified clinician completes the OPD e-prescription composer
   const identityConfirmation = page.getByLabel("I have verified the patient identity before documenting");
   const chartHistoryResponse = page.waitForResponse(response => {
     const url = new URL(response.url());
+    const pathSegments = url.pathname.split("/").filter(Boolean);
     return url.origin === "http://localhost:8081" &&
-      url.pathname.split("/").filter(Boolean).length === 4 &&
-      url.pathname.split("/")[1] === "opd" &&
-      url.pathname.split("/")[2] === "patients" &&
-      url.pathname.split("/")[3].length > 0 &&
-      url.pathname.split("/")[4] === "prescriptions" &&
+      pathSegments.length === 8 &&
+      pathSegments[0] === "api" &&
+      pathSegments[1] === "v1" &&
+      pathSegments[2] === "hospitals" &&
+      pathSegments[3].length > 0 &&
+      pathSegments[4] === "opd" &&
+      pathSegments[5] === "patients" &&
+      pathSegments[6].length > 0 &&
+      pathSegments[7] === "prescriptions" &&
       url.searchParams.get("departmentId") === manifest.departmentAId &&
       url.searchParams.get("page") === "1" &&
       response.request().method() === "GET";
