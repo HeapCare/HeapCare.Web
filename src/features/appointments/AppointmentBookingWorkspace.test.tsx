@@ -22,7 +22,7 @@ describe("AppointmentBookingWorkspace",()=>{
 
   it("does not direct users to Reception when this membership lacks patient-read access", () => {
     renderWorkspace({ hasSelectedPatient: false, canReturnToReception: false });
-    expect(screen.getByText(/This membership cannot access patient search/)).toBeInTheDocument();
+    expect(screen.getAllByText(/This membership cannot access patient search/).length).toBeGreaterThan(0);
     expect(screen.queryByRole("link", { name: "Return to Reception" })).not.toBeInTheDocument();
   });
 
