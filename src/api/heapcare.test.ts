@@ -14,7 +14,7 @@ import {
   signOpdPrescription,
   updateOpdPrescriptionDraft
 } from "./heapcare";
-import { addOpdEncounterAmendment,cancelOpdEncounter,closeOpdEncounter,createOpdEncounterFromQueue,getDepartmentPatient,getHospitalPatient,getInvoiceForVisit,listBillingPayments,listOpdPatientClinicalHistory,getOpdEncounterForQueue,signOpdEncounter,updateOpdEncounterNote,assignPatientMedicalRecordNumber,findPatientByMrn,bookAppointment,checkInAppointment,checkPatientDuplicateCandidates,createWalkIn,getAppointmentSlots,getCurrentUserTenantContexts,getHospitals,listAvailabilitySessions,listDepartments,listQueue,registerPatient,searchPatients,transitionQueueEntry } from "./heapcare";
+import { addOpdEncounterAmendment,cancelOpdEncounter,closeOpdEncounter,createOpdEncounterFromQueue,getDepartmentPatient,getHospitalPatient,getInvoiceForVisit,listBillingPayments,listOpdPatientClinicalHistory,listOpdPatientPrescriptionHistory,getOpdEncounterForQueue,signOpdEncounter,updateOpdEncounterNote,assignPatientMedicalRecordNumber,findPatientByMrn,bookAppointment,checkInAppointment,checkPatientDuplicateCandidates,createWalkIn,getAppointmentSlots,getCurrentUserTenantContexts,getHospitals,listAvailabilitySessions,listDepartments,listQueue,registerPatient,searchPatients,transitionQueueEntry } from "./heapcare";
 
 describe("HeapCare API client",()=>{
  const fetchMock=vi.fn();
@@ -306,6 +306,25 @@ describe("OPD encounter API client",()=>{
    await listOpdPatientClinicalHistory("https://api.example.test","access-token","tenant-123","hospital-456","patient-1");
    const [url]=fetchMock.mock.calls[0] as [string,RequestInit];
    expect(url).toBe("https://api.example.test/api/v1/hospitals/hospital-456/opd/patients/patient-1/clinical-history?page=1&pageSize=25");
+  });
+  it("loads bounded, department-scoped historical prescription snapshots from the Patient Chart",async()=>{
+   const page={items:[{
+    id:"prescription-1",status:"Signed",signedAtUtc:"2026-11-20T10:15:00Z",
+    cancelledAtUtc:null,cancellationReason:null,reissueOfPrescriptionId:null,
+    items:[{id:"line-1",medicationDisplayName:"Synthetic medicine",genericName:"Synthetic generic",
+     brandName:null,dosageForm:"Tablet",strength:"Test strength",dose:"Clinician entered",
+     route:"Oral",frequency:"Clinician entered",durationDays:3,quantity:6,instructions:null}]
+   }],page:2,pageSize:50,totalCount:61,totalPages:2};
+   fetchMock.mockResolvedValueOnce(new Response(JSON.stringify(page),{status:200}));
+   const result=await listOpdPatientPrescriptionHistory(
+    "https://api.example.test","access-token","tenant-123","hospital-456","patient-1","department-1",2,50
+   );
+   expect(result.items[0].items[0].medicationDisplayName).toBe("Synthetic medicine");
+   const [url,options]=fetchMock.mock.calls[0] as [string,RequestInit];
+   expect(url).toBe("https://api.example.test/api/v1/hospitals/hospital-456/opd/patients/patient-1/prescriptions?page=2&pageSize=50&departmentId=department-1");
+   expect(new Headers(options.headers).get("X-Tenant-ID")).toBe("tenant-123");
+   expect(options.cache).toBe("no-store");
+   expect(options.credentials).toBe("omit");
   });
  });
 
