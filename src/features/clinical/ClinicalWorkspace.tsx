@@ -76,7 +76,7 @@ export function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,depar
   const [patientHistoryLoadingMore,setPatientHistoryLoadingMore]=useState(false);
   const [patientHistoryError,setPatientHistoryError]=useState("");
   const patientHistoryRequestVersion=useRef(0);
-  const [historicalEncounter,setHistoricalEncounter]=useState<OpdEncounter|null>(null);
+  const [historicalEncounter,setHistoricalEncounter]=useState<OpdEncounterHistoryNote|null>(null);
   const [historicalEncounterLoadingId,setHistoricalEncounterLoadingId]=useState<string|null>(null);
   const [historicalEncounterError,setHistoricalEncounterError]=useState("");
   const historicalEncounterRequestVersion=useRef(0);
