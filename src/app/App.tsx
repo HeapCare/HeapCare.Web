@@ -893,6 +893,7 @@ function Workspace() {
               departments={departments}
               selectedDepartmentId={selectedDepartmentId}
               loading={departmentsLoading}
+              error={departmentsError}
               disabled={!selectedHospitalId || isWorkflowBusy}
               onChange={changeDepartment}
             />
