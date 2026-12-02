@@ -17,6 +17,19 @@ describe("QueueWorkspace",()=>{
     expect(screen.getByRole("link", { name: "Return to Reception" })).toHaveAttribute("href", "/reception#reception");
   });
 
+  it("does not require a patient selection merely to review a read-only queue", () => {
+    renderWorkspace({
+      hasSelectedPatient: false,
+      canManageQueue: false,
+      canReadQueue: true,
+      canReturnToReception: true
+    });
+    expect(screen.getByText("Choose the department and date below to review the queue. A patient does not need to be selected for queue review.")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Return to Reception" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Add to queue" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Refresh queue" })).toBeInTheDocument();
+  });
+
   it("requires a patient and department before adding a walk-in",()=>{
     const {rerender,props}=renderWorkspace({hasSelectedPatient:false});
     expect(screen.getByRole("button",{name:"Add to queue"})).toBeDisabled();
