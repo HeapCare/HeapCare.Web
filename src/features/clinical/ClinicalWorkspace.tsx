@@ -152,7 +152,7 @@ export function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,depar
     clinicalPatient?.id,identityConfirmed
   ]);
   useEffect(()=>{
-    if(!encounter||encounter.hospitalId!==hospitalId||!identityConfirmed||
+    if(!isActive||!encounter||encounter.hospitalId!==hospitalId||!identityConfirmed||
       !clinicalPatient||clinicalPatient.hospitalId!==hospitalId||
       clinicalPatient.id!==encounter.patientId||!canViewHistoricalPrescriptions){
       prescriptionHistoryRequestVersion.current++;
@@ -194,7 +194,7 @@ export function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,depar
   },[
     baseUrl,accessToken,tenantId,hospitalId,
     encounter?.id,encounter?.patientId,encounter?.departmentId,
-    clinicalPatient?.id,clinicalPatient?.hospitalId,identityConfirmed,canViewHistoricalPrescriptions
+    isActive,clinicalPatient?.id,clinicalPatient?.hospitalId,identityConfirmed,canViewHistoricalPrescriptions
   ]);
   const clinicalQueue=queue.filter(x=>x.status==="InProgress"||x.status==="Completed");
   const canManageEncounter=permissions.includes("encounter.manage");
@@ -304,7 +304,7 @@ export function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,depar
     setPrescriptionHistoryError("");
   }
   async function loadMorePrescriptionHistory(){
-    if(!encounter||encounter.hospitalId!==hospitalId||!clinicalPatient||
+    if(!isActive||!encounter||encounter.hospitalId!==hospitalId||!clinicalPatient||
       clinicalPatient.hospitalId!==hospitalId||clinicalPatient.id!==encounter.patientId||
       !identityConfirmed||!canViewHistoricalPrescriptions||
       prescriptionHistoryLoading||prescriptionHistoryLoadingMore||
