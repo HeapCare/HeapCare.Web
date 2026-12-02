@@ -38,14 +38,14 @@ describe("ReceptionWorkspace", () => {
   it("shows MRN lookup only when identifier-read permission is present", () => {
     const { rerender, props } = renderWorkspace();
     expect(screen.queryByRole("option", { name: "Medical record number (MRN)" })).not.toBeInTheDocument();
-    rerender(<MemoryRouter><ReceptionWorkspace {...props} canReadPatientIdentifiers={true}/ /></MemoryRouter>);
+    rerender(<MemoryRouter><ReceptionWorkspace {...props} canReadPatientIdentifiers={true} /></MemoryRouter>);
     expect(screen.getByRole("option", { name: "Medical record number (MRN)" })).toBeInTheDocument();
   });
 
   it("requires two characters for name search and exact non-empty text for MRN search", () => {
     const { rerender, props } = renderWorkspace({ patientQuery: "A" });
     expect(screen.getByRole("button", { name: "Search patients" })).toBeDisabled();
-    rerender(<MemoryRouter><ReceptionWorkspace {...props} canReadPatientIdentifiers={true} patientSearchMode="mrn" patientQuery="1"/ /></MemoryRouter>);
+    rerender(<MemoryRouter><ReceptionWorkspace {...props} canReadPatientIdentifiers={true} patientSearchMode="mrn" patientQuery="1" /></MemoryRouter>);
     expect(screen.getByRole("button", { name: "Search patients" })).toBeEnabled();
   });
 
@@ -70,7 +70,7 @@ describe("ReceptionWorkspace", () => {
     fireEvent.click(bookButton);
     expect(onBookAppointment).toHaveBeenCalledTimes(1);
 
-    rerender(<MemoryRouter><ReceptionWorkspace {...props} canBookAppointments={false} / /></MemoryRouter>);
+    rerender(<MemoryRouter><ReceptionWorkspace {...props} canBookAppointments={false}  /></MemoryRouter>);
     expect(screen.queryByRole("button", { name: "Book appointment with selected patient" })).not.toBeInTheDocument();
   });
 
