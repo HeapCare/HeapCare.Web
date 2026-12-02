@@ -31,6 +31,10 @@ describe("getOverviewStartActions", () => {
       .toEqual(["setup", "facilities", "staff", "memberships"]);
   });
 
+  it("does not suggest tenant-scoped workspaces to a PlatformOperator", () => {
+    expect(getOverviewStartActions("PlatformOperator", allCapabilities)).toEqual([]);
+  });
+
   it("never includes a workspace without its matching permission", () => {
     const actions = getOverviewStartActions("HospitalAdmin", {
       ...allCapabilities,
