@@ -449,7 +449,7 @@ test("staff-assisted OPD journey connects patient registration, walk-in, clinica
   await expect(page.locator(".patient-result-selectable")).toHaveCount(1);
   await expect(page.locator(".patient-result-selectable").getByText("Asha R. Patil")).toBeVisible();
   await page.locator(".patient-result-selectable").click();
-  await expect(page.getByText("Existing patient selected")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Outpatient patient journey" }).getByText("Existing patient selected")).toBeVisible();
   await expect(page.getByRole("link", { name: "Book an appointment" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Register a walk-in" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Book appointment with selected patient" })).toHaveCount(0);
@@ -458,8 +458,8 @@ test("staff-assisted OPD journey connects patient registration, walk-in, clinica
   await expect(page.getByRole("heading", { name: "Queue operations" })).toBeVisible();
   await page.getByRole("button", { name: "Add to queue" }).click();
   await expect(page.locator(".token-card")).toContainText("12");
-  await expect(page.getByText("Walk-in added")).toBeVisible();
-  await expect(page.getByText("Token 12 · Waiting")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Outpatient patient journey" }).getByText("Walk-in added")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Outpatient patient journey" }).getByText("Token 12 · Waiting")).toBeVisible();
   await assertNoHorizontalOverflow(page);
   await expect(page.getByRole("button", { name: "Call" })).toBeVisible();
   await page.getByRole("button", { name: "Call" }).click();
