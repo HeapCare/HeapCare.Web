@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError, getDailyCollectionReport, getPatientIdentifierPolicy, listAppointments, listBillingServiceItems, listQueue, listStaffProfiles, listTenantMemberships } from "../../api/heapcare";
 import { HospitalOverview } from "./HospitalOverview";
@@ -30,6 +30,8 @@ const props = {
   hospitalId: "hospital-1",
   hospitalName: "Akola General Hospital",
   departments: [{ id: "department-1", hospitalId: "hospital-1", name: "Medicine", code: "MED" }],
+  preferredDepartmentId: "department-1",
+  onDepartmentChange: vi.fn(),
   timeZoneId: "Asia/Kolkata",
   primaryRole: "HospitalAdmin",
   canReadAppointments: true,
@@ -114,6 +116,24 @@ describe("hospital operations overview", () => {
     render(<HospitalOverview {...props} primaryRole="ClinicalUser" />);
     const links = screen.getAllByRole("link", { name: "Open workspace" });
     expect(links[0]).toHaveAttribute("href", "#clinical");
+  });
+
+  it("keeps the Overview department selector synchronized with the shared workspace context", () => {
+    const onDepartmentChange = vi.fn();
+    render(<HospitalOverview
+      {...props}
+      departments={[
+        { id: "department-1", hospitalId: "hospital-1", name: "Medicine", code: "MED" },
+        { id: "department-2", hospitalId: "hospital-1", name: "Cardiology", code: "CARD" }
+      ]}
+      preferredDepartmentId="department-1"
+      onDepartmentChange={onDepartmentChange}
+    />);
+
+    const selector = screen.getByRole("combobox", { name: "Department" });
+    expect(selector).toHaveValue("department-1");
+    fireEvent.change(selector, { target: { value: "department-2" } });
+    expect(onDepartmentChange).toHaveBeenCalledWith("department-2");
   });
 
   it("shows department appointment and queue totals plus hospital-wide collection", async () => {
