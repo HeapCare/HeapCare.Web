@@ -155,6 +155,45 @@ function renderWorkspace(overrides: Partial<ComponentProps<typeof ClinicalWorksp
 }
 
 describe("ClinicalWorkspace clinical privilege denial", () => {
+  it("loads the selected clinical worklist once on entry and when its department/date context changes", async () => {
+    const { rerender, props } = renderWorkspace();
+    expect(listQueueMock).not.toHaveBeenCalled();
+
+    rerender(<ClinicalWorkspace {...props} isActive={true} />);
+    await waitFor(() => expect(listQueueMock).toHaveBeenCalledTimes(1));
+    expect(listQueueMock).toHaveBeenLastCalledWith(
+      "https://api.heapcare.test",
+      "synthetic-access-token",
+      "tenant-a",
+      "hospital-a",
+      department.id,
+      expect.any(String)
+    );
+
+    // Re-renders caused by loading state must not schedule a duplicate request.
+    rerender(<ClinicalWorkspace {...props} isActive={true} />);
+    expect(listQueueMock).toHaveBeenCalledTimes(1);
+
+    fireEvent.change(screen.getByLabelText("Queue date"), { target: { value: "2026-12-02" } });
+    await waitFor(() => expect(listQueueMock).toHaveBeenCalledTimes(2));
+
+    rerender(<ClinicalWorkspace {...props} isActive={false} />);
+    rerender(<ClinicalWorkspace {...props} isActive={true} />);
+    await waitFor(() => expect(listQueueMock).toHaveBeenCalledTimes(3));
+  });
+
+  it("does not auto-load without encounter-read permission or while departments are unresolved", async () => {
+    const { rerender, props } = renderWorkspace({ isActive: true, departmentsLoading: true });
+    expect(listQueueMock).not.toHaveBeenCalled();
+
+    rerender(<ClinicalWorkspace {...props} departmentsLoading={false} />);
+    await waitFor(() => expect(listQueueMock).toHaveBeenCalledTimes(1));
+
+    listQueueMock.mockClear();
+    renderWorkspace({ isActive: true, permissions: ["patient.identity.read"] });
+    expect(listQueueMock).not.toHaveBeenCalled();
+  });
+
   beforeEach(() => {
     vi.resetAllMocks();
     listQueueMock.mockResolvedValue({
