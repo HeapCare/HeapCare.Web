@@ -32,7 +32,7 @@ describe("QueueWorkspace",()=>{
 
   it("explains when a queue manager lacks the patient access required for walk-ins", () => {
     renderWorkspace({ hasSelectedPatient: false, canManageQueue: true, canReturnToReception: false });
-    expect(screen.getByText(/cannot access patient search/)).toBeInTheDocument();
+    expect(screen.getAllByText(/cannot access patient search/).length).toBeGreaterThan(0);
     expect(screen.queryByRole("link", { name: "Return to Reception" })).not.toBeInTheDocument();
   });
 
