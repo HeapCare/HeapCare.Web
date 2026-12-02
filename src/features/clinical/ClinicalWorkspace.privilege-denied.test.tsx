@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { StrictMode } from "react";
 import type { ComponentProps } from "react";
 import {
   ApiError,
@@ -180,6 +181,30 @@ describe("ClinicalWorkspace clinical privilege denial", () => {
     rerender(<ClinicalWorkspace {...props} isActive={false} />);
     rerender(<ClinicalWorkspace {...props} isActive={true} />);
     await waitFor(() => expect(listQueueMock).toHaveBeenCalledTimes(3));
+  });
+
+  it("loads the selected clinical worklist when StrictMode replays mount effects", async () => {
+    const props: ComponentProps<typeof ClinicalWorkspace> = {
+      baseUrl: "https://api.heapcare.test",
+      accessToken: "synthetic-access-token",
+      tenantId: "tenant-a",
+      hospitalId: "hospital-a",
+      departments: [department],
+      departmentsLoading: false,
+      isActive: true,
+      permissions: ["encounter.read"],
+      preferredDepartmentId: department.id,
+      onDepartmentChange: vi.fn(),
+      onBusyChange: vi.fn()
+    };
+
+    render(
+      <StrictMode>
+        <ClinicalWorkspace {...props} />
+      </StrictMode>
+    );
+
+    expect(await screen.findByRole("button", { name: "Open encounter for queue token 7" })).toBeInTheDocument();
   });
 
   it("does not auto-load without encounter-read permission or while departments are unresolved", async () => {
