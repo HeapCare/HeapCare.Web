@@ -3,9 +3,11 @@ import {
   ApiError,
   approveInpatientAdmissionRequest,
   listInpatientAdmissionRequests,
+  listInpatientBedBoard,
   rejectInpatientAdmissionRequest,
   type Department,
-  type InpatientAdmissionRequest
+  type InpatientAdmissionRequest,
+  type InpatientBedBoardPage
 } from "../../api/heapcare";
 
 interface InpatientAdmissionDeskProps {
@@ -48,7 +50,13 @@ export function InpatientAdmissionDesk({
   const [actingId, setActingId] = useState("");
   const [actionError, setActionError] = useState("");
   const [notice, setNotice] = useState("");
+  const [bedBoardPage, setBedBoardPage] = useState(1);
+  const [bedBoard, setBedBoard] = useState<InpatientBedBoardPage | null>(null);
+  const [bedBoardLoading, setBedBoardLoading] = useState(false);
+  const [bedBoardError, setBedBoardError] = useState("");
+  const [bedBoardRefreshVersion, setBedBoardRefreshVersion] = useState(0);
   const canReview = permissions.includes("inpatient.admission.approve");
+  const canReadBedBoard = permissions.includes("inpatient.read");
 
   useEffect(() => {
     let active = true;
@@ -77,6 +85,46 @@ export function InpatientAdmissionDesk({
     });
     return () => { active = false; };
   }, [baseUrl, accessToken, tenantId, hospitalId, statusFilter, refreshVersion]);
+
+  useEffect(() => {
+    if (!canReadBedBoard) {
+      setBedBoard(null);
+      setBedBoardError("");
+      setBedBoardLoading(false);
+      return;
+    }
+
+    let active = true;
+    setBedBoard(null);
+    setBedBoardLoading(true);
+    setBedBoardError("");
+    listInpatientBedBoard(
+      baseUrl,
+      accessToken,
+      tenantId,
+      hospitalId,
+      bedBoardPage,
+      100
+    ).then(page => {
+      if (active) setBedBoard(page);
+    }).catch(loadError => {
+      if (!active) return;
+      setBedBoard(null);
+      setBedBoardError(errorMessage(loadError));
+    }).finally(() => {
+      if (active) setBedBoardLoading(false);
+    });
+
+    return () => { active = false; };
+  }, [
+    baseUrl,
+    accessToken,
+    tenantId,
+    hospitalId,
+    canReadBedBoard,
+    bedBoardPage,
+    bedBoardRefreshVersion
+  ]);
 
   async function decide(request: InpatientAdmissionRequest, decision: "approve" | "reject") {
     const reason = (decisionReasons[request.id] ?? "").trim();
@@ -109,6 +157,71 @@ export function InpatientAdmissionDesk({
           <p className="helper-text">Review requests linked to signed OPD encounters. Approval creates an inpatient episode only; bed availability, placement and transfer remain separate governed actions.</p>
         </div>
       </div>
+      {canReadBedBoard && (
+        <div className="search-panel ipd-bed-board" role="region" aria-labelledby="ipd-bed-board-heading">
+          <div className="section-heading">
+            <div>
+              <h3 id="ipd-bed-board-heading">Bed occupancy</h3>
+              <p className="helper-text">Occupancy reflects unended inpatient bed-placement records. No patient or admission identity is shown.</p>
+            </div>
+            <div className="registration-actions">
+              <button
+                type="button"
+                onClick={() => setBedBoardRefreshVersion(value => value + 1)}
+                disabled={bedBoardLoading}
+              >
+                Refresh bed board
+              </button>
+            </div>
+          </div>
+          <p className="helper-text">An unoccupied active bed is not necessarily cleaned, reserved, available or clinically ready. Inactive beds remain visible so an existing placement is not hidden.</p>
+          {bedBoardError && <p className="inline-error" role="alert">{bedBoardError}</p>}
+          {bedBoardLoading && <p className="inline-status" role="status">Loading bed occupancy…</p>}
+          {!bedBoardLoading && !bedBoardError && bedBoard && (
+            <>
+              <p className="helper-text">{bedBoard.totalCount} bed{bedBoard.totalCount === 1 ? "" : "s"} in this authorized view.</p>
+              {bedBoard.items.length === 0 && <p className="inline-status">No beds are recorded in this inpatient scope.</p>}
+              {bedBoard.items.map(item => {
+                const status = !item.isActive
+                  ? item.isOccupied ? "Inactive — occupied by active IPD placement" : "Inactive"
+                  : item.isOccupied
+                    ? "Occupied by active IPD placement"
+                    : "Unoccupied — no active IPD placement";
+                return (
+                  <article className="amendment-item admission-request-row" key={item.bedId}>
+                    <div className="encounter-heading">
+                      <div>
+                        <strong>{item.bedNumber}</strong>
+                        <p className="helper-text">{item.departmentName} · {item.wardName} · {item.roomName}</p>
+                      </div>
+                      <span className="queue-status">{status}</span>
+                    </div>
+                  </article>
+                );
+              })}
+              {bedBoard.totalPages > 1 && (
+                <div className="registration-actions">
+                  <button
+                    type="button"
+                    onClick={() => setBedBoardPage(value => Math.max(1, value - 1))}
+                    disabled={bedBoardLoading || bedBoard.page <= 1}
+                  >
+                    Previous beds
+                  </button>
+                  <span className="helper-text">Page {bedBoard.page} of {bedBoard.totalPages}</span>
+                  <button
+                    type="button"
+                    onClick={() => setBedBoardPage(value => Math.min(bedBoard.totalPages, value + 1))}
+                    disabled={bedBoardLoading || bedBoard.page >= bedBoard.totalPages}
+                  >
+                    Next beds
+                  </button>
+                </div>
+              )}
+            </>
+          )}
+        </div>
+      )}
       <div className="search-panel">
         <div className="appointment-grid">
           <div>
