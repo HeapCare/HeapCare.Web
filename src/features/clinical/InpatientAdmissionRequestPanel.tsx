@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
   ApiError,
   cancelInpatientAdmissionRequest,
@@ -29,6 +29,57 @@ function statusLabel(request: InpatientAdmissionRequest): string {
   return request.status === "Approved" ? "Admission approved" : request.status;
 }
 
+type AdmissionPanelInstance = symbol;
+
+const activeAdmissionPanelInstances = new Map<string, Set<AdmissionPanelInstance>>();
+const admissionPanelSubscribers = new Set<() => void>();
+
+function notifyAdmissionPanelSubscribers(): void {
+  for (const subscriber of admissionPanelSubscribers) subscriber();
+}
+
+function subscribeToAdmissionPanelStore(subscriber: () => void): () => void {
+  admissionPanelSubscribers.add(subscriber);
+  return () => admissionPanelSubscribers.delete(subscriber);
+}
+
+function registerAdmissionPanel(scopeKey: string, instance: AdmissionPanelInstance): void {
+  const instances = activeAdmissionPanelInstances.get(scopeKey) ?? new Set<AdmissionPanelInstance>();
+  instances.add(instance);
+  activeAdmissionPanelInstances.set(scopeKey, instances);
+  notifyAdmissionPanelSubscribers();
+}
+
+function unregisterAdmissionPanel(scopeKey: string, instance: AdmissionPanelInstance): void {
+  const instances = activeAdmissionPanelInstances.get(scopeKey);
+  if (!instances || !instances.delete(instance)) return;
+  if (instances.size === 0) activeAdmissionPanelInstances.delete(scopeKey);
+  notifyAdmissionPanelSubscribers();
+}
+
+function isAdmissionPanelOwner(scopeKey: string, instance: AdmissionPanelInstance): boolean {
+  const instances = activeAdmissionPanelInstances.get(scopeKey);
+  return instances?.values().next().value === instance;
+}
+
+function useAdmissionPanelOwnership(scopeKey: string, isActive: boolean): boolean {
+  const instanceRef = useRef<AdmissionPanelInstance | null>(null);
+  if (instanceRef.current === null) instanceRef.current = Symbol("admission-request-panel");
+  const instance = instanceRef.current;
+
+  useEffect(() => {
+    if (!isActive) return;
+    registerAdmissionPanel(scopeKey, instance);
+    return () => unregisterAdmissionPanel(scopeKey, instance);
+  }, [isActive, scopeKey, instance]);
+
+  return useSyncExternalStore(
+    subscribeToAdmissionPanelStore,
+    () => isAdmissionPanelOwner(scopeKey, instance),
+    () => false
+  );
+}
+
 export function InpatientAdmissionRequestPanel({
   baseUrl,
   accessToken,
@@ -48,8 +99,11 @@ export function InpatientAdmissionRequestPanel({
   const [success, setSuccess] = useState("");
   const [cancelReason, setCancelReason] = useState("");
   const [cancelling, setCancelling] = useState(false);
+  const panelScopeKey = JSON.stringify([tenantId, hospitalId, encounter.id]);
+  const ownsAdmissionPanel = useAdmissionPanelOwnership(panelScopeKey, isActive);
+
   useEffect(() => {
-    if (!isActive || (encounter.status !== "Signed" && encounter.status !== "Closed")) return;
+    if (!isActive || !ownsAdmissionPanel || (encounter.status !== "Signed" && encounter.status !== "Closed")) return;
     let active = true;
     setLoadingExisting(true);
     setLookupError("");
@@ -69,7 +123,7 @@ export function InpatientAdmissionRequestPanel({
         if (active) setLoadingExisting(false);
       });
     return () => { active = false; };
-  }, [isActive, baseUrl, accessToken, tenantId, hospitalId, encounter.id, encounter.status]);
+  }, [isActive, ownsAdmissionPanel, baseUrl, accessToken, tenantId, hospitalId, encounter.id, encounter.status]);
 
   const requestIsActive = existingRequest?.status === "Pending" || existingRequest?.status === "Approved";
   const submit = async () => {
@@ -134,7 +188,7 @@ export function InpatientAdmissionRequestPanel({
     }
   };
 
-  if (!isActive || (encounter.status !== "Signed" && encounter.status !== "Closed")) return null;
+  if (!isActive || !ownsAdmissionPanel || (encounter.status !== "Signed" && encounter.status !== "Closed")) return null;
 
   return (
     <section className="search-panel admission-request-panel" data-tenant-id={tenantId} data-hospital-id={hospitalId} data-encounter-id={encounter.id} aria-labelledby="admission-request-heading">
