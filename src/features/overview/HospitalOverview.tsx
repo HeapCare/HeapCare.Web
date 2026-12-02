@@ -4,6 +4,8 @@ import {
   listBillingServiceItems, listQueue, listStaffProfiles, listTenantMemberships
 } from "../../api/heapcare";
 import type { DailyCollectionReport, Department } from "../../api/heapcare";
+import { getOverviewStartActions } from "./overviewStartActions";
+import "./overview.css";
 
 interface Props {
   baseUrl: string;
@@ -14,11 +16,15 @@ interface Props {
   departments: Department[];
   timeZoneId: string;
   canReadAppointments: boolean;
+  canManageAppointments: boolean;
   canReadQueue: boolean;
   canReadCollection: boolean;
   canReadBilling: boolean;
   canReadPatients: boolean;
+  canRegisterPatients: boolean;
+  canReadClinical: boolean;
   canReadStaff: boolean;
+  primaryRole: string;
   canReadFacilities: boolean;
   canReadIdentifierPolicy: boolean;
   canReadBillingCatalogue: boolean;
@@ -58,7 +64,7 @@ function failure(error: unknown): string {
 
 export function HospitalOverview({
   baseUrl, accessToken, tenantId, hospitalId, hospitalName, departments, timeZoneId,
-  canReadAppointments, canReadQueue, canReadCollection, canReadBilling, canReadPatients, canReadStaff,
+  canReadAppointments, canManageAppointments, canReadQueue, canReadCollection, canReadBilling, canReadPatients, canRegisterPatients, canReadClinical, canReadStaff, primaryRole,
   canReadFacilities, canReadIdentifierPolicy, canReadBillingCatalogue, canManageMemberships, isActive = false
 }: Props) {
   const [departmentId, setDepartmentId] = useState("");
@@ -270,6 +276,19 @@ export function HospitalOverview({
     canReadBillingCatalogue, canManageMemberships
   ]);
 
+  const startActions = getOverviewStartActions(primaryRole, {
+    canReadPatients,
+    canRegisterPatients,
+    canReadAppointments,
+    canManageAppointments,
+    canReadQueue,
+    canReadClinical,
+    canReadBilling,
+    canReadFacilities,
+    canReadStaff,
+    canManageMemberships
+  });
+
   return <section className="section hospital-overview-section" id="overview">
     <div className="section-heading overview-heading">
       <div><label>HOSPITAL OPERATIONS</label><h2>Today at a glance</h2><p className="helper-text">{hospitalName} · Date and collection use {timeZoneId}</p></div>
@@ -279,6 +298,26 @@ export function HospitalOverview({
         <button type="button" onClick={() => void refresh()} disabled={loading}>{loading ? "Refreshing…" : "Refresh"}</button>
       </div>
     </div>
+
+    <section className="overview-start-panel" aria-labelledby="overview-start-title">
+      <div className="overview-start-heading">
+        <div>
+          <span className="overview-setup-eyebrow">START HERE</span>
+          <h3 id="overview-start-title">Start with your work</h3>
+          <p>Common starting points based on the access assigned to your current membership. These are navigation shortcuts, not a count of pending work.</p>
+        </div>
+      </div>
+      {startActions.length > 0
+        ? <div className="overview-start-grid">
+            {startActions.map(action => (
+              <article className="overview-start-card" key={action.id}>
+                <div><strong>{action.title}</strong><p>{action.description}</p></div>
+                <a href={action.href}>Open workspace</a>
+              </article>
+            ))}
+          </div>
+        : <p className="overview-setup-loading">No additional workspace shortcuts are available for this membership. Contact a tenant administrator if you believe access is missing.</p>}
+    </section>
 
     <div className="overview-metrics">
       {canReadAppointments && <article className="overview-metric">

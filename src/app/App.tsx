@@ -880,6 +880,10 @@ function Workspace() {
           canReadCollection={canReadDailyCollection}
           canReadBilling={canReadBilling}
           canReadPatients={canReadPatients}
+          canRegisterPatients={canRegisterPatients}
+          canReadClinical={isClinicalWorkspace}
+          primaryRole={selectedContext?.role ?? ""}
+          canManageAppointments={canManageAppointments}
           canReadStaff={canReadStaff}
           canReadFacilities={canReadFacilities}
           canReadIdentifierPolicy={canReadIdentifierPolicy}

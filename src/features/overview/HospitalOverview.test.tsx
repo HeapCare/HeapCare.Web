@@ -31,8 +31,12 @@ const props = {
   hospitalName: "Akola General Hospital",
   departments: [{ id: "department-1", hospitalId: "hospital-1", name: "Medicine", code: "MED" }],
   timeZoneId: "Asia/Kolkata",
+  primaryRole: "HospitalAdmin",
   canReadAppointments: true,
+  canManageAppointments: true,
   canReadQueue: true,
+  canRegisterPatients: true,
+  canReadClinical: true,
   canReadCollection: true,
   canReadBilling: true,
   canReadPatients: true,
@@ -76,6 +80,40 @@ describe("hospital operations overview", () => {
       }],
       page: 1, pageSize: 50, totalCount: 1, totalPages: 1
     });
+  });
+
+  it("shows role-prioritized start actions based only on the current membership capabilities", () => {
+    render(<HospitalOverview {...props} primaryRole="PatientRegistrar" />);
+    expect(screen.getByRole("heading", { name: "Start with your work" })).toBeInTheDocument();
+    const links = screen.getAllByRole("link", { name: "Open workspace" });
+    expect(links[0]).toHaveAttribute("href", "#reception");
+    expect(links[1]).toHaveAttribute("href", "#patient-registration");
+    expect(links[2]).toHaveAttribute("href", "#appointment-management");
+    expect(links[3]).toHaveAttribute("href", "#queue");
+  });
+
+  it("does not show a shortcut for a workspace the membership cannot access", () => {
+    render(<HospitalOverview
+      {...props}
+      primaryRole="CustomRole"
+      canReadPatients={false}
+      canRegisterPatients={false}
+      canManageAppointments={false}
+      canReadAppointments={false}
+      canReadQueue={false}
+      canReadClinical={false}
+      canReadBilling={false}
+      canReadFacilities={false}
+      canReadStaff={false}
+      canManageMemberships={false}
+    />);
+    expect(screen.queryAllByRole("link", { name: "Open workspace" })).toHaveLength(0);
+  });
+
+  it("prioritizes clinical workspace first for the Clinical User role", () => {
+    render(<HospitalOverview {...props} primaryRole="ClinicalUser" />);
+    const links = screen.getAllByRole("link", { name: "Open workspace" });
+    expect(links[0]).toHaveAttribute("href", "#clinical");
   });
 
   it("shows department appointment and queue totals plus hospital-wide collection", async () => {

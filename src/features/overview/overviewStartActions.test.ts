@@ -1,0 +1,72 @@
+import { describe, expect, it } from "vitest";
+import { getOverviewStartActions } from "./overviewStartActions";
+import type { OverviewWorkspaceCapabilities } from "./overviewStartActions";
+
+const allCapabilities: OverviewWorkspaceCapabilities = {
+  canReadPatients: true,
+  canRegisterPatients: true,
+  canReadAppointments: true,
+  canManageAppointments: true,
+  canReadQueue: true,
+  canReadClinical: true,
+  canReadBilling: true,
+  canReadFacilities: true,
+  canReadStaff: true,
+  canManageMemberships: true
+};
+
+describe("getOverviewStartActions", () => {
+  it("prioritizes patient workflow actions for a Patient Registrar", () => {
+    expect(getOverviewStartActions("PatientRegistrar", allCapabilities).map(action => action.id))
+      .toEqual(["patient-search", "patient-registration", "appointments", "queue"]);
+  });
+
+  it("prioritizes clinical work for a Clinical User", () => {
+    expect(getOverviewStartActions("ClinicalUser", allCapabilities).map(action => action.id))
+      .toEqual(["clinical", "queue", "patient-search", "appointments"]);
+  });
+
+  it("prioritizes setup and hospital governance for a Hospital Admin", () => {
+    expect(getOverviewStartActions("HospitalAdmin", allCapabilities).map(action => action.id))
+      .toEqual(["setup", "facilities", "staff", "memberships"]);
+  });
+
+  it("never includes a workspace without its matching permission", () => {
+    const actions = getOverviewStartActions("HospitalAdmin", {
+      ...allCapabilities,
+      canReadPatients: false,
+      canRegisterPatients: false,
+      canReadAppointments: false,
+      canManageAppointments: false,
+      canReadQueue: false,
+      canReadClinical: false,
+      canReadBilling: false,
+      canReadFacilities: false,
+      canReadStaff: false,
+      canManageMemberships: false
+    });
+    expect(actions.map(action => action.id)).toEqual(["setup"]);
+  });
+
+  it("does not expose the setup checklist as an admin action to ordinary clinical roles", () => {
+    expect(getOverviewStartActions("ClinicalUser", {
+      ...allCapabilities,
+      canReadClinical: false,
+      canReadQueue: false,
+      canReadPatients: false,
+      canReadAppointments: false,
+      canManageAppointments: false
+    })).toEqual([]);
+  });
+
+  it("caps the number of actions and handles an unknown role safely", () => {
+    expect(getOverviewStartActions("CustomRole", allCapabilities, 2).map(action => action.id))
+      .toEqual(["patient-search", "appointments"]);
+    expect(getOverviewStartActions("CustomRole", allCapabilities, 0)).toEqual([]);
+  });
+
+  it("uses in-app anchors only for the corresponding existing workspaces", () => {
+    const paths = getOverviewStartActions("PatientRegistrar", allCapabilities).map(action => action.href);
+    expect(paths).toEqual(["#reception", "#patient-registration", "#appointment-management", "#queue"]);
+  });
+});
