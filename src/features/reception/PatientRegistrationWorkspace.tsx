@@ -72,7 +72,9 @@ export function PatientRegistrationWorkspace({
         patientStatus={registrationSuccess ? "registered" : "needed"}
         visitStatus="not-started"
         helperText={registrationSuccess
-          ? "The patient is registered. Return to Reception and search for the patient before booking an appointment or adding a walk-in."
+          ? canReturnToReception
+            ? "The patient is registered. Return to Reception and search for the patient before booking an appointment or adding a walk-in."
+            : "The patient is registered, but this membership cannot open Reception. Ask a hospital administrator to arrange an authorized handoff to a patient-search user."
           : "Enter the patient's details, complete the possible-duplicate review and register. Then return to Reception to select the patient for the next step."}
         actions={registrationSuccess && canReturnToReception
           ? [{ label: "Return to Reception and find this patient", to: "/reception#reception" }]
