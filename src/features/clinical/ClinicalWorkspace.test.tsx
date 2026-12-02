@@ -19,6 +19,7 @@ function renderWorkspace(values: Partial<ComponentProps<typeof ClinicalWorkspace
     hospitalId: "hospital-a",
     departments: [],
     departmentsLoading: false,
+    isActive: false,
     permissions: ["encounter.read"],
     preferredDepartmentId: "",
     onDepartmentChange,
