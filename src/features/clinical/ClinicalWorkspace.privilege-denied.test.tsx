@@ -8,6 +8,7 @@ import {
   getOpdEncounterForQueue,
   listOpdPatientClinicalHistory,
   listOpdPatientPrescriptionHistory,
+  listOpdPrescriptionsForEncounter,
   listQueue,
   signOpdEncounter,
   updateOpdEncounterNote
@@ -38,6 +39,7 @@ vi.mock("../../api/heapcare", () => ({
   getOpdEncounterForQueue: vi.fn(),
   listOpdPatientClinicalHistory: vi.fn(),
   listOpdPatientPrescriptionHistory: vi.fn(),
+  listOpdPrescriptionsForEncounter: vi.fn(),
   listQueue: vi.fn(),
   signOpdEncounter: vi.fn(),
   updateOpdEncounterNote: vi.fn()
@@ -49,6 +51,7 @@ const getPatientMock = vi.mocked(getDepartmentPatient);
 const getHistoricalEncounterMock = vi.mocked(getOpdPatientHistoricalEncounter);
 const historyMock = vi.mocked(listOpdPatientClinicalHistory);
 const prescriptionHistoryMock = vi.mocked(listOpdPatientPrescriptionHistory);
+const encounterPrescriptionsMock = vi.mocked(listOpdPrescriptionsForEncounter);
 const updateNoteMock = vi.mocked(updateOpdEncounterNote);
 const signMock = vi.mocked(signOpdEncounter);
 
@@ -177,6 +180,7 @@ describe("ClinicalWorkspace clinical privilege denial", () => {
       totalCount: 0,
       totalPages: 0
     });
+    encounterPrescriptionsMock.mockResolvedValue([]);
     updateNoteMock.mockImplementation(async (_baseUrl, _token, _tenant, _hospital, _encounterId, input) => ({
       ...draftEncounter,
       ...input
