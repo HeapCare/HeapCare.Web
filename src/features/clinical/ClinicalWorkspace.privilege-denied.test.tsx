@@ -296,7 +296,7 @@ describe("ClinicalWorkspace clinical privilege denial", () => {
     renderWorkspace();
 
     const guide = screen.getByRole("region", { name: "Clinical consultation journey" });
-    expect(within(guide).getByText("No work loaded")).toBeInTheDocument();
+    expect(within(guide).getByText("Select department/date")).toBeInTheDocument();
     expect(within(guide).getByText("Assigned work").closest("li")).toHaveAttribute("aria-current", "step");
 
     fireEvent.click(screen.getByRole("button", { name: "Refresh clinical queue" }));
