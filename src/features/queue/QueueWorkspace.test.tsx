@@ -30,6 +30,12 @@ describe("QueueWorkspace",()=>{
     expect(screen.getByRole("button", { name: "Refresh queue" })).toBeInTheDocument();
   });
 
+  it("explains when a queue manager lacks the patient access required for walk-ins", () => {
+    renderWorkspace({ hasSelectedPatient: false, canManageQueue: true, canReturnToReception: false });
+    expect(screen.getByText(/cannot access patient search/)).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Return to Reception" })).not.toBeInTheDocument();
+  });
+
   it("requires a patient and department before adding a walk-in",()=>{
     const {rerender,props}=renderWorkspace({hasSelectedPatient:false});
     expect(screen.getByRole("button",{name:"Add to queue"})).toBeDisabled();
