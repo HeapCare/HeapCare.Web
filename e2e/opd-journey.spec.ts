@@ -75,7 +75,7 @@ async function installSession(page: Page) {
       access_token: "isolated-opd-e2e-access-token",
       token_type: "Bearer",
       scope: "openid profile",
-      profile: { sub: "opd-journey-user", name: "OPD Journey Test User" },
+      profile: { iss: "https://identity.test", sub: "opd-journey-user", name: "OPD Journey Test User" },
       expires_at: 4102444800
     }
   });
@@ -134,6 +134,7 @@ async function installApi(page: Page, seedRegisteredPatient = false, initialQueu
   const currentEncounter = () => state.encounter;
   const currentInvoice = () => state.invoice;
   const clinicalHistoryCalls: string[] = [];
+  let departments = [{ id: departmentId, hospitalId, name: "Medicine", code: "MED" }];
 
   await page.route("https://api.test/**", async route => {
     const request = route.request();
@@ -181,10 +182,10 @@ async function installApi(page: Page, seedRegisteredPatient = false, initialQueu
 
     if (method === "GET" && path === hospitalPath + "/departments") {
       return json(route, {
-        items: [{ id: departmentId, hospitalId, name: "Medicine", code: "MED" }],
+        items: departments,
         page: 1,
         pageSize: 100,
-        totalCount: 1,
+        totalCount: departments.length,
         totalPages: 1
       });
     }
@@ -409,6 +410,7 @@ async function installApi(page: Page, seedRegisteredPatient = false, initialQueu
   return {
     setRole: (role: string) => { state.role = role; },
     setPermissions: (permissions: string[]) => { state.permissions = permissions; },
+    setDepartments: (value: typeof departments) => { departments = value; },
     getClinicalHistoryCalls: () => [...clinicalHistoryCalls]
   };
 }
@@ -772,6 +774,11 @@ test("authenticated workspace controls remain accessible across all persisted te
   await installSession(page);
   const api = await installApi(page);
 
+  api.setDepartments([
+    { id: departmentId, hospitalId, name: "Medicine", code: "MED" },
+    { id: "33000000-0000-4000-8000-000000000002", hospitalId, name: "Cardiology", code: "CARD" }
+  ]);
+
   const roleProfiles = [
     {
       role: "HospitalAdmin",
@@ -822,6 +829,18 @@ test("authenticated workspace controls remain accessible across all persisted te
 
     const primaryNavigation = page.getByRole("navigation", { name: "Primary navigation" });
     if (profile.role === "HospitalAdmin") {
+      const departmentSelector = page.getByRole("combobox", { name: "Working department" });
+      await expect(departmentSelector).toBeVisible();
+      await expect(departmentSelector).toBeEnabled();
+      await departmentSelector.selectOption("33000000-0000-4000-8000-000000000002");
+      await expect(page.getByText("Department: Cardiology")).toBeVisible();
+      await page.reload();
+      await expect(page.getByRole("combobox", { name: "Working department" }))
+        .toHaveValue("33000000-0000-4000-8000-000000000002");
+      await expect(page.getByText("Department: Cardiology")).toBeVisible();
+      await page.getByRole("combobox", { name: "Working department" }).selectOption(departmentId);
+      await expect(page.getByText("Department: Medicine")).toBeVisible();
+
       const patientJourney = primaryNavigation.getByRole("group", { name: "Patient journey" });
       await expect(patientJourney).toBeVisible();
       await expect(patientJourney.getByRole("link", { name: "Reception", exact: true })).toBeVisible();
