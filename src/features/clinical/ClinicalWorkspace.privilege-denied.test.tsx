@@ -143,6 +143,7 @@ function renderWorkspace(overrides: Partial<ComponentProps<typeof ClinicalWorksp
     hospitalId: "hospital-a",
     departments: [department],
     departmentsLoading: false,
+    isActive: false,
     permissions: ["encounter.read", "encounter.manage", "encounter.sign"],
     preferredDepartmentId: department.id,
     onDepartmentChange: vi.fn(),
@@ -150,7 +151,7 @@ function renderWorkspace(overrides: Partial<ComponentProps<typeof ClinicalWorksp
     ...overrides
   };
 
-  return render(<ClinicalWorkspace {...props} />);
+  return { ...render(<ClinicalWorkspace {...props} />), props };
 }
 
 describe("ClinicalWorkspace clinical privilege denial", () => {
