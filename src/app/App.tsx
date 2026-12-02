@@ -20,6 +20,7 @@ import { TenantMembershipManagement } from "../features/memberships/TenantMember
 import { TenantRoleManagement } from "../features/memberships/TenantRoleManagement";
 import { PlatformTenantManagement } from "../features/platform/PlatformTenantManagement";
 import { PlatformOnboarding } from "../features/platform/PlatformOnboarding";
+import { DepartmentContextSelector } from "./DepartmentContextSelector";
 import { readWorkspaceSelection, resolveDefaultWorkspaceSection, resolveDepartmentSelection, resolveHospitalSelection, resolveTenantSelection, resolveTenantContextPermissions, writeWorkspaceSelection, WORKSPACE_TENANT_SELECTION_KEY, workspaceDepartmentSelectionKey, workspaceHospitalSelectionKey } from "./workspaceSelection";
 import { getCanonicalWorkspaceLocation, getRequestedWorkspaceSection, isWorkspaceModuleSection, resolveAuthorizedWorkspaceSection } from "./workspaceRoutes";
 import {
@@ -732,6 +733,28 @@ function Workspace() {
     clearRegistrationDraft();
   }
 
+  function changeDepartment(departmentId: string) {
+    if (departmentId === selectedDepartmentId) return;
+    if (departmentId && !departments.some(item => item.id === departmentId)) return;
+
+    setSelectedDepartmentId(departmentId);
+    setAvailabilitySessions([]);
+    setSelectedSessionId("");
+    setSlots([]);
+    setSelectedSlotStart("");
+    setBookingError("");
+    setAvailabilityError("");
+    setCheckInError("");
+    setBookedAppointment(null);
+    setQueueEntry(null);
+    setQueueEntries([]);
+    setQueueError("");
+    setQueueActionError("");
+    setQueueActionReason("");
+    setWalkInError("");
+    setAdmissionRequestContext(null);
+  }
+
   async function refreshHospitals(preferredHospitalId?: string) {
     if (!user || !apiBaseUrl || !selectedTenantId) return;
     setHospitalsLoading(true);
@@ -842,7 +865,7 @@ function Workspace() {
             <label>ACTIVE ORGANIZATION</label>
             <h2>{selectedHospital?.name ?? selectedContext?.tenantName ?? "Select your hospital context"}</h2>
             <p>{selectedHospital ? `Working in ${selectedHospital.name}. Data access is scoped to this selected hospital.` : selectedContext ? `Tenant ${selectedContext.tenantName} is selected. Choose a hospital to continue.` : "Only active memberships assigned to your validated sign-in are listed."}</p>
-            {selectedContext && <div className="context-tags"><span>{selectedContext.role}</span><span>{selectedHospital ? "Hospital selected" : "Hospital required"}</span></div>}
+            {selectedContext && <div className="context-tags"><span>{selectedContext.role}</span><span>{selectedHospital ? "Hospital selected" : "Hospital required"}</span>{selectedHospital && <span>{selectedDepartment ? `Department: ${selectedDepartment.name}` : "No department selected"}</span>}</div>}
           </div>
           <div className="context-controls">
             <label htmlFor="tenant-select">Tenant</label>
@@ -855,6 +878,13 @@ function Workspace() {
               <option value="">Select a hospital</option>
               {hospitals.map(hospital => <option key={hospital.id} value={hospital.id}>{hospital.name}{hospital.code ? ` · ${hospital.code}` : ""}</option>)}
             </select>
+            <DepartmentContextSelector
+              departments={departments}
+              selectedDepartmentId={selectedDepartmentId}
+              loading={departmentsLoading}
+              disabled={!selectedHospitalId || isWorkflowBusy}
+              onChange={changeDepartment}
+            />
           </div>
           {contextsLoading && <p className="inline-status" role="status">Loading your active tenant memberships…</p>}
           {contextsError && <p className="inline-error" role="alert">{contextsError}</p>}
@@ -865,6 +895,9 @@ function Workspace() {
           {hospitalsLoading && <p className="inline-status" role="status">Loading hospitals available to this membership…</p>}
           {hospitalsError && <p className="inline-error" role="alert">{hospitalsError}</p>}
           {selectedTenantId && !hospitalsLoading && !hospitalsError && hospitals.length === 0 && <p className="inline-status">No hospitals are available in the selected tenant or within your assigned scope.</p>}
+          {departmentsLoading && selectedHospitalId && <p className="inline-status" role="status">Loading departments available to this membership…</p>}
+          {departmentsError && <p className="inline-error" role="alert">{departmentsError}</p>}
+          {selectedHospitalId && !departmentsLoading && !departmentsError && departments.length === 0 && <p className="inline-status">No departments are available in the selected hospital context.</p>}
         </section>
 
         {canViewOverview && selectedHospital && selectedTenantId && user && apiBaseUrl && <div className="workspace-route" hidden={activeSection !== "overview"}><HospitalOverview
