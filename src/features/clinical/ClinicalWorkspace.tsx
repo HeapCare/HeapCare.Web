@@ -149,7 +149,7 @@ export function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,depar
     setHistoricalEncounter(null);
     setHistoricalEncounterLoadingId(null);
     setHistoricalEncounterError("");
-  },[baseUrl,tenantId,hospitalId]);
+  },[baseUrl,accessToken,tenantId,hospitalId]);
 
   useEffect(()=>{
     if(!identityConfirmed||!canViewHistoricalNotes){
