@@ -1,18 +1,21 @@
 import { useEffect, useRef } from "react";
 import { ActionPrerequisiteHint } from "../../components/ActionPrerequisiteHint";
+import { PatientJourneyProgress } from "../patientJourney/PatientJourneyProgress";
 import { QueueEntryRow } from "./QueueEntryRow";
 import type { Appointment, Department, QueueAction, QueueEntry } from "../../api/heapcare";
 export interface QueueWorkspaceProps {
-  hasSelectedPatient:boolean; selectedPatientName:string; selectedDepartmentName:string; selectedDepartmentId:string; departments:Department[]; departmentsLoading:boolean; isWorkflowBusy:boolean; isActive:boolean;
+  hasSelectedPatient:boolean; canReturnToReception?:boolean; canCheckInAppointment?:boolean; selectedPatientName:string; selectedDepartmentName:string; selectedDepartmentId:string; departments:Department[]; departmentsLoading:boolean; isWorkflowBusy:boolean; isActive:boolean;
   hospitalTimeZone:string; walkInLoading:boolean; walkInError:string; queueEntry:QueueEntry|null; bookedAppointment:Appointment|null; queueDate:string;
   queueLoading:boolean; queueError:string; canManageQueue:boolean; canReadQueue:boolean; queueEntries:QueueEntry[]; queueActionReason:string; queueActionError:string;
   queueActionLoadingId:string|null; onHospitalTimeZoneChange:(value:string)=>void; onWalkIn:()=>void; onDepartmentChange:(value:string)=>void;
   onQueueDateChange:(value:string)=>void; onLoadQueue:()=>void; onQueueActionReasonChange:(value:string)=>void; onQueueAction:(entry:QueueEntry,action:QueueAction)=>void;
 }
 export function QueueWorkspace(props:QueueWorkspaceProps) {
-  const {hasSelectedPatient,selectedPatientName,selectedDepartmentName,selectedDepartmentId,departments,departmentsLoading,isActive,hospitalTimeZone,walkInLoading,walkInError,queueEntry,bookedAppointment,queueDate,queueLoading,queueError,canManageQueue,canReadQueue,queueEntries,queueActionReason,queueActionError,queueActionLoadingId,onHospitalTimeZoneChange,onWalkIn,onDepartmentChange,onQueueDateChange,onLoadQueue,onQueueActionReasonChange,onQueueAction}=props;
+  const {hasSelectedPatient,canReturnToReception=false,canCheckInAppointment=false,selectedPatientName,selectedDepartmentName,selectedDepartmentId,departments,departmentsLoading,isActive,hospitalTimeZone,walkInLoading,walkInError,queueEntry,bookedAppointment,queueDate,queueLoading,queueError,canManageQueue,canReadQueue,queueEntries,queueActionReason,queueActionError,queueActionLoadingId,onHospitalTimeZoneChange,onWalkIn,onDepartmentChange,onQueueDateChange,onLoadQueue,onQueueActionReasonChange,onQueueAction}=props;
   const walkInPrerequisite = !hasSelectedPatient
-    ? "Select a patient in Reception before adding a walk-in to the queue."
+    ? canReturnToReception
+      ? "Select a patient in Reception before adding a walk-in to the queue."
+      : "This membership cannot access patient search. Ask a hospital administrator for the required patient-read access before adding a walk-in."
     : departmentsLoading
       ? ""
       : !selectedDepartmentId
@@ -46,8 +49,35 @@ export function QueueWorkspace(props:QueueWorkspaceProps) {
     onLoadQueue();
   },[isActive,canReadQueue,selectedDepartmentId,queueDate,onLoadQueue]);
   return <>
+    {(canManageQueue || canReadQueue) && <PatientJourneyProgress
+      activeStep={!hasSelectedPatient ? "patient" : "queue"}
+      patientStatus={hasSelectedPatient ? "selected" : "needed"}
+      visitStatus={bookedAppointment ? "appointment-booked" : queueEntry && !bookedAppointment ? "walk-in" : "not-started"}
+      queueStatus={queueEntry?.status}
+      queueTokenNumber={queueEntry?.tokenNumber}
+      helperText={!hasSelectedPatient
+        ? canManageQueue
+          ? canReturnToReception
+            ? "Choose a patient in Reception before adding a walk-in to the department queue. Viewing the queue itself does not require a patient selection."
+            : "This membership can manage queue entries but cannot access patient search. Ask a hospital administrator for the required patient-read access before adding a walk-in."
+          : "Choose the department and date below to review the queue. A patient does not need to be selected for queue review."
+        : queueEntry
+          ? "The patient has a queue token. Use the department queue below to follow status and authorized actions."
+          : bookedAppointment
+            ? canCheckInAppointment
+            ? "An appointment is already booked. Return to Appointments to check the patient in when they arrive."
+            : "An appointment is already booked, but check-in is not assigned to this membership. Ask an authorized appointments user to complete arrival check-in."
+            : canManageQueue
+              ? `Walk-ins do not need an appointment. Add ${selectedPatientName} below to create a queue entry.`
+              : "Choose the department and date below to review the live queue. Walk-in registration is not assigned to this membership."}
+      actions={!hasSelectedPatient && canManageQueue && canReturnToReception
+        ? [{ label: "Return to Reception", to: "/reception#reception" }]
+        : hasSelectedPatient && bookedAppointment && !queueEntry && canCheckInAppointment
+          ? [{ label: "Return to appointment check-in", to: "/appointment-management#appointment-management" }]
+          : []}
+    />}
     {canManageQueue&&<section className="section walkin-section"><div className="section-heading"><div><label>WALK-IN ARRIVAL</label><h2>Register a walk-in</h2><p className="helper-text">Walk-ins are registered directly into the department queue. The API assigns the token.</p></div></div>
-      <div className="search-panel walkin-panel"><div className="workflow-step"><span>02</span><div><strong>Selected patient</strong><small>{hasSelectedPatient?selectedPatientName:"Select a patient from search results"}</small></div></div>
+      <div className="search-panel walkin-panel">
         <div className="walkin-action"><div><strong>{selectedDepartmentName||"Choose a department above"}</strong><label htmlFor="walkin-timezone">Hospital time zone</label><input id="walkin-timezone" value={hospitalTimeZone} onChange={event=>onHospitalTimeZoneChange(event.target.value)} maxLength={100}/></div><button type="button" aria-describedby={walkInPrerequisite && !queueEntry ? "walkin-prerequisite" : undefined} onClick={onWalkIn} disabled={!hasSelectedPatient||!selectedDepartmentId||walkInLoading||!!queueEntry}>{walkInLoading?"Registering…":queueEntry?"Added to queue":"Add to queue"}</button></div>{walkInPrerequisite && !queueEntry && <ActionPrerequisiteHint id="walkin-prerequisite">{walkInPrerequisite}</ActionPrerequisiteHint>}
         {walkInError&&<p className="inline-error" role="alert">{walkInError}</p>}{queueEntry&&!bookedAppointment&&<div className="token-card" role="status"><small>WALK-IN QUEUE TOKEN</small><strong>{queueEntry.tokenNumber.toString().padStart(2,"0")}</strong><span>{queueEntry.status} · {queueEntry.queueDateLocal}</span></div>}
       </div>

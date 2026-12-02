@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 import type { ComponentProps } from "react";
 import { ReceptionWorkspace } from "./ReceptionWorkspace";
@@ -17,29 +18,33 @@ function renderWorkspace(overrides: Partial<ComponentProps<typeof ReceptionWorks
     patientTotal: 0,
     patientTotalPages: 0,
     patients: [],
+    bookedAppointment: null,
+    queueEntry: null,
+    canRegisterPatients: false,
     canBookAppointments: false,
-    onBookAppointment: vi.fn(),
+    canStartWalkIn: false,
+    canAccessQueue: false,
     onSearchModeChange: vi.fn(),
     onQueryChange: vi.fn(),
     onSearch: vi.fn(),
     onSelectPatient: vi.fn(),
     ...overrides
   };
-  return { ...render(<ReceptionWorkspace {...props}/>), props };
+  return { ...render(<MemoryRouter><ReceptionWorkspace {...props}/></MemoryRouter>), props };
 }
 
 describe("ReceptionWorkspace", () => {
   it("shows MRN lookup only when identifier-read permission is present", () => {
     const { rerender, props } = renderWorkspace();
     expect(screen.queryByRole("option", { name: "Medical record number (MRN)" })).not.toBeInTheDocument();
-    rerender(<ReceptionWorkspace {...props} canReadPatientIdentifiers={true}/>);
+    rerender(<MemoryRouter><ReceptionWorkspace {...props} canReadPatientIdentifiers={true} /></MemoryRouter>);
     expect(screen.getByRole("option", { name: "Medical record number (MRN)" })).toBeInTheDocument();
   });
 
   it("requires two characters for name search and exact non-empty text for MRN search", () => {
     const { rerender, props } = renderWorkspace({ patientQuery: "A" });
     expect(screen.getByRole("button", { name: "Search patients" })).toBeDisabled();
-    rerender(<ReceptionWorkspace {...props} canReadPatientIdentifiers={true} patientSearchMode="mrn" patientQuery="1"/>);
+    rerender(<MemoryRouter><ReceptionWorkspace {...props} canReadPatientIdentifiers={true} patientSearchMode="mrn" patientQuery="1" /></MemoryRouter>);
     expect(screen.getByRole("button", { name: "Search patients" })).toBeEnabled();
   });
 
@@ -51,21 +56,28 @@ describe("ReceptionWorkspace", () => {
     expect(props.onSearch).toHaveBeenCalledWith();
   });
 
-  it("offers a booking handoff only for a selected patient and an authorized user", () => {
-    const onBookAppointment = vi.fn();
-    const { rerender, props } = renderWorkspace({
+  it("shows the outpatient journey and only permitted next actions", () => {
+    renderWorkspace({
       selectedPatientId: "patient-1",
       canBookAppointments: true,
-      onBookAppointment
+      canStartWalkIn: true,
+      canAccessQueue: true
     });
+    expect(screen.getByRole("region", { name: "Outpatient patient journey" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Book an appointment" })).toHaveAttribute("href", "/appointment-management#appointment-management");
+    expect(screen.getByRole("link", { name: "Register a walk-in" })).toHaveAttribute("href", "/queue#queue");
+  });
 
-    const bookButton = screen.getByRole("button", { name: "Book appointment with selected patient" });
-    expect(bookButton).toBeEnabled();
-    fireEvent.click(bookButton);
-    expect(onBookAppointment).toHaveBeenCalledTimes(1);
-
-    rerender(<ReceptionWorkspace {...props} canBookAppointments={false} />);
-    expect(screen.queryByRole("button", { name: "Book appointment with selected patient" })).not.toBeInTheDocument();
+  it("offers queue review without exposing walk-in mutation to a read-only queue user", () => {
+    renderWorkspace({
+      selectedPatientId: "patient-1",
+      canBookAppointments: false,
+      canStartWalkIn: false,
+      canAccessQueue: true
+    });
+    expect(screen.getByText("This membership can review the department queue but cannot book appointments or register walk-ins.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "View department queue" })).toHaveAttribute("href", "/queue#queue");
+    expect(screen.queryByRole("link", { name: "Register a walk-in" })).not.toBeInTheDocument();
   });
 
   it("disables patient operations when hospital context is not selected", () => {

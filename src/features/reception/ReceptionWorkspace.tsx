@@ -1,5 +1,6 @@
 import { PatientSearchResults } from "./PatientSearchResults";
-import type { Patient } from "../../api/heapcare";
+import type { Appointment, Patient, QueueEntry } from "../../api/heapcare";
+import { PatientJourneyProgress } from "../patientJourney/PatientJourneyProgress";
 
 export type PatientSearchMode = "name" | "mrn";
 
@@ -17,8 +18,12 @@ export interface ReceptionWorkspaceProps {
   patientTotalPages: number;
   patients: Patient[];
   selectedPatientId?: string;
+  bookedAppointment?: Appointment | null;
+  queueEntry?: QueueEntry | null;
+  canRegisterPatients?: boolean;
   canBookAppointments: boolean;
-  onBookAppointment: () => void;
+  canStartWalkIn?: boolean;
+  canAccessQueue?: boolean;
   onSearchModeChange: (mode: PatientSearchMode) => void;
   onQueryChange: (query: string) => void;
   onSearch: (page?: number) => void;
@@ -39,8 +44,12 @@ export function ReceptionWorkspace({
   patientTotalPages,
   patients,
   selectedPatientId,
+  bookedAppointment = null,
+  queueEntry = null,
+  canRegisterPatients = false,
   canBookAppointments,
-  onBookAppointment,
+  canStartWalkIn = false,
+  canAccessQueue = false,
   onSearchModeChange,
   onQueryChange,
   onSearch,
@@ -52,6 +61,41 @@ export function ReceptionWorkspace({
   return (
     <section className="section reception-section" id="reception">
       <div className="section-heading"><div><label>RECEPTION</label><h2>Find a registered patient</h2></div></div>
+      <PatientJourneyProgress
+        activeStep={!selectedPatientId ? "patient" : bookedAppointment || queueEntry ? "queue" : "visit"}
+        patientStatus={selectedPatientId ? "selected" : "needed"}
+        visitStatus={bookedAppointment ? "appointment-booked" : queueEntry ? "walk-in" : "not-started"}
+        queueStatus={queueEntry?.status}
+        queueTokenNumber={queueEntry?.tokenNumber}
+        helperText={!selectedPatientId
+          ? "Start by finding a registered patient. For a new patient, complete the duplicate review and registration first."
+          : queueEntry
+            ? "The patient has a queue token. Follow the current status in the department Queue."
+            : bookedAppointment
+              ? canBookAppointments
+                ? "The appointment is booked. Continue to Appointment Booking to check the patient in when they arrive."
+                : "The appointment is booked, but check-in is not assigned to this membership. Ask an authorized appointments user to complete arrival check-in."
+              : canBookAppointments && canStartWalkIn && canAccessQueue
+                ? "Patient selected. Choose a scheduled appointment or register a walk-in directly in Queue. An appointment is optional."
+                : canBookAppointments
+                  ? "Patient selected. Book a scheduled appointment before the patient arrives."
+                  : canStartWalkIn && canAccessQueue
+                    ? "Patient selected. Register a direct walk-in in Queue; an appointment is optional."
+                    : canAccessQueue
+                      ? "This membership can review the department queue but cannot book appointments or register walk-ins."
+                      : "Patient selected. Appointment booking and walk-in registration are not assigned to this membership."}
+        actions={!selectedPatientId
+          ? canRegisterPatients ? [{ label: "Register a new patient", to: "/patient-registration#patient-registration" }] : []
+          : queueEntry
+            ? canAccessQueue ? [{ label: "View department queue", to: "/queue#queue" }] : []
+            : bookedAppointment
+              ? canBookAppointments ? [{ label: "Continue appointment and check-in", to: "/appointment-management#appointment-management" }] : []
+              : [
+                  ...(canBookAppointments ? [{ label: "Book an appointment", to: "/appointment-management#appointment-management" }] : []),
+                  ...(canStartWalkIn && canAccessQueue ? [{ label: "Register a walk-in", to: "/queue#queue" }] : []),
+                  ...(!canBookAppointments && !canStartWalkIn && canAccessQueue ? [{ label: "View department queue", to: "/queue#queue" }] : [])
+                ]}
+      />
       <div className="search-panel">
         <div className="appointment-grid">
           <div>
@@ -73,11 +117,6 @@ export function ReceptionWorkspace({
         {searchError && <p className="inline-error" role="alert">{searchError}</p>}
         {hasSearched && <p className="result-count" role="status">Showing {patientTotal === 0 ? 0 : (patientPage - 1) * 25 + 1}–{Math.min(patientPage * 25,patientTotal)} of {patientTotal} matching patients</p>}
         {hasSearched && patients.length === 0 && <p className="inline-status">No matching patients were found.</p>}
-        {canBookAppointments && selectedPatientId && <div className="registration-actions">
-          <button type="button" onClick={onBookAppointment} disabled={searchLoading || isWorkflowBusy}>
-            Book appointment with selected patient
-          </button>
-        </div>}
         {patients.length > 0 && <PatientSearchResults
           patients={patients}
           selectedPatientId={selectedPatientId}

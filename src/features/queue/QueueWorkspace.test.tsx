@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import type { ComponentProps } from "react";
 import { describe, expect, it, vi } from "vitest";
 import type { QueueEntry, Department } from "../../api/heapcare";
@@ -6,22 +7,47 @@ import { QueueWorkspace } from "./QueueWorkspace";
 const department:Department={id:"department-1",hospitalId:"hospital-1",name:"Medicine",code:"MED"};
 const queueEntry:QueueEntry={id:"queue-1",hospitalId:"hospital-1",departmentId:department.id,queueDateLocal:"2026-11-27",tokenNumber:1,status:"Waiting",checkedInAtUtc:"2026-11-27T04:00:00Z",calledAtUtc:null,startedAtUtc:null,completedAtUtc:null};
 function renderWorkspace(overrides:Partial<ComponentProps<typeof QueueWorkspace>>={}) {
-  const props:ComponentProps<typeof QueueWorkspace>={hasSelectedPatient:true,selectedPatientName:"Asha Patil",selectedDepartmentName:department.name,selectedDepartmentId:department.id,departments:[department],departmentsLoading:false,isWorkflowBusy:false,isActive:false,hospitalTimeZone:"Asia/Kolkata",walkInLoading:false,walkInError:"",queueEntry:null,bookedAppointment:null,queueDate:"2026-11-27",queueLoading:false,queueError:"",canManageQueue:true,canReadQueue:true,queueEntries:[],queueActionReason:"",queueActionError:"",queueActionLoadingId:null,onHospitalTimeZoneChange:vi.fn(),onWalkIn:vi.fn(),onDepartmentChange:vi.fn(),onQueueDateChange:vi.fn(),onLoadQueue:vi.fn(),onQueueActionReasonChange:vi.fn(),onQueueAction:vi.fn(),...overrides};
-  return {...render(<QueueWorkspace {...props}/>),props};
+  const props:ComponentProps<typeof QueueWorkspace>={hasSelectedPatient:true,canReturnToReception:false,canCheckInAppointment:false,selectedPatientName:"Asha Patil",selectedDepartmentName:department.name,selectedDepartmentId:department.id,departments:[department],departmentsLoading:false,isWorkflowBusy:false,isActive:false,hospitalTimeZone:"Asia/Kolkata",walkInLoading:false,walkInError:"",queueEntry:null,bookedAppointment:null,queueDate:"2026-11-27",queueLoading:false,queueError:"",canManageQueue:true,canReadQueue:true,queueEntries:[],queueActionReason:"",queueActionError:"",queueActionLoadingId:null,onHospitalTimeZoneChange:vi.fn(),onWalkIn:vi.fn(),onDepartmentChange:vi.fn(),onQueueDateChange:vi.fn(),onLoadQueue:vi.fn(),onQueueActionReasonChange:vi.fn(),onQueueAction:vi.fn(),...overrides};
+  return {...render(<MemoryRouter><QueueWorkspace {...props}/></MemoryRouter>),props};
 }
 describe("QueueWorkspace",()=>{
+  it("explains that walk-ins do not require appointments and offers Reception when no patient is selected", () => {
+    renderWorkspace({ hasSelectedPatient: false, canReturnToReception: true });
+    expect(screen.getByText(/Choose a patient in Reception before adding a walk-in to the department queue/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Return to Reception" })).toHaveAttribute("href", "/reception#reception");
+  });
+
+  it("does not require a patient selection merely to review a read-only queue", () => {
+    renderWorkspace({
+      hasSelectedPatient: false,
+      canManageQueue: false,
+      canReadQueue: true,
+      canReturnToReception: true
+    });
+    expect(screen.getByText("Choose the department and date below to review the queue. A patient does not need to be selected for queue review.")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Return to Reception" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Add to queue" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Refresh queue" })).toBeInTheDocument();
+  });
+
+  it("explains when a queue manager lacks the patient access required for walk-ins", () => {
+    renderWorkspace({ hasSelectedPatient: false, canManageQueue: true, canReturnToReception: false });
+    expect(screen.getAllByText(/cannot access patient search/).length).toBeGreaterThan(0);
+    expect(screen.queryByRole("link", { name: "Return to Reception" })).not.toBeInTheDocument();
+  });
+
   it("requires a patient and department before adding a walk-in",()=>{
     const {rerender,props}=renderWorkspace({hasSelectedPatient:false});
     expect(screen.getByRole("button",{name:"Add to queue"})).toBeDisabled();
-    rerender(<QueueWorkspace {...props} hasSelectedPatient={true}/>);
+    rerender(<MemoryRouter><QueueWorkspace {...props} hasSelectedPatient={true} /></MemoryRouter>);
     expect(screen.getByRole("button",{name:"Add to queue"})).toBeEnabled();
   });
   it("explains patient and Department prerequisites before walk-in and queue actions", () => {
-    const { rerender, props } = renderWorkspace({ hasSelectedPatient: false });
+    const { rerender, props } = renderWorkspace({ hasSelectedPatient: false, canReturnToReception: true });
     expect(screen.getByText("Select a patient in Reception before adding a walk-in to the queue.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Add to queue" })).toHaveAttribute("aria-describedby", "walkin-prerequisite");
 
-    rerender(<QueueWorkspace {...props} hasSelectedPatient={true} selectedDepartmentId="" selectedDepartmentName="" />);
+    rerender(<MemoryRouter><QueueWorkspace {...props} hasSelectedPatient={true} selectedDepartmentId="" selectedDepartmentName=""  /></MemoryRouter>);
     expect(screen.getAllByText("Choose a department before adding the patient to the queue.").length).toBeGreaterThan(0);
     expect(screen.getByText("Choose a department before refreshing the queue.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Refresh queue" })).toHaveAttribute("aria-describedby", "queue-refresh-prerequisite");
@@ -36,22 +62,22 @@ describe("QueueWorkspace",()=>{
     const {rerender,props}=renderWorkspace({isActive:false});
     expect(props.onLoadQueue).not.toHaveBeenCalled();
 
-    rerender(<QueueWorkspace {...props} isActive={true}/>);
+    rerender(<MemoryRouter><QueueWorkspace {...props} isActive={true} /></MemoryRouter>);
     expect(props.onLoadQueue).toHaveBeenCalledTimes(1);
 
-    rerender(<QueueWorkspace {...props} isActive={true} queueDate="2026-11-28"/>);
+    rerender(<MemoryRouter><QueueWorkspace {...props} isActive={true} queueDate="2026-11-28" /></MemoryRouter>);
     expect(props.onLoadQueue).toHaveBeenCalledTimes(2);
 
-    rerender(<QueueWorkspace {...props} isActive={false}/>);
-    rerender(<QueueWorkspace {...props} isActive={true}/>);
+    rerender(<MemoryRouter><QueueWorkspace {...props} isActive={false} /></MemoryRouter>);
+    rerender(<MemoryRouter><QueueWorkspace {...props} isActive={true} /></MemoryRouter>);
     expect(props.onLoadQueue).toHaveBeenCalledTimes(3);
   });
   it("does not repeat the auto-load when queue loading toggles the global workflow-busy state",()=>{
     const {rerender,props}=renderWorkspace({isActive:true,isWorkflowBusy:false,queueLoading:false});
     expect(props.onLoadQueue).toHaveBeenCalledTimes(1);
 
-    rerender(<QueueWorkspace {...props} isActive={true} isWorkflowBusy={true} queueLoading={true}/>);
-    rerender(<QueueWorkspace {...props} isActive={true} isWorkflowBusy={false} queueLoading={false}/>);
+    rerender(<MemoryRouter><QueueWorkspace {...props} isActive={true} isWorkflowBusy={true} queueLoading={true} /></MemoryRouter>);
+    rerender(<MemoryRouter><QueueWorkspace {...props} isActive={true} isWorkflowBusy={false} queueLoading={false} /></MemoryRouter>);
 
     expect(props.onLoadQueue).toHaveBeenCalledTimes(1);
   });
@@ -59,8 +85,30 @@ describe("QueueWorkspace",()=>{
   it("does not auto-load without read permission or a valid Department context",()=>{
     const {rerender,props}=renderWorkspace({isActive:true,canReadQueue:false});
     expect(props.onLoadQueue).not.toHaveBeenCalled();
-    rerender(<QueueWorkspace {...props} canReadQueue={true} selectedDepartmentId=""/>);
+    rerender(<MemoryRouter><QueueWorkspace {...props} canReadQueue={true} selectedDepartmentId="" /></MemoryRouter>);
     expect(props.onLoadQueue).not.toHaveBeenCalled();
+  });
+
+  it("does not suggest appointment check-in to a queue-only membership", () => {
+    renderWorkspace({
+      bookedAppointment: {
+        id: "appointment-1",
+        hospitalId: "hospital-1",
+        departmentId: department.id,
+        patientId: "patient-1",
+        providerStaffId: "staff-1",
+        availabilitySessionId: "session-1",
+        slotStartsAtUtc: "2026-11-27T04:00:00Z",
+        slotEndsAtUtc: "2026-11-27T04:30:00Z",
+        status: "Booked",
+        reason: null,
+        createdAtUtc: "2026-11-26T00:00:00Z",
+        rescheduledFromAppointmentId: null
+      },
+      canCheckInAppointment: false
+    });
+    expect(screen.getByText(/check-in is not assigned to this membership/)).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Return to appointment check-in" })).not.toBeInTheDocument();
   });
 
   it("loads queue and gates cancellation on an explicit reason",()=>{
