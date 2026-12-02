@@ -20,6 +20,12 @@ describe("AppointmentBookingWorkspace",()=>{
     expect(screen.getByText("A patient must be selected before scheduling. Return to Reception and find or register the patient first.")).toBeInTheDocument();
   });
 
+  it("does not direct users to Reception when this membership lacks patient-read access", () => {
+    renderWorkspace({ hasSelectedPatient: false, canReturnToReception: false });
+    expect(screen.getByText(/This membership cannot access patient search/)).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Return to Reception" })).not.toBeInTheDocument();
+  });
+
   it("requires patient, department and date before loading availability",()=>{
     const {rerender,props}=renderWorkspace({hasSelectedPatient:false});
     expect(screen.getByRole("button",{name:"Find available appointments"})).toBeDisabled();
