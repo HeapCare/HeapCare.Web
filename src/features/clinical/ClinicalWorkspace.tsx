@@ -4,7 +4,6 @@ import { ClinicalQueueRow } from "./ClinicalQueueRow";
 import { PatientHistoryTimeline } from "./PatientHistoryTimeline";
 import { HistoricalEncounterNote } from "./HistoricalEncounterNote";
 import { PrescriptionWorkspace } from "./PrescriptionWorkspace";
-import { InpatientAdmissionRequestPanel } from "./InpatientAdmissionRequestPanel";
 import {
   ApiError,
   listQueue,
@@ -39,6 +38,7 @@ interface ClinicalWorkspaceProps {
   preferredDepartmentId: string;
   onDepartmentChange: (departmentId: string) => void;
   onBusyChange: (busy: boolean) => void;
+  onAdmissionRequestEncounterChange?: (encounter: Pick<OpdEncounter, "id" | "status"> | null) => void;
 }
 
 function getErrorMessage(error: unknown): string {
@@ -60,7 +60,7 @@ const localDateToday = () => {
   ].join("-");
 };
 
-export function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,departments,departmentsLoading,permissions,isActive=true,preferredDepartmentId,onDepartmentChange,onBusyChange}:ClinicalWorkspaceProps) {
+export function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,departments,departmentsLoading,permissions,isActive=true,preferredDepartmentId,onDepartmentChange,onBusyChange,onAdmissionRequestEncounterChange}:ClinicalWorkspaceProps) {
   const [departmentId,setDepartmentId]=useState("");
   const [queueDate,setQueueDate]=useState(localDateToday());
   const [queue,setQueue]=useState<QueueEntry[]>([]);
@@ -145,6 +145,22 @@ export function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,depar
   const canSignEncounter=permissions.includes("encounter.sign");
   const canAmendEncounter=permissions.includes("encounter.amend");
   const canViewHistoricalNotes=permissions.includes("encounter.read")&&permissions.includes("patient.identity.read");
+  const canRequestInpatientAdmission=permissions.includes("inpatient.admission.request");
+  useEffect(()=>{
+    if(!isActive)return;
+    const eligible=!!encounter&&
+      (encounter.status==="Signed"||encounter.status==="Closed")&&
+      identityConfirmed&&
+      clinicalPatient?.hospitalId===hospitalId&&
+      clinicalPatient.id===encounter.patientId&&
+      canRequestInpatientAdmission;
+    onAdmissionRequestEncounterChange?.(eligible?{id:encounter.id,status:encounter.status}:null);
+    return ()=>onAdmissionRequestEncounterChange?.(null);
+  },[
+    isActive,encounter?.id,encounter?.status,encounter?.patientId,
+    identityConfirmed,clinicalPatient?.id,clinicalPatient?.hospitalId,
+    hospitalId,canRequestInpatientAdmission,onAdmissionRequestEncounterChange
+  ]);
   useEffect(()=>{
     historicalEncounterRequestVersion.current++;
     setHistoricalEncounter(null);
@@ -383,19 +399,6 @@ export function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,depar
       />
       {historicalEncounterError&&<p className="inline-error" role="alert">{historicalEncounterError}</p>}
       {historicalEncounter&&<HistoricalEncounterNote encounter={historicalEncounter} onClose={clearHistoricalEncounter}/>}
-      {(encounter.status === "Signed" || encounter.status === "Closed") &&
-        permissions.includes("inpatient.admission.request") && (
-          <InpatientAdmissionRequestPanel
-            key={encounter.id}
-            baseUrl={baseUrl}
-            accessToken={accessToken}
-            tenantId={tenantId}
-            hospitalId={hospitalId}
-            encounter={encounter}
-            departments={departments}
-            isActive={isActive}
-          />
-        )}
       {(permissions.includes("prescription.read") ||
         permissions.includes("prescription.manage") ||
         permissions.includes("prescription.sign") ||
