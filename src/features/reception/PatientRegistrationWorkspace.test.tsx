@@ -23,6 +23,7 @@ const duplicateCheck: PatientDuplicateCheck = {
 function renderWorkspace(overrides: Partial<ComponentProps<typeof PatientRegistrationWorkspace>> = {}) {
   const props: ComponentProps<typeof PatientRegistrationWorkspace> = {
     hospitalSelected: true,
+    canReturnToReception: false,
     givenName: "Asha",
     middleName: "R.",
     familyName: "Patil",
