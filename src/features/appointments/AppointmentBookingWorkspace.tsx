@@ -16,7 +16,9 @@ const localDateToday=()=>{const date=new Date();return [date.getFullYear(),Strin
 export function AppointmentBookingWorkspace(props:AppointmentBookingWorkspaceProps) {
   const {hasSelectedPatient,canReturnToReception=false,canStartWalkIn=false,selectedPatientName,departments,selectedDepartmentId,selectedDepartmentName,departmentsLoading,departmentsError,isWorkflowBusy,appointmentDate,availabilityLoading,availabilityError,availabilitySessions,selectedSessionId,slotsLoading,slots,selectedSlotStart,selectedSessionTimeZoneId,bookedAppointment,appointmentReason,bookingLoading,bookingError,checkInLoading,checkInError,queueEntry,onDepartmentChange,onAppointmentDateChange,onLoadAvailability,onSelectSession,onSelectSlot,onSubmit,onAppointmentReasonChange,onCheckIn}=props;
   const availabilityPrerequisite = !hasSelectedPatient
-    ? "Select a patient from Reception before searching for availability."
+    ? canReturnToReception
+      ? "Select a patient in Reception before searching for availability."
+      : "This membership cannot access patient search. Ask a hospital administrator for the required patient-read access before scheduling."
     : departmentsLoading
       ? ""
       : departments.length === 0
