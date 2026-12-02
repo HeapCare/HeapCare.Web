@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import type { ComponentProps } from "react";
 import { describe, expect, it, vi } from "vitest";
 import type { QueueEntry, Department } from "../../api/heapcare";
@@ -7,9 +8,15 @@ const department:Department={id:"department-1",hospitalId:"hospital-1",name:"Med
 const queueEntry:QueueEntry={id:"queue-1",hospitalId:"hospital-1",departmentId:department.id,queueDateLocal:"2026-11-27",tokenNumber:1,status:"Waiting",checkedInAtUtc:"2026-11-27T04:00:00Z",calledAtUtc:null,startedAtUtc:null,completedAtUtc:null};
 function renderWorkspace(overrides:Partial<ComponentProps<typeof QueueWorkspace>>={}) {
   const props:ComponentProps<typeof QueueWorkspace>={hasSelectedPatient:true,selectedPatientName:"Asha Patil",selectedDepartmentName:department.name,selectedDepartmentId:department.id,departments:[department],departmentsLoading:false,isWorkflowBusy:false,isActive:false,hospitalTimeZone:"Asia/Kolkata",walkInLoading:false,walkInError:"",queueEntry:null,bookedAppointment:null,queueDate:"2026-11-27",queueLoading:false,queueError:"",canManageQueue:true,canReadQueue:true,queueEntries:[],queueActionReason:"",queueActionError:"",queueActionLoadingId:null,onHospitalTimeZoneChange:vi.fn(),onWalkIn:vi.fn(),onDepartmentChange:vi.fn(),onQueueDateChange:vi.fn(),onLoadQueue:vi.fn(),onQueueActionReasonChange:vi.fn(),onQueueAction:vi.fn(),...overrides};
-  return {...render(<QueueWorkspace {...props}/>),props};
+  return {...render(<MemoryRouter><QueueWorkspace {...props}/></MemoryRouter>),props};
 }
 describe("QueueWorkspace",()=>{
+  it("explains that walk-ins do not require appointments and offers Reception when no patient is selected", () => {
+    renderWorkspace({ hasSelectedPatient: false, canReturnToReception: true });
+    expect(screen.getByText("Choose a patient in Reception before adding a walk-in or connecting a selected patient to the queue.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Return to Reception" })).toHaveAttribute("href", "/reception#reception");
+  });
+
   it("requires a patient and department before adding a walk-in",()=>{
     const {rerender,props}=renderWorkspace({hasSelectedPatient:false});
     expect(screen.getByRole("button",{name:"Add to queue"})).toBeDisabled();
