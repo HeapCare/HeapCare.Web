@@ -1299,6 +1299,29 @@ export interface OpdEncounterHistoryItem {
 }
 export interface OpdEncounterHistoryPage extends Page<OpdEncounterHistoryItem> {}
 
+export interface OpdEncounterHistoryNoteAmendment {
+  id: string;
+  reason: string;
+  content: string;
+  createdAtUtc: string;
+}
+
+export interface OpdEncounterHistoryNote {
+  id: string;
+  hospitalId: string;
+  departmentId: string;
+  status: OpdEncounterStatus;
+  chiefComplaint: string | null;
+  history: string | null;
+  examination: string | null;
+  assessment: string | null;
+  plan: string | null;
+  startedAtUtc: string;
+  signedAtUtc: string | null;
+  closedAtUtc: string | null;
+  amendments: OpdEncounterHistoryNoteAmendment[];
+}
+
 export interface OpdEncounterAmendmentInput { reason:string; content:string; }
 export interface OpdEncounterCancelInput { reason:string; }
 
@@ -1479,6 +1502,22 @@ export function listOpdPatientClinicalHistory(
   return getJson(
     baseUrl,
     `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/opd/patients/${encodeURIComponent(patientId)}/clinical-history?${query.toString()}`,
+    accessToken,
+    tenantId
+  );
+}
+
+export function getOpdPatientHistoricalEncounter(
+  baseUrl:string,
+  accessToken:string,
+  tenantId:string,
+  hospitalId:string,
+  patientId:string,
+  encounterId:string
+):Promise<OpdEncounterHistoryNote>{
+  return getJson(
+    baseUrl,
+    `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/opd/patients/${encodeURIComponent(patientId)}/clinical-history/${encodeURIComponent(encounterId)}`,
     accessToken,
     tenantId
   );
