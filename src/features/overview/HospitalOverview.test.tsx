@@ -31,8 +31,12 @@ const props = {
   hospitalName: "Akola General Hospital",
   departments: [{ id: "department-1", hospitalId: "hospital-1", name: "Medicine", code: "MED" }],
   timeZoneId: "Asia/Kolkata",
+  primaryRole: "HospitalAdmin",
   canReadAppointments: true,
+  canManageAppointments: true,
   canReadQueue: true,
+  canRegisterPatients: true,
+  canReadClinical: true,
   canReadCollection: true,
   canReadBilling: true,
   canReadPatients: true,
@@ -76,6 +80,46 @@ describe("hospital operations overview", () => {
       }],
       page: 1, pageSize: 50, totalCount: 1, totalPages: 1
     });
+  });
+
+  it("shows role-prioritized start actions based only on the current membership capabilities", () => {
+    render(<HospitalOverview {...props} />);
+    expect(screen.getByRole("heading", { name: "Start with your work" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Open workspace", hidden: true })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Open workspace/ })).toHaveAttribute("href", "#overview-setup-title");
+    expect(screen.getByRole("link", { name: "Find a patient" })).toHaveAttribute("href", "#reception");
+    expect(screen.getByRole("link", { name: "Register a new patient" })).toHaveAttribute("href", "#patient-registration");
+  });
+
+  it("does not show a shortcut for a workspace the membership cannot access", () => {
+    render(<HospitalOverview
+      {...props}
+      canReadPatients={false}
+      canRegisterPatients={false}
+      canManageAppointments={false}
+      canReadAppointments={false}
+      canReadQueue={false}
+      canReadClinical={false}
+      canReadBilling={false}
+      canReadFacilities={false}
+      canReadStaff={false}
+      canManageMemberships={false}
+    />);
+    expect(screen.queryByRole("link", { name: "Find a patient" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Register a new patient" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Appointments" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Department queue" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Clinical workspace" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Billing" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Hospital structure" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Staff and providers" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Team access" })).not.toBeInTheDocument();
+  });
+
+  it("prioritizes clinical workspace first for the Clinical User role", () => {
+    render(<HospitalOverview {...props} primaryRole="ClinicalUser" />);
+    const links = screen.getAllByRole("link", { name: "Open workspace" });
+    expect(links[0]).toHaveAttribute("href", "#clinical");
   });
 
   it("shows department appointment and queue totals plus hospital-wide collection", async () => {
