@@ -88,6 +88,41 @@ describe("InpatientAdmissionRequestPanel", () => {
     expect(listMock).not.toHaveBeenCalled();
   });
 
+  it("keeps one visible request panel and one history lookup for overlapping renders of the same encounter", async () => {
+    render(
+      <>
+        <InpatientAdmissionRequestPanel
+          baseUrl="https://api.example.test"
+          accessToken="synthetic-token"
+          tenantId="tenant-1"
+          hospitalId="hospital-1"
+          encounter={{ id: "encounter-1", status: "Signed" }}
+          departments={departments}
+        />
+        <InpatientAdmissionRequestPanel
+          baseUrl="https://api.example.test"
+          accessToken="synthetic-token"
+          tenantId="tenant-1"
+          hospitalId="hospital-1"
+          encounter={{ id: "encounter-1", status: "Signed" }}
+          departments={departments}
+        />
+        <InpatientAdmissionRequestPanel
+          baseUrl="https://api.example.test"
+          accessToken="synthetic-token"
+          tenantId="tenant-1"
+          hospitalId="hospital-1"
+          encounter={{ id: "encounter-1", status: "Signed" }}
+          departments={departments}
+        />
+      </>
+    );
+
+    expect(await screen.findByRole("heading", { name: "Request inpatient admission" })).toBeInTheDocument();
+    await waitFor(() => expect(screen.getAllByRole("region", { name: "Request inpatient admission" })).toHaveLength(1));
+    await waitFor(() => expect(listMock).toHaveBeenCalledTimes(1));
+  });
+
   it("allows the requester to cancel a pending request with a required reason", async () => {
     listMock.mockResolvedValue({
       items: [createdRequest],
