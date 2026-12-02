@@ -706,6 +706,7 @@ function Workspace() {
     setDepartmentListContextKey("");
     setDepartmentsError("");
     setDepartmentsLoading(false);
+    setAdmissionRequestContext(null);
   }
 
   function changeTenant(tenantId: string) {
