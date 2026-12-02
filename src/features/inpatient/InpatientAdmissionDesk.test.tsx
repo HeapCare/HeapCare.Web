@@ -3,9 +3,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   approveInpatientAdmissionRequest,
   listInpatientAdmissionRequests,
+  listInpatientBedBoard,
   rejectInpatientAdmissionRequest
 } from "../../api/heapcare";
-import type { InpatientAdmissionRequest } from "../../api/heapcare";
+import type { InpatientAdmissionRequest, InpatientBedBoardPage } from "../../api/heapcare";
 import { InpatientAdmissionDesk } from "./InpatientAdmissionDesk";
 
 vi.mock("../../api/heapcare", async importOriginal => {
@@ -14,6 +15,7 @@ vi.mock("../../api/heapcare", async importOriginal => {
     ...actual,
     approveInpatientAdmissionRequest: vi.fn(),
     listInpatientAdmissionRequests: vi.fn(),
+    listInpatientBedBoard: vi.fn(),
     rejectInpatientAdmissionRequest: vi.fn()
   };
 });
@@ -52,7 +54,52 @@ const page = {
   totalCount: 1,
   totalPages: 1
 };
+const bedBoardPage: InpatientBedBoardPage = {
+  items: [
+    {
+      departmentId: "department-1",
+      departmentName: "Medicine",
+      wardId: "ward-1",
+      wardName: "Ward A",
+      roomId: "room-1",
+      roomName: "Room A",
+      bedId: "bed-1",
+      bedNumber: "A-01",
+      isActive: true,
+      isOccupied: true
+    },
+    {
+      departmentId: "department-1",
+      departmentName: "Medicine",
+      wardId: "ward-1",
+      wardName: "Ward A",
+      roomId: "room-1",
+      roomName: "Room A",
+      bedId: "bed-2",
+      bedNumber: "A-02",
+      isActive: true,
+      isOccupied: false
+    },
+    {
+      departmentId: "department-1",
+      departmentName: "Medicine",
+      wardId: "ward-1",
+      wardName: "Ward A",
+      roomId: "room-1",
+      roomName: "Room A",
+      bedId: "bed-3",
+      bedNumber: "A-03",
+      isActive: false,
+      isOccupied: true
+    }
+  ],
+  page: 1,
+  pageSize: 100,
+  totalCount: 3,
+  totalPages: 1
+};
 const listMock = vi.mocked(listInpatientAdmissionRequests);
+const bedBoardMock = vi.mocked(listInpatientBedBoard);
 const approveMock = vi.mocked(approveInpatientAdmissionRequest);
 const rejectMock = vi.mocked(rejectInpatientAdmissionRequest);
 
@@ -76,6 +123,7 @@ describe("InpatientAdmissionDesk", () => {
   beforeEach(() => {
     vi.resetAllMocks();
     listMock.mockResolvedValue(page);
+    bedBoardMock.mockResolvedValue(bedBoardPage);
     approveMock.mockResolvedValue({
       ...request,
       status: "Approved",
@@ -92,6 +140,27 @@ describe("InpatientAdmissionDesk", () => {
     expect(screen.getByText(/Patient identity is not disclosed in this request list/)).toBeInTheDocument();
     expect(screen.queryByText("Jane Doe")).not.toBeInTheDocument();
     expect(screen.queryByText("Review decision")).not.toBeInTheDocument();
+  });
+
+  it("shows occupancy and inactive state without exposing patient or admission identity", async () => {
+    renderDesk(["inpatient.read"]);
+    expect(await screen.findByText("A-01")).toBeInTheDocument();
+    expect(screen.getByText("Occupied by active IPD placement")).toBeInTheDocument();
+    expect(screen.getByText("Unoccupied — no active IPD placement")).toBeInTheDocument();
+    expect(screen.getByText("Inactive — occupied by active IPD placement")).toBeInTheDocument();
+    expect(screen.getByText(/An unoccupied active bed is not necessarily cleaned, reserved, available or clinically ready/)).toBeInTheDocument();
+    expect(screen.queryByText(request.patientId)).not.toBeInTheDocument();
+    expect(screen.queryByText("admission-12345678")).not.toBeInTheDocument();
+    expect(bedBoardMock).toHaveBeenCalledWith(
+      "https://api.example.test", "synthetic-token", "tenant-1", "hospital-1", 1, 100
+    );
+  });
+
+  it("does not request or display the bed board without inpatient.read", async () => {
+    renderDesk(["inpatient.admission.approve"]);
+    expect(await screen.findByText("Synthetic admission reason")).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Bed occupancy" })).not.toBeInTheDocument();
+    expect(bedBoardMock).not.toHaveBeenCalled();
   });
 
   it("requires a decision reason and an explicit approve permission", async () => {
