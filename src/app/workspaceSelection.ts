@@ -142,29 +142,59 @@ export function resolveDepartmentSelection<T extends { id: string }>(
 }
 
 /**
- * Selects the user's initial workspace from their primary tenant role.
+ * Selects a task-oriented initial workspace using the tenant membership role
+ * together with the effective permission set for the selected organization
+ * context. The base membership role alone is not sufficient when a user has
+ * additional scoped role assignments.
+ *
  * This is a navigation preference only; route visibility and every API
  * operation remain governed by effective permissions and server-side scope.
  */
 export function resolveDefaultWorkspaceSection(
   primaryRoleCode: string,
   allowedSections: readonly string[],
+  effectivePermissions: readonly string[] = [],
   fallbackOrder: readonly string[] = allowedSections
 ): string {
   if (allowedSections.length === 0) return "";
 
-  const preferredByRole: Record<string, string> = {
-    HospitalAdmin: "overview",
-    FacilityManager: "facilities",
-    FacilityViewer: "facilities",
-    PatientRegistrar: "reception",
-    ClinicalUser: "clinical"
-  };
+  const has = (permission: string) => effectivePermissions.includes(permission);
+  const canOpen = (section: string) => allowedSections.includes(section);
 
-  const preferred = preferredByRole[primaryRoleCode];
-  if (preferred && allowedSections.includes(preferred)) return preferred;
+  if (primaryRoleCode === "PatientRegistrar" && canOpen("reception")) {
+    return "reception";
+  }
 
-  return fallbackOrder.find(section => allowedSections.includes(section)) ??
+  if (primaryRoleCode === "ClinicalUser" && has("encounter.read") && canOpen("clinical")) {
+    return "clinical";
+  }
+
+  if (primaryRoleCode === "HospitalAdmin") {
+    if (has("membership.manage") || has("staff.manage")) {
+      if (canOpen("overview")) return "overview";
+    }
+
+    if (has("encounter.read") && canOpen("clinical")) return "clinical";
+
+    if (
+      (has("patient.register") || has("appointment.manage") || has("queue.manage")) &&
+      canOpen("reception")
+    ) {
+      return "reception";
+    }
+
+    if (canOpen("overview")) return "overview";
+  }
+
+  if (primaryRoleCode === "FacilityManager" && has("facility.write") && canOpen("facilities")) {
+    return "facilities";
+  }
+
+  if (primaryRoleCode === "FacilityViewer" && canOpen("overview")) {
+    return "overview";
+  }
+
+  return fallbackOrder.find(section => canOpen(section)) ??
     allowedSections[0] ??
     "";
 }
