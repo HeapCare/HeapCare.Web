@@ -426,7 +426,7 @@ test("staff-assisted OPD journey connects patient registration, walk-in, clinica
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Reception workspace" })).toBeVisible();
   await expect(page.getByRole("region", { name: "Outpatient patient journey" })).toBeVisible();
-  await expect(page.getByText("Find an existing patient or register a new one")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Outpatient patient journey" }).getByText("Find an existing patient or register a new one")).toBeVisible();
   await expect(page.getByText("Current step")).toBeVisible();
   await assertNoHorizontalOverflow(page);
 
