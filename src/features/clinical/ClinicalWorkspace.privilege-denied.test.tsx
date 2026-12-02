@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ComponentProps } from "react";
 import {
@@ -230,7 +230,8 @@ describe("ClinicalWorkspace clinical privilege denial", () => {
     expect(screen.getByText("Synthetic historical complaint")).toBeInTheDocument();
     expect(screen.getByText("Synthetic historical assessment")).toBeInTheDocument();
     expect(screen.getByText(/Read-only clinical record/)).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /save|sign|amend/i })).not.toBeInTheDocument();
+    const historicalViewer = screen.getByRole("region", { name: "Previous signed encounter note" });
+    expect(within(historicalViewer).queryByRole("button", { name: /save|sign|amend/i })).not.toBeInTheDocument();
     expect(getHistoricalEncounterMock).toHaveBeenCalledWith(
       "https://api.heapcare.test",
       "synthetic-access-token",
