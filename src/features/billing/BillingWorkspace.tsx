@@ -21,6 +21,16 @@ import {
   type QueueEntry
 } from "../../api/heapcare";
 
+type BillingJourneyState = "complete" | "current" | "waiting" | "blocked";
+
+interface BillingJourneyStep {
+  key: string;
+  title: string;
+  description: string;
+  state: BillingJourneyState;
+  status: string;
+}
+
 const localBusinessDate=()=>new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata"}).format(new Date());
 const money=(value:number)=>new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:2}).format(value);
 const errorMessage=(error:unknown)=>error instanceof ApiError?error.message:error instanceof Error?error.message:"The billing request could not be completed.";
@@ -35,7 +45,7 @@ export function BillingWorkspace({baseUrl,accessToken,tenantId,hospitalId,hospit
   const [businessDate,setBusinessDate]=useState(localBusinessDate());
   const [queueEntries,setQueueEntries]=useState<QueueEntry[]>([]);
   const [selectedQueueEntryId,setSelectedQueueEntryId]=useState("");
-  const [queueLoading,setQueueLoading]=useState(false);
+  const [queueLoading,setQueueLoading]=useState(false);\n  const [visitsLoaded,setVisitsLoaded]=useState(false);
   const [serviceItems,setServiceItems]=useState<BillingServiceItem[]>([]);
   const [serviceItemsLoading,setServiceItemsLoading]=useState(canReadInvoice);
   const [invoice,setInvoice]=useState<BillingInvoice|null>(null);
@@ -91,7 +101,7 @@ export function BillingWorkspace({baseUrl,accessToken,tenantId,hospitalId,hospit
   },[baseUrl,accessToken,tenantId,hospitalId,canReadInvoice]);
 
   useEffect(()=>{
-    setInvoice(null);setReceipt(null);setPayments([]);setQuantities({});setSelectedQueueEntryId("");setQueueEntries([]);
+    setInvoice(null);setReceipt(null);setPayments([]);setQuantities({});setSelectedQueueEntryId("");setQueueEntries([]);setVisitsLoaded(false);
   },[departmentId,businessDate]);
 
   useEffect(()=>{
@@ -131,14 +141,21 @@ export function BillingWorkspace({baseUrl,accessToken,tenantId,hospitalId,hospit
   },[baseUrl,accessToken,tenantId,hospitalId,selectedQueueEntryId,canReadInvoice]);
 
   const refreshVisits=useCallback(async()=>{
+    if(!canReadInvoice){
+      setQueueEntries([]);setSelectedQueueEntryId("");setInvoice(null);setPayments([]);
+      setVisitsLoaded(false);setQueueLoading(false);
+      setError("This membership does not have billing invoice read access.");
+      return;
+    }
     if(!departmentId||!businessDate)return;
     const requestVersion=++queueLoadVersion.current;
-    setQueueLoading(true);setError("");setSuccess("");setQueueEntries([]);setSelectedQueueEntryId("");setInvoice(null);
+    setQueueLoading(true);setVisitsLoaded(false);setError("");setSuccess("");setQueueEntries([]);setSelectedQueueEntryId("");setInvoice(null);
     try{
       const page=await listQueue(baseUrl,accessToken,tenantId,hospitalId,departmentId,businessDate);
       if(requestVersion!==queueLoadVersion.current)return;
       const eligible=page.items.filter(x=>x.status==="InProgress"||x.status==="Completed");
       setQueueEntries(eligible);
+      setVisitsLoaded(true);
       if(eligible.length===0)setSuccess("No in-progress or completed visits are available for billing on this date.");
     }catch(error){
       if(requestVersion===queueLoadVersion.current)setError(errorMessage(error));
@@ -146,7 +163,7 @@ export function BillingWorkspace({baseUrl,accessToken,tenantId,hospitalId,hospit
     finally{
       if(requestVersion===queueLoadVersion.current)setQueueLoading(false);
     }
-  },[baseUrl,accessToken,tenantId,hospitalId,departmentId,businessDate]);
+  },[baseUrl,accessToken,tenantId,hospitalId,departmentId,businessDate,canReadInvoice]);
 
   useEffect(()=>{
     if(!isActive){
@@ -232,12 +249,108 @@ export function BillingWorkspace({baseUrl,accessToken,tenantId,hospitalId,hospit
   const selectedDepartmentName=departments.find(item=>item.id===departmentId)?.name ?? "";
   const visitsPrerequisite = departmentsLoading
     ? ""
-    : !departmentId
-      ? departments.length === 0
-      ? "No departments are available in this hospital context. Ask a facility administrator to configure departments or review your access."
-      : "Choose a department before loading billable visits."
-    : "";
+    : !canReadInvoice
+      ? "This membership does not have billing invoice read access. Ask an administrator to review the billing permissions assigned to this role."
+      : !departmentId
+        ? departments.length === 0
+          ? "No departments are available in this hospital context. Ask a facility administrator to configure departments or review your access."
+          : "Choose a department before loading billable visits."
+        : "";
   const activeServiceItems = serviceItems.filter(item => item.isActive);
+  const contextReady = Boolean(departmentId && businessDate);
+  const billingJourneySteps: BillingJourneyStep[] = [
+    {
+      key: "context",
+      title: "Choose a department and date",
+      description: contextReady
+        ? `${selectedDepartmentName} · ${businessDate}`
+        : "Select the department and business date before loading billable visits.",
+      state: contextReady ? "complete" : "current",
+      status: contextReady ? "Complete" : "Next step"
+    },
+    {
+      key: "visit",
+      title: "Load and choose an OPD visit",
+      description: !canReadInvoice
+        ? "Visit and invoice details are not available because billing invoice read access is not assigned."
+        : selectedQueueEntryId
+          ? `Token #${eligibleSelected?.tokenNumber ?? ""} is selected. Patient identity remains separate from billing access.`
+          : queueLoading
+            ? "Loading eligible in-progress and completed visits for this department and date."
+            : visitsLoaded && queueEntries.length === 0
+              ? "No eligible visits were returned. Confirm the department/date and that Reception has completed the queue workflow."
+              : visitsLoaded
+                ? `${queueEntries.length} eligible visit(s) are loaded. Select a token in Visit selection.`
+                : contextReady
+                  ? "Load billable visits, then choose the OPD token to continue."
+                  : "Choose the department and date first.",
+      state: !canReadInvoice
+        ? "blocked"
+        : selectedQueueEntryId
+          ? "complete"
+          : visitsLoaded && queueEntries.length === 0
+            ? "blocked"
+            : contextReady
+              ? "current"
+              : "waiting",
+      status: !canReadInvoice
+        ? "Access needed"
+        : selectedQueueEntryId
+          ? "Complete"
+          : queueLoading
+            ? "Loading"
+            : visitsLoaded && queueEntries.length === 0
+              ? "No visits"
+              : contextReady
+                ? "Next step"
+                : "Waiting"
+    },
+    {
+      key: "invoice",
+      title: "Review or issue the invoice",
+      description: invoice
+        ? `Invoice ${invoice.invoiceNumber} · ${invoice.status.replace(/([a-z0-9])([A-Z])/g, "$1 $2")}.`
+        : !selectedQueueEntryId
+          ? "Select an eligible OPD visit before reviewing or issuing its invoice."
+          : loading
+            ? "Checking whether an invoice already exists for the selected visit."
+            : canManageInvoice
+              ? "Review the active service items and quantities, then issue the operational invoice."
+              : "Invoice issue permission is not assigned to this membership.",
+      state: invoice
+        ? "complete"
+        : selectedQueueEntryId
+          ? canManageInvoice ? "current" : "blocked"
+          : "waiting",
+      status: invoice
+        ? "Complete"
+        : selectedQueueEntryId
+          ? canManageInvoice ? "Next step" : "Access needed"
+          : "Waiting"
+    },
+    {
+      key: "payment",
+      title: "Record payment or close the bill",
+      description: invoice
+        ? invoice.balanceDue <= 0
+          ? "The invoice balance is settled. Open a recorded payment from Payment history to view or print its receipt."
+          : canManagePayment
+            ? `Balance due ${money(invoice.balanceDue)}. Record a payment within the outstanding balance; the receipt is available after it is saved.`
+            : `Balance due ${money(invoice.balanceDue)}. Payment recording is not assigned to this membership; hand off to an authorized cashier.`
+        : "This step becomes available after an invoice exists for the selected visit.",
+      state: invoice
+        ? invoice.balanceDue <= 0
+          ? "complete"
+          : canManagePayment ? "current" : "blocked"
+        : "waiting",
+      status: invoice
+        ? invoice.balanceDue <= 0
+          ? "Settled"
+          : canManagePayment ? "Next step" : "Access needed"
+        : "Waiting"
+    }
+  ];
+
   const invoicePrerequisite = !selectedQueueEntryId
     ? "Select an eligible OPD visit before issuing an invoice."
     : serviceItemsLoading
@@ -250,10 +363,31 @@ export function BillingWorkspace({baseUrl,accessToken,tenantId,hospitalId,hospit
   return <section className="section billing-section" id="billing" data-print-target={printTarget ?? undefined}>
     <div className="section-heading"><div><label>REVENUE OPERATIONS</label><h2>OPD billing and settlement</h2></div></div>
     <div className="billing-panel">
+    <div className="billing-journey" role="region" aria-labelledby="billing-journey-title">
+      <div className="billing-journey-heading">
+        <div>
+          <span>WORKFLOW GUIDE</span>
+          <h3 id="billing-journey-title">Your billing workflow</h3>
+          <p>Follow the steps from an eligible OPD visit to invoice settlement. Billing uses visit tokens here; patient identity remains separately authorized and is not displayed in this workflow.</p>
+        </div>
+      </div>
+      <ol className="billing-journey-steps" aria-label="Billing workflow steps">
+        {billingJourneySteps.map((step,index)=>(
+          <li className={`billing-journey-step billing-journey-step-${step.state}`} key={step.key} aria-label={`Step ${index+1}: ${step.title}. ${step.status}`}>
+            <span className="billing-journey-step-number" aria-hidden="true">{index+1}</span>
+            <div className="billing-journey-step-copy">
+              <strong>{step.title}</strong>
+              <small>{step.description}</small>
+              <em>{step.status}</em>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </div>
       <div className="billing-toolbar">
         <div><label htmlFor="billing-department">Department</label><select id="billing-department" value={departmentId} disabled={loading||queueLoading} onChange={e=>{setDepartmentId(e.target.value);onDepartmentChange(e.target.value);}}><option value="">Select department</option>{departments.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></div>
         <div><label htmlFor="billing-date">Business date</label><input id="billing-date" type="date" value={businessDate} disabled={loading||queueLoading} onChange={e=>setBusinessDate(e.target.value)}/></div>
-        {visitsPrerequisite && <ActionPrerequisiteHint id="billing-visits-prerequisite">{visitsPrerequisite}</ActionPrerequisiteHint>}<button type="button" aria-describedby={visitsPrerequisite ? "billing-visits-prerequisite" : undefined} onClick={refreshVisits} disabled={!departmentId||queueLoading||loading}>{queueLoading?"Loading visits…":"Load billable visits"}</button>
+        {visitsPrerequisite && <ActionPrerequisiteHint id="billing-visits-prerequisite">{visitsPrerequisite}</ActionPrerequisiteHint>}<button type="button" aria-describedby={visitsPrerequisite ? "billing-visits-prerequisite" : undefined} onClick={refreshVisits} disabled={!canReadInvoice||!departmentId||queueLoading||loading}>{queueLoading?"Loading visits…":"Load billable visits"}</button>
       </div>
       {error&&<p className="inline-error" role="alert">{error}</p>}
       {success&&<p className="inline-status" role="status">{success}</p>}
