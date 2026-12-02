@@ -9,6 +9,7 @@ interface PatientHistoryTimelineProps {
   onLoadMore: () => void;
   canViewNotes?: boolean;
   openingNoteId?: string | null;
+  currentEncounterId?: string | null;
   onViewNote?: (item: OpdEncounterHistoryItem) => void;
 }
 
@@ -26,6 +27,7 @@ export function PatientHistoryTimeline({
   onLoadMore,
   canViewNotes = false,
   openingNoteId = null,
+  currentEncounterId = null,
   onViewNote
 }: PatientHistoryTimelineProps) {
   const hasMore = items.length < totalCount;
@@ -71,7 +73,7 @@ export function PatientHistoryTimeline({
                 <div className="clinical-history-item-meta">
                   <span className={`queue-status queue-status-${statusClass}`}>{item.status}</span>
                   {item.hasAmendments && <span className="clinical-history-amendment">Amended</span>}
-                  {canViewNotes && (item.status === "Signed" || item.status === "Closed") && (
+                  {canViewNotes && item.id !== currentEncounterId && (item.status === "Signed" || item.status === "Closed") && (
                     <button
                       type="button"
                       className="clinical-history-view-note"
