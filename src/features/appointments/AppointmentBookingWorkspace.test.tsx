@@ -33,8 +33,8 @@ describe("AppointmentBookingWorkspace",()=>{
     expect(screen.getByRole("button",{name:"Find available appointments"})).toBeEnabled();
   });
   it("explains the missing patient or Department prerequisite before searching availability", () => {
-    const { rerender, props } = renderWorkspace({ hasSelectedPatient: false });
-    expect(screen.getByText("Select a patient from Reception before searching for availability.")).toBeInTheDocument();
+    const { rerender, props } = renderWorkspace({ hasSelectedPatient: false, canReturnToReception: true });
+    expect(screen.getByText("Select a patient in Reception before searching for availability.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Find available appointments" })).toHaveAttribute("aria-describedby", "appointment-availability-prerequisite");
 
     rerender(<MemoryRouter><AppointmentBookingWorkspace {...props} hasSelectedPatient={true} selectedDepartmentId=""  /></MemoryRouter>);
