@@ -401,6 +401,7 @@ describe("ClinicalWorkspace clinical privilege denial", () => {
       totalPages: 1
     });
     renderWorkspace({
+      isActive: true,
       permissions: [
         "encounter.read",
         "encounter.manage",
@@ -410,7 +411,6 @@ describe("ClinicalWorkspace clinical privilege denial", () => {
       ]
     });
 
-    fireEvent.click(screen.getByRole("button", { name: "Refresh clinical queue" }));
     fireEvent.click(await screen.findByRole("button", { name: "Open encounter for queue token 7" }));
 
     const identityConfirmation = await screen.findByLabelText(
@@ -439,6 +439,7 @@ describe("ClinicalWorkspace clinical privilege denial", () => {
 
   it("does not request or render historical prescriptions without the prescription read permission", async () => {
     renderWorkspace({
+      isActive: true,
       permissions: [
         "encounter.read",
         "encounter.manage",
@@ -447,7 +448,6 @@ describe("ClinicalWorkspace clinical privilege denial", () => {
       ]
     });
 
-    fireEvent.click(screen.getByRole("button", { name: "Refresh clinical queue" }));
     fireEvent.click(await screen.findByRole("button", { name: "Open encounter for queue token 7" }));
     fireEvent.click(await screen.findByLabelText(
       "I have verified the patient identity before documenting"
