@@ -251,6 +251,44 @@ describe("ClinicalWorkspace clinical privilege denial", () => {
     expect(container.querySelector(".clinical-history-panel")).toBeInTheDocument();
   });
 
+  it("reports exactly one signed admission-request context only after identity confirmation", async () => {
+    const reportAdmissionContext = vi.fn();
+    getEncounterMock.mockResolvedValue({
+      ...draftEncounter,
+      status: "Signed",
+      signedByIssuer: "https://identity.example.test/realms/heapcare",
+      signedBySubject: "clinical-user-subject",
+      signedAtUtc: "2026-12-01T04:20:00Z"
+    });
+    renderWorkspace({
+      isActive: true,
+      permissions: [
+        "encounter.read",
+        "encounter.manage",
+        "encounter.sign",
+        "patient.identity.read",
+        "inpatient.admission.request"
+      ],
+      onAdmissionRequestEncounterChange: reportAdmissionContext
+    });
+
+    expect(reportAdmissionContext).toHaveBeenLastCalledWith(null);
+    fireEvent.click(screen.getByRole("button", { name: "Refresh clinical queue" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Open encounter for queue token 7" }));
+
+    const identityConfirmation = await screen.findByLabelText(
+      "I have verified the patient identity before documenting"
+    );
+    expect(reportAdmissionContext).toHaveBeenLastCalledWith(null);
+    fireEvent.click(identityConfirmation);
+
+    await waitFor(() => expect(reportAdmissionContext).toHaveBeenLastCalledWith({
+      id: draftEncounter.id,
+      status: "Signed"
+    }));
+    expect(reportAdmissionContext.mock.calls.filter(([value]) => value !== null)).toHaveLength(1);
+  });
+
   it("rejects a historical note response from another department", async () => {
     historyMock.mockResolvedValue({
       items: [historicalVisit],

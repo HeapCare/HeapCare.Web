@@ -12,6 +12,7 @@ import { StaffManagement } from "../features/staff/StaffManagement";
 import { HospitalOverview } from "../features/overview/HospitalOverview";
 import { QueueWorkspace } from "../features/queue/QueueWorkspace";
 import { ClinicalWorkspace } from "../features/clinical/ClinicalWorkspace";
+import { InpatientAdmissionRequestPanel } from "../features/clinical/InpatientAdmissionRequestPanel";
 import { InpatientAdmissionDesk } from "../features/inpatient/InpatientAdmissionDesk";
 import { FacilityManagement } from "../features/facilities/FacilityManagement";
 import { PatientIdentifierPolicyManagement } from "../features/reception/PatientIdentifierPolicyManagement";
@@ -49,7 +50,8 @@ import {
   type AppointmentSlot,
   type Appointment,
   type QueueEntry,
-  type QueueAction
+  type QueueAction,
+  type OpdEncounter
 } from "../api/heapcare";
 
 const apiBaseUrl = import.meta.env.VITE_API_BASE_URL as string | undefined;
@@ -177,6 +179,12 @@ function Workspace() {
   const [tenantRoleRevision,setTenantRoleRevision] = useState(0);
   const [platformBusy,setPlatformBusy] = useState(false);
   const [activeSection,setActiveSection] = useState("");
+  const [admissionRequestContext,setAdmissionRequestContext] = useState<{
+    encounter: Pick<OpdEncounter, "id" | "status">;
+    tenantId: string;
+    hospitalId: string;
+    accessToken: string;
+  } | null>(null);
   const departmentIssuer = String(user?.profile.iss ?? "");
   const departmentSubject = String(user?.profile.sub ?? "");
   const departmentSelectionKey = user && selectedTenantId && selectedHospitalId && departmentIssuer && departmentSubject
@@ -393,6 +401,18 @@ function Workspace() {
   const canManageMemberships = hasPermission("membership.manage");
   const canManageRoleDefinitions = canManageMemberships &&
     selectedContext?.scopes.some(scope => scope.scopeType === "Tenant") === true;
+  const reportAdmissionRequestEncounter = useCallback((encounter: Pick<OpdEncounter, "id" | "status"> | null) => {
+    if (!encounter || !user || !selectedTenantId || !selectedHospitalId) {
+      setAdmissionRequestContext(null);
+      return;
+    }
+    setAdmissionRequestContext({
+      encounter,
+      tenantId: selectedTenantId,
+      hospitalId: selectedHospitalId,
+      accessToken: user.access_token
+    });
+  }, [user?.access_token, selectedTenantId, selectedHospitalId]);
   const selectedDepartment = departments.find(x=>x.id===selectedDepartmentId);
   const selectedSession = availabilitySessions.find(x=>x.id===selectedSessionId);
   const isWorkflowBusy = duplicateLoading||registrationLoading||availabilityLoading||slotsLoading||bookingLoading||checkInLoading||walkInLoading||queueLoading||!!queueActionLoadingId||clinicalBusy||facilityBusy||appointmentManagementBusy||staffManagementBusy||identifierPolicyBusy||membershipBusy||roleManagementBusy||platformBusy;
@@ -994,7 +1014,27 @@ function Workspace() {
 
         {canReadBilling && selectedTenantId && selectedHospitalId && user && <div className="workspace-route" hidden={activeSection !== "billing"}><BillingWorkspace baseUrl={apiBaseUrl} accessToken={user.access_token} tenantId={selectedTenantId} hospitalId={selectedHospitalId} hospitalName={selectedHospital?.name ?? ""} departments={departments} departmentsLoading={departmentsLoading} permissions={effectiveContextPermissions} preferredDepartmentId={selectedDepartmentId} onDepartmentChange={setSelectedDepartmentId} isActive={activeSection === "billing"}/></div>}
 
-        {isClinicalWorkspace && selectedTenantId && selectedHospitalId && user && <div className="workspace-route" hidden={activeSection !== "clinical"}><ClinicalWorkspace baseUrl={apiBaseUrl} accessToken={user.access_token} tenantId={selectedTenantId} hospitalId={selectedHospitalId} departments={departments} departmentsLoading={departmentsLoading} permissions={effectiveContextPermissions} isActive={activeSection === "clinical"} preferredDepartmentId={selectedDepartmentId} onDepartmentChange={setSelectedDepartmentId} onBusyChange={setClinicalBusy}/></div>}
+        {isClinicalWorkspace && selectedTenantId && selectedHospitalId && user && <div className="workspace-route" hidden={activeSection !== "clinical"}><ClinicalWorkspace baseUrl={apiBaseUrl} accessToken={user.access_token} tenantId={selectedTenantId} hospitalId={selectedHospitalId} departments={departments} departmentsLoading={departmentsLoading} permissions={effectiveContextPermissions} isActive={activeSection === "clinical"} preferredDepartmentId={selectedDepartmentId} onDepartmentChange={setSelectedDepartmentId} onBusyChange={setClinicalBusy} onAdmissionRequestEncounterChange={reportAdmissionRequestEncounter}/></div>}
+        {admissionRequestContext &&
+          activeSection === "clinical" &&
+          isClinicalWorkspace &&
+          effectiveContextPermissions.includes("inpatient.admission.request") &&
+          admissionRequestContext.tenantId === selectedTenantId &&
+          admissionRequestContext.hospitalId === selectedHospitalId &&
+          user &&
+          admissionRequestContext.accessToken === user.access_token &&
+          apiBaseUrl && (
+            <div className="workspace-route">
+              <InpatientAdmissionRequestPanel
+                baseUrl={apiBaseUrl}
+                accessToken={user.access_token}
+                tenantId={selectedTenantId}
+                hospitalId={selectedHospitalId}
+                encounter={admissionRequestContext.encounter}
+                departments={departments}
+              />
+            </div>
+          )}
         {canReadInpatientRequests && selectedTenantId && selectedHospitalId && user && apiBaseUrl && <div className="workspace-route" hidden={activeSection !== "admissions"}>
           <InpatientAdmissionDesk
             baseUrl={apiBaseUrl}
