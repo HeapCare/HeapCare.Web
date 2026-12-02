@@ -387,7 +387,10 @@ export function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,depar
     if(lastAutoLoadContext.current===contextKey)return;
     lastAutoLoadContext.current=contextKey;
     void refreshQueue();
-    return ()=>{queueRequestVersion.current++;};
+    return ()=>{
+      queueRequestVersion.current++;
+      if(lastAutoLoadContext.current===contextKey)lastAutoLoadContext.current="";
+    };
   },[isActive,canReadClinicalQueue,departmentsLoading,departmentId,queueDate,tenantId,hospitalId,baseUrl,accessToken]);
   async function openEncounter(entry:QueueEntry){
     setOpeningId(entry.id);setBusy(true);clearEncounterContext();
