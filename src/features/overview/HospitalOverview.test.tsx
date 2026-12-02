@@ -243,4 +243,67 @@ describe("hospital operations overview", () => {
     expect(screen.queryByRole("link", { name: /Reception/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /Workforce/ })).not.toBeInTheDocument();
   });
+
+  it("shows a status-only department activity preview without patient or provider identifiers", async () => {
+    appointments.mockResolvedValue({
+      items: [{
+        id: "appointment-secret-id",
+        hospitalId: props.hospitalId,
+        departmentId: "department-1",
+        patientId: "patient-secret-id",
+        providerStaffId: "provider-secret-id",
+        availabilitySessionId: "session-secret-id",
+        slotStartsAtUtc: "2026-12-02T05:00:00Z",
+        slotEndsAtUtc: "2026-12-02T05:30:00Z",
+        status: "Booked",
+        reason: "private appointment reason",
+        createdAtUtc: "2026-12-01T00:00:00Z",
+        rescheduledFromAppointmentId: null,
+        timeZoneId: "Asia/Kolkata"
+      }],
+      page: 1, pageSize: 25, totalCount: 1, totalPages: 1
+    });
+    queue.mockResolvedValue({
+      items: [{
+        id: "queue-secret-id",
+        hospitalId: props.hospitalId,
+        departmentId: "department-1",
+        queueDateLocal: "2026-12-02",
+        tokenNumber: 14,
+        status: "Waiting",
+        checkedInAtUtc: "2026-12-02T04:00:00Z",
+        calledAtUtc: null,
+        startedAtUtc: null,
+        completedAtUtc: null
+      }],
+      page: 1, pageSize: 50, totalCount: 1, totalPages: 1
+    });
+
+    render(<HospitalOverview {...props} />);
+    expect(await screen.findByRole("region", { name: "Department activity" })).toBeInTheDocument();
+    expect(await screen.findByText("Booked")).toBeInTheDocument();
+    expect(await screen.findByText(/10:30/)).toBeInTheDocument();
+    expect(await screen.findByText("Token 14")).toBeInTheDocument();
+    expect(await screen.findByText("Waiting")).toBeInTheDocument();
+
+    for (const privateValue of [
+      "appointment-secret-id", "queue-secret-id", "patient-secret-id",
+      "provider-secret-id", "session-secret-id", "private appointment reason"
+    ]) {
+      expect(screen.queryByText(privateValue)).not.toBeInTheDocument();
+    }
+  });
+
+  it("does not render department activity without appointment or queue read access", () => {
+    render(<HospitalOverview
+      {...props}
+      canReadAppointments={false}
+      canReadQueue={false}
+      canReadCollection={true}
+    />);
+    expect(screen.queryByRole("region", { name: "Department activity" })).not.toBeInTheDocument();
+    expect(appointments).not.toHaveBeenCalled();
+    expect(queue).not.toHaveBeenCalled();
+  });
+
 });
