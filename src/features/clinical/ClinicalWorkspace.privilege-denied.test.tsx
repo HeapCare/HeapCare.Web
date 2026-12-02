@@ -14,6 +14,7 @@ import {
 import type {
   Department,
   OpdEncounter,
+  OpdEncounterHistoryItem,
   Patient,
   QueueEntry
 } from "../../api/heapcare";
@@ -99,7 +100,7 @@ const draftEncounter: OpdEncounter = {
   amendments: []
 };
 
-const historicalVisit = {
+const historicalVisit: OpdEncounterHistoryItem = {
   id: "historical-encounter-a",
   departmentId: department.id,
   departmentName: department.name,
