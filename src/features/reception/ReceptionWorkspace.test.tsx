@@ -68,6 +68,18 @@ describe("ReceptionWorkspace", () => {
     expect(screen.getByRole("link", { name: "Register a walk-in" })).toHaveAttribute("href", "/queue#queue");
   });
 
+  it("offers queue review without exposing walk-in mutation to a read-only queue user", () => {
+    renderWorkspace({
+      selectedPatientId: "patient-1",
+      canBookAppointments: false,
+      canStartWalkIn: false,
+      canAccessQueue: true
+    });
+    expect(screen.getByText("This membership can review the department queue but cannot book appointments or register walk-ins.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "View department queue" })).toHaveAttribute("href", "/queue#queue");
+    expect(screen.queryByRole("link", { name: "Register a walk-in" })).not.toBeInTheDocument();
+  });
+
   it("disables patient operations when hospital context is not selected", () => {
     renderWorkspace({ hasSelectedHospital: false });
     expect(screen.getByLabelText("Patient name")).toBeDisabled();
