@@ -181,7 +181,8 @@ describe("hospital operations overview", () => {
     mrnPolicy.mockRejectedValue(new ApiError(404));
     render(<HospitalOverview {...props} isActive />);
 
-    expect(await screen.findByText("No MRN policy is configured for this hospital.")).toBeInTheDocument();
+    const setupPanel = screen.getByRole("region", { name: "Hospital setup checklist" });
+    expect(await within(setupPanel).findByText("No MRN policy is configured for this hospital.")).toBeInTheDocument();
   });
 
   it("does not call setup APIs when the current membership lacks the corresponding permission", async () => {
