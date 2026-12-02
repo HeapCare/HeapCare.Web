@@ -1,5 +1,6 @@
 export const WORKSPACE_MODULE_SECTIONS = [
   "clinical",
+  "admissions",
   "reception",
   "patient-registration",
   "overview",
