@@ -1,34 +1,25 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import type { OpdEncounter } from "../../api/heapcare";
+import type { OpdEncounterHistoryNote } from "../../api/heapcare";
 import { HistoricalEncounterNote } from "./HistoricalEncounterNote";
 
-const encounter: OpdEncounter = {
+const encounter: OpdEncounterHistoryNote = {
   id: "previous-encounter",
   hospitalId: "hospital-a",
   departmentId: "department-a",
-  patientId: "synthetic-patient",
-  queueEntryId: "previous-queue-entry",
   status: "Signed",
   chiefComplaint: "Synthetic historical complaint",
   history: "Synthetic historical history",
   examination: "Synthetic historical examination",
   assessment: "Synthetic historical assessment",
   plan: "Synthetic historical plan",
-  createdByIssuer: "https://identity.example.test/realms/heapcare",
-  createdBySubject: "private-author-subject",
   startedAtUtc: "2026-11-20T09:00:00Z",
-  signedByIssuer: "https://identity.example.test/realms/heapcare",
-  signedBySubject: "private-signer-subject",
   signedAtUtc: "2026-11-20T09:20:00Z",
   closedAtUtc: "2026-11-20T09:25:00Z",
-  cancellationReason: null,
   amendments: [{
     id: "amendment-a",
     reason: "Corrected transcription",
     content: "Synthetic append-only amendment content",
-    authorIssuer: "https://identity.example.test/realms/heapcare",
-    authorSubject: "private-amendment-author",
     createdAtUtc: "2026-11-20T09:30:00Z"
   }]
 };
