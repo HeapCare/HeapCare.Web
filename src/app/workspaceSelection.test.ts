@@ -113,19 +113,22 @@ describe("workspace context selection", () => {
     )).toEqual(["encounter.read"]);
   });
 
-  it("lands each built-in tenant role in its primary task workspace, not permission-list order", () => {
-    const sharedPermissions = ["clinical", "admissions", "reception", "overview", "facilities"];
-    expect(resolveDefaultWorkspaceSection("PatientRegistrar", sharedPermissions)).toBe("reception");
-    expect(resolveDefaultWorkspaceSection("ClinicalUser", sharedPermissions)).toBe("clinical");
-    expect(resolveDefaultWorkspaceSection("HospitalAdmin", sharedPermissions)).toBe("overview");
-    expect(resolveDefaultWorkspaceSection("FacilityManager", sharedPermissions)).toBe("facilities");
-    expect(resolveDefaultWorkspaceSection("FacilityViewer", sharedPermissions)).toBe("facilities");
+  it("chooses the primary task workspace from role and effective scoped permissions", () => {
+    const allowed = ["clinical", "admissions", "reception", "overview", "facilities"];
+
+    expect(resolveDefaultWorkspaceSection("PatientRegistrar", allowed, ["patient.register"])).toBe("reception");
+    expect(resolveDefaultWorkspaceSection("ClinicalUser", allowed, ["encounter.read"])).toBe("clinical");
+    expect(resolveDefaultWorkspaceSection("HospitalAdmin", allowed, ["membership.manage", "patient.register"])).toBe("overview");
+    expect(resolveDefaultWorkspaceSection("HospitalAdmin", allowed, ["patient.register", "queue.manage"])).toBe("reception");
+    expect(resolveDefaultWorkspaceSection("HospitalAdmin", allowed, ["encounter.read"])).toBe("clinical");
+    expect(resolveDefaultWorkspaceSection("FacilityManager", allowed, ["facility.read", "facility.write"])).toBe("facilities");
+    expect(resolveDefaultWorkspaceSection("FacilityViewer", allowed, ["facility.read"])).toBe("overview");
   });
 
-  it("falls back only to an allowed workspace when the role preference is unavailable", () => {
-    expect(resolveDefaultWorkspaceSection("PatientRegistrar", ["overview", "billing"])).toBe("overview");
-    expect(resolveDefaultWorkspaceSection("ClinicalUser", ["overview"], ["clinical", "overview"])).toBe("overview");
-    expect(resolveDefaultWorkspaceSection("CustomRole", ["clinical", "billing"], ["billing", "clinical"])).toBe("billing");
+  it("falls back only to an allowed workspace when a role preference is unavailable", () => {
+    expect(resolveDefaultWorkspaceSection("PatientRegistrar", ["overview", "billing"], ["patient.register"])).toBe("overview");
+    expect(resolveDefaultWorkspaceSection("ClinicalUser", ["overview"], ["encounter.read"], ["clinical", "overview"])).toBe("overview");
+    expect(resolveDefaultWorkspaceSection("CustomRole", ["clinical", "billing"], [], ["billing", "clinical"])).toBe("billing");
     expect(resolveDefaultWorkspaceSection("PatientRegistrar", [])).toBe("");
   });
 
