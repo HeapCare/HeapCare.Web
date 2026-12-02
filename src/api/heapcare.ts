@@ -1353,6 +1353,20 @@ export interface InpatientAdmissionRequest {
   admissionId: string | null;
 }
 export interface InpatientAdmissionRequestPage extends Page<InpatientAdmissionRequest> {}
+
+export interface InpatientBedBoardItem {
+  departmentId: string;
+  departmentName: string;
+  wardId: string;
+  wardName: string;
+  roomId: string;
+  roomName: string;
+  bedId: string;
+  bedNumber: string;
+  isActive: boolean;
+  isOccupied: boolean;
+}
+export interface InpatientBedBoardPage extends Page<InpatientBedBoardItem> {}
 export interface InpatientAdmissionRequestCreateInput {
   encounterId: string;
   reason: string;
@@ -1686,6 +1700,23 @@ export function listInpatientAdmissionRequests(
   return getJson(
     baseUrl,
     `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/ipd/admission-requests?${query.toString()}`,
+    accessToken,
+    tenantId
+  );
+}
+
+export function listInpatientBedBoard(
+  baseUrl: string,
+  accessToken: string,
+  tenantId: string,
+  hospitalId: string,
+  page = 1,
+  pageSize = 100
+): Promise<InpatientBedBoardPage> {
+  const query = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
+  return getJson(
+    baseUrl,
+    `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/ipd/beds?${query.toString()}`,
     accessToken,
     tenantId
   );
