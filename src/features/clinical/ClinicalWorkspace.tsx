@@ -144,13 +144,20 @@ export function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,depar
   const canAmendEncounter=permissions.includes("encounter.amend");
   const canViewHistoricalNotes=permissions.includes("encounter.read")&&permissions.includes("patient.identity.read");
   useEffect(()=>{
+    historicalEncounterRequestVersion.current++;
+    setHistoricalEncounter(null);
+    setHistoricalEncounterLoadingId(null);
+    setHistoricalEncounterError("");
+  },[baseUrl,tenantId,hospitalId]);
+
+  useEffect(()=>{
     if(!identityConfirmed||!canViewHistoricalNotes){
       historicalEncounterRequestVersion.current++;
       setHistoricalEncounter(null);
       setHistoricalEncounterLoadingId(null);
       setHistoricalEncounterError("");
     }
-  },[identityConfirmed,canViewHistoricalNotes,baseUrl,tenantId,hospitalId]);
+  },[identityConfirmed,canViewHistoricalNotes]);
   const editable=encounter?.status==="InProgress"&&identityConfirmed&&canManageEncounter;
   const setBusy=(busy:boolean)=>{setActionBusy(busy);onBusyChange(busy);};
   function clearHistoricalEncounter(){
