@@ -13,7 +13,9 @@ export interface QueueWorkspaceProps {
 export function QueueWorkspace(props:QueueWorkspaceProps) {
   const {hasSelectedPatient,canReturnToReception=false,canCheckInAppointment=false,selectedPatientName,selectedDepartmentName,selectedDepartmentId,departments,departmentsLoading,isActive,hospitalTimeZone,walkInLoading,walkInError,queueEntry,bookedAppointment,queueDate,queueLoading,queueError,canManageQueue,canReadQueue,queueEntries,queueActionReason,queueActionError,queueActionLoadingId,onHospitalTimeZoneChange,onWalkIn,onDepartmentChange,onQueueDateChange,onLoadQueue,onQueueActionReasonChange,onQueueAction}=props;
   const walkInPrerequisite = !hasSelectedPatient
-    ? "Select a patient in Reception before adding a walk-in to the queue."
+    ? canReturnToReception
+      ? "Select a patient in Reception before adding a walk-in to the queue."
+      : "This membership cannot access patient search. Ask a hospital administrator for the required patient-read access before adding a walk-in."
     : departmentsLoading
       ? ""
       : !selectedDepartmentId
