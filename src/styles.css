@@ -1082,3 +1082,27 @@ button:not(:disabled):active{transform:translateY(1px)}
     justify-self: start;
   }
 }
+
+
+/* Read-only historical OPD note viewer from the permission-scoped Patient Chart. */
+.clinical-history-view-note{min-height:34px;border:1px solid #ccdcdf;border-radius:8px;background:#fff;color:#285568;padding:6px 10px;font-size:10px;font-weight:800;cursor:pointer}
+.clinical-history-view-note:disabled{opacity:.5;cursor:wait}
+.clinical-history-view-note:focus-visible,.historical-encounter-note button:focus-visible{outline:3px solid #7bd4c8;outline-offset:2px}
+.historical-encounter-note{display:grid;gap:14px;margin-top:14px;border:1px solid #dce8ec;border-radius:10px;background:#fff;padding:15px 16px}
+.historical-encounter-note-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:14px}
+.historical-encounter-note-heading h4{margin:0;color:#193247;font-size:14px}
+.historical-encounter-note-heading .helper-text{margin:5px 0 0}
+.historical-encounter-note-sections{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0}
+.historical-encounter-note-section{min-width:0;border:1px solid #e7eef1;border-radius:8px;background:#fbfdfd;padding:11px 12px}
+.historical-encounter-note-section dt{margin-bottom:6px;color:#476274;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.04em}
+.historical-encounter-note-section dd{margin:0}
+.historical-encounter-note-content{color:#243f50;font-size:12px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
+.historical-encounter-note-empty{color:#82939d;font-style:italic}
+.historical-encounter-amendments{display:grid;gap:8px;border-top:1px solid #e8eef1;padding-top:12px}
+.historical-encounter-amendments h5{margin:0;color:#193247;font-size:12px}
+.historical-encounter-amendments ol{display:grid;gap:10px;margin:0;padding-left:20px}
+.historical-encounter-amendments li{padding:8px 0;border-bottom:1px solid #edf1f3}
+.historical-encounter-amendment-meta{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:5px}
+.historical-encounter-amendment-meta strong{color:#29495e;font-size:11px}
+.historical-encounter-amendment-meta time{color:#738896;font-size:10px}
+@media(max-width:650px){.historical-encounter-note-heading{flex-direction:column;align-items:stretch}.historical-encounter-note-sections{grid-template-columns:minmax(0,1fr)}.historical-encounter-amendment-meta{flex-direction:column}}
