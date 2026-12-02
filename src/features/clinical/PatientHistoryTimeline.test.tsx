@@ -93,6 +93,63 @@ describe("PatientHistoryTimeline", () => {
     expect(onLoadMore).toHaveBeenCalledTimes(1);
   });
 
+  it("opens signed or closed visit notes only when the current chart can read them", () => {
+    const onViewNote = vi.fn();
+    render(
+      <PatientHistoryTimeline
+        items={visits}
+        totalCount={2}
+        loading={false}
+        loadingMore={false}
+        error=""
+        onLoadMore={vi.fn()}
+        canViewNotes
+        openingNoteId={null}
+        onViewNote={onViewNote}
+      />
+    );
+
+    const viewButton = screen.getByRole("button", { name: /View signed note from/ });
+    expect(viewButton).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: /View signed note from/ })).toHaveLength(1);
+    fireEvent.click(viewButton);
+    expect(onViewNote).toHaveBeenCalledWith(visits[0]);
+  });
+
+  it("does not offer a duplicate historical-note action for the encounter already open in the workspace", () => {
+    render(
+      <PatientHistoryTimeline
+        items={visits}
+        totalCount={2}
+        loading={false}
+        loadingMore={false}
+        error=""
+        onLoadMore={vi.fn()}
+        canViewNotes
+        currentEncounterId={visits[0].id}
+        onViewNote={vi.fn()}
+      />
+    );
+
+    expect(screen.queryByRole("button", { name: /View signed note from/ })).not.toBeInTheDocument();
+  });
+
+  it("does not show historical note actions when the chart permission gate is absent", () => {
+    render(
+      <PatientHistoryTimeline
+        items={visits}
+        totalCount={2}
+        loading={false}
+        loadingMore={false}
+        error=""
+        onLoadMore={vi.fn()}
+        canViewNotes={false}
+      />
+    );
+
+    expect(screen.queryByRole("button", { name: /View signed note from/ })).not.toBeInTheDocument();
+  });
+
   it("shows a non-blocking error while preserving loaded visit summaries", () => {
     render(
       <PatientHistoryTimeline

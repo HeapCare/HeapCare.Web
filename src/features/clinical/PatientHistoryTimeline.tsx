@@ -7,6 +7,10 @@ interface PatientHistoryTimelineProps {
   loadingMore: boolean;
   error: string;
   onLoadMore: () => void;
+  canViewNotes?: boolean;
+  openingNoteId?: string | null;
+  currentEncounterId?: string | null;
+  onViewNote?: (item: OpdEncounterHistoryItem) => void;
 }
 
 function formatVisitTime(value: string): string {
@@ -20,7 +24,11 @@ export function PatientHistoryTimeline({
   loading,
   loadingMore,
   error,
-  onLoadMore
+  onLoadMore,
+  canViewNotes = false,
+  openingNoteId = null,
+  currentEncounterId = null,
+  onViewNote
 }: PatientHistoryTimelineProps) {
   const hasMore = items.length < totalCount;
 
@@ -65,6 +73,17 @@ export function PatientHistoryTimeline({
                 <div className="clinical-history-item-meta">
                   <span className={`queue-status queue-status-${statusClass}`}>{item.status}</span>
                   {item.hasAmendments && <span className="clinical-history-amendment">Amended</span>}
+                  {canViewNotes && item.id !== currentEncounterId && (item.status === "Signed" || item.status === "Closed") && (
+                    <button
+                      type="button"
+                      className="clinical-history-view-note"
+                      aria-label={`View signed note from ${formatVisitTime(item.startedAtUtc)}`}
+                      disabled={openingNoteId === item.id}
+                      onClick={() => onViewNote?.(item)}
+                    >
+                      {openingNoteId === item.id ? "Loading note…" : "View signed note"}
+                    </button>
+                  )}
                 </div>
               </li>
             );
