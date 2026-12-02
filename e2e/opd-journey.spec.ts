@@ -450,7 +450,7 @@ test("staff-assisted OPD journey connects patient registration, walk-in, clinica
   await expect(page.locator(".patient-result-selectable").getByText("Asha R. Patil")).toBeVisible();
   await page.locator(".patient-result-selectable").click();
   await expect(page.getByRole("region", { name: "Outpatient patient journey" }).getByText("Existing patient selected")).toBeVisible();
-  await expect(page.getByRole("link", { name: "Book an appointment" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Book an appointment" })).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Register a walk-in" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Book appointment with selected patient" })).toHaveCount(0);
 
