@@ -1,0 +1,158 @@
+import "./ClinicalJourneyGuide.css";
+
+type StepState = "complete" | "current" | "upcoming" | "stopped";
+
+export interface ClinicalJourneyGuideProps {
+  queueCount: number;
+  queueLoading: boolean;
+  encounterStatus: string | null;
+  identityConfirmed: boolean;
+  canManageEncounter: boolean;
+  canSignEncounter: boolean;
+  canRequestInpatientAdmission: boolean;
+}
+
+function step(
+  id: string,
+  number: string,
+  title: string,
+  description: string,
+  state: StepState
+) {
+  return { id, number, title, description, state };
+}
+
+export function ClinicalJourneyGuide({
+  queueCount,
+  queueLoading,
+  encounterStatus,
+  identityConfirmed,
+  canManageEncounter,
+  canSignEncounter,
+  canRequestInpatientAdmission
+}: ClinicalJourneyGuideProps) {
+  const signed = encounterStatus === "Signed";
+  const closed = encounterStatus === "Closed";
+  const cancelled = encounterStatus === "Cancelled";
+  const hasEncounter = encounterStatus !== null;
+  const consultationComplete = signed || closed;
+  const consultationStopped = cancelled;
+
+  const worklistState: StepState = hasEncounter ? "complete" : "current";
+  const identityState: StepState = !hasEncounter
+    ? "upcoming"
+    : identityConfirmed
+      ? "complete"
+      : "current";
+  const consultationState: StepState = !hasEncounter || !identityConfirmed
+    ? "upcoming"
+    : consultationStopped
+      ? "stopped"
+      : consultationComplete
+        ? "complete"
+        : "current";
+
+  const worklistDescription = queueLoading
+    ? "Loading assigned consultations and recent completed visits"
+    : queueCount > 0
+      ? `${queueCount} in-progress or completed visit${queueCount === 1 ? "" : "s"} available`
+      : "Choose a department/date and refresh the clinical queue";
+
+  const identityDescription = !hasEncounter
+    ? "Open an authorized queue-linked encounter first"
+    : identityConfirmed
+      ? "Identity confirmed for this encounter"
+      : "Confirm the hospital patient registration before viewing chart details or documenting";
+
+  const consultationDescription = cancelled
+    ? "Unsigned encounter cancelled; editing and signing are unavailable"
+    : closed
+      ? "Encounter closed; signed content remains read-only"
+      : signed
+        ? "Encounter signed; use only separately authorized follow-up actions"
+        : !hasEncounter || !identityConfirmed
+          ? "Available after patient identity confirmation"
+          : canManageEncounter
+            ? "Review the note and save an authorized draft"
+            : "This membership can review the encounter but cannot edit its note";
+
+  const steps = [
+    step("worklist", "01", "Assigned work", worklistDescription, worklistState),
+    step("identity", "02", "Confirm patient identity", identityDescription, identityState),
+    step("consultation", "03", "Consultation note", consultationDescription, consultationState)
+  ];
+
+  let guidance: string;
+  if (!hasEncounter) {
+    guidance = queueCount > 0
+      ? "Open the appropriate in-progress queue entry or resume a completed visit. An encounter is linked to its queue entry; do not create a new encounter for a completed visit."
+      : "No in-progress consultations or completed visits are currently visible. Refresh the queue or review the selected department and date. Patient identity is not shown in queue rows.";
+  } else if (!identityConfirmed) {
+    guidance = "The hospital patient details have been loaded for this encounter. Verify the patient's identity before viewing history, reviewing prescriptions or documenting.";
+  } else if (cancelled) {
+    guidance = "This unsigned encounter is cancelled. Do not continue editing or signing it. Follow the authorized workflow before starting any new encounter.";
+  } else if (closed) {
+    guidance = "This encounter is closed. Signed content remains read-only; any correction must be an attributed append-only amendment when separately authorized.";
+  } else if (signed) {
+    guidance = canRequestInpatientAdmission
+      ? "The encounter is signed and read-only. A separate admission request may be available below when clinically indicated; approval and bed placement remain distinct decisions."
+      : "The encounter is signed and read-only. Any follow-up, amendment or disposition must use its separate authorized workflow.";
+  } else if (!canManageEncounter) {
+    guidance = "Patient identity is confirmed. This membership can review the encounter but cannot edit the note. Draft editing and signing require their own permissions and server-side clinical privilege checks.";
+  } else if (!canSignEncounter) {
+    guidance = "Patient identity is confirmed. You may save an authorized draft. Signing is not assigned to this membership and also requires an active verified clinician identity, current credential and hospital/department privilege.";
+  } else {
+    guidance = "Patient identity is confirmed. Review the note carefully before signing. The API independently verifies the clinician identity, active credential and hospital/department privilege; signing makes the original note read-only.";
+  }
+
+  const statusLabel = !hasEncounter
+    ? queueLoading
+      ? "Loading work"
+      : queueCount > 0
+        ? "Work available"
+        : "No work loaded"
+    : !identityConfirmed
+      ? "Identity confirmation required"
+      : cancelled
+        ? "Cancelled"
+        : closed
+          ? "Closed"
+          : signed
+            ? "Signed"
+            : canManageEncounter
+              ? canSignEncounter
+                ? "Draft in progress"
+                : "Draft access only"
+              : "Read-only access";
+
+  return (
+    <section className="clinical-journey-guide" aria-label="Clinical consultation journey">
+      <div className="clinical-journey-guide-heading">
+        <div>
+          <p>CLINICAL WORKFLOW</p>
+          <h3>From assigned work to consultation</h3>
+        </div>
+        <span className="clinical-journey-status" role="status">{statusLabel}</span>
+      </div>
+      <ol className="clinical-journey-steps">
+        {steps.map(item => (
+          <li
+            key={item.id}
+            className={`clinical-journey-step clinical-journey-step-${item.state}`}
+            aria-current={item.state === "current" ? "step" : undefined}
+          >
+            <span className="clinical-journey-step-number" aria-hidden="true">
+              {item.state === "complete" ? "✓" : item.state === "stopped" ? "!" : item.number}
+            </span>
+            <span className="clinical-journey-step-copy">
+              <strong>{item.title}</strong>
+              <small>{item.description}</small>
+              <em>{item.state === "complete" ? "Complete" : item.state === "current" ? "Current step" : item.state === "stopped" ? "Stopped" : "Next"}</em>
+            </span>
+          </li>
+        ))}
+      </ol>
+      <p className="clinical-journey-guidance" role="status">{guidance}</p>
+    </section>
+  );
+}
