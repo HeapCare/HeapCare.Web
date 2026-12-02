@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ComponentProps } from "react";
 import { ApiError, getBillingReceipt, getInvoiceForVisit, listBillingPayments, listBillingServiceItems, listQueue } from "../../api/heapcare";
@@ -346,4 +346,68 @@ describe("BillingWorkspace automatic visit loading", () => {
     expect(screen.getByLabelText("Department")).toHaveValue(departmentA.id);
     expect(listQueueMock).not.toHaveBeenCalled();
   });
+
+  it("guides a cashier through visit, invoice and payment without exposing patient identity", async () => {
+    listQueueMock.mockResolvedValue({
+      items: [billableVisit],
+      page: 1,
+      pageSize: 50,
+      totalCount: 1,
+      totalPages: 1
+    });
+    getInvoiceMock.mockResolvedValue(operationalInvoice);
+    listPaymentsMock.mockResolvedValue([operationalPayment]);
+
+    renderBilling({
+      preferredDepartmentId: departmentA.id,
+      permissions: ["billing.invoice.read", "billing.invoice.manage", "billing.payment.manage"],
+      isActive: false
+    });
+
+    const journey = screen.getByRole("region", { name: "Your billing workflow" });
+    expect(within(journey).getByRole("listitem", {
+      name: /Step 1: Choose a department and date\. Complete/
+    })).toBeInTheDocument();
+    expect(within(journey).getByRole("listitem", {
+      name: /Step 2: Load and choose an OPD visit\. Next step/
+    })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Load billable visits" }));
+    const visitSelect = await screen.findByLabelText("In-progress or completed visit");
+    fireEvent.change(visitSelect, { target: { value: billableVisit.id } });
+
+    expect(await screen.findByRole("heading", { name: operationalInvoice.invoiceNumber })).toBeInTheDocument();
+    await waitFor(() => {
+      expect(within(journey).getByRole("listitem", {
+        name: /Step 2: Load and choose an OPD visit\. Complete/
+      })).toBeInTheDocument();
+      expect(within(journey).getByRole("listitem", {
+        name: /Step 3: Review or issue the invoice\. Complete/
+      })).toBeInTheDocument();
+      expect(within(journey).getByRole("listitem", {
+        name: /Step 4: Record payment or close the bill\. Next step/
+      })).toBeInTheDocument();
+    });
+
+    expect(within(journey).getByText(/Balance due ₹1,000/)).toBeInTheDocument();
+    expect(screen.queryByText(operationalInvoice.patientId)).not.toBeInTheDocument();
+    expect(screen.queryByText(operationalReceipt.patientId)).not.toBeInTheDocument();
+  });
+
+  it("blocks manual billable-visit loading when billing invoice read is not assigned", () => {
+    renderBilling({
+      preferredDepartmentId: departmentA.id,
+      permissions: ["billing.report.read"],
+      isActive: false
+    });
+
+    expect(screen.getByText(/does not have billing invoice read access/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Load billable visits" })).toBeDisabled();
+    expect(listQueueMock).not.toHaveBeenCalled();
+    const journey = screen.getByRole("region", { name: "Your billing workflow" });
+    expect(within(journey).getByRole("listitem", {
+      name: /Step 2: Load and choose an OPD visit\. Access needed/
+    })).toBeInTheDocument();
+  });
+
 });
