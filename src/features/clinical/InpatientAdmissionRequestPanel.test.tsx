@@ -145,7 +145,7 @@ describe("InpatientAdmissionRequestPanel", () => {
           hospitalId="hospital-1"
           encounter={{ id: "encounter-1", status: "Signed" }}
           departments={departments}
-          isActive
+          isActive={false}
         />
       </>
     );
