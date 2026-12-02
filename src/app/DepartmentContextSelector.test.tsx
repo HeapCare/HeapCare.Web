@@ -58,6 +58,22 @@ describe("DepartmentContextSelector", () => {
     expect(screen.getByRole("option", { name: "No departments available" })).toBeInTheDocument();
   });
 
+  it("distinguishes a department load failure from an empty department list", () => {
+    render(
+      <DepartmentContextSelector
+        departments={[]}
+        selectedDepartmentId=""
+        loading={false}
+        error="The department list could not be loaded."
+        disabled={false}
+        onChange={vi.fn()}
+      />
+    );
+
+    expect(screen.getByRole("combobox", { name: "Working department" })).toBeDisabled();
+    expect(screen.getByRole("option", { name: "Departments could not be loaded" })).toBeInTheDocument();
+  });
+
   it("respects a disabled workflow context", () => {
     render(
       <DepartmentContextSelector
