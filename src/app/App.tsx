@@ -700,6 +700,14 @@ function Workspace() {
     }
   }
 
+  function clearDepartmentContext() {
+    setDepartments([]);
+    setSelectedDepartmentId("");
+    setDepartmentListContextKey("");
+    setDepartmentsError("");
+    setDepartmentsLoading(false);
+  }
+
   function changeTenant(tenantId: string) {
     if (tenantId === selectedTenantId) return;
     writeWorkspaceSelection(WORKSPACE_TENANT_SELECTION_KEY, tenantId);
@@ -707,6 +715,7 @@ function Workspace() {
     setSelectedPatient(null); setAvailabilitySessions([]); setSlots([]); setBookedAppointment(null); setQueueEntry(null); setQueueEntries([]);
     setSelectedHospitalId("");
     setHospitals([]);
+    clearDepartmentContext();
     setPatients([]);
     setPatientTotal(0);
     setPatientTotalPages(0);
@@ -721,6 +730,7 @@ function Workspace() {
   function changeHospital(hospitalId: string) {
     writeWorkspaceSelection(workspaceHospitalSelectionKey(selectedTenantId), hospitalId);
     setSelectedHospitalId(hospitalId);
+    clearDepartmentContext();
     setSelectedPatient(null); setAvailabilitySessions([]); setSlots([]); setBookedAppointment(null); setQueueEntry(null); setQueueEntries([]);
     setPatients([]);
     setPatientTotal(0);
