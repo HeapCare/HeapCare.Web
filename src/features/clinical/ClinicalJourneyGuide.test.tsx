@@ -38,6 +38,7 @@ describe("ClinicalJourneyGuide", () => {
       <ClinicalJourneyGuide
         queueCount={0}
         queueLoading={false}
+        queueLoaded={true}
         encounterStatus={null}
         identityConfirmed={false}
         canManageEncounter={false}
@@ -45,8 +46,20 @@ describe("ClinicalJourneyGuide", () => {
         canRequestInpatientAdmission={false}
       />
     );
-    expect(screen.getByText("No work loaded")).toBeInTheDocument();
-    expect(screen.getByText(/No in-progress consultations or completed visits are currently visible/)).toBeInTheDocument();
+    expect(screen.getByText("No work available")).toBeInTheDocument();
+    expect(screen.getByText(/No in-progress consultations or completed visits are currently available for the selected department and date/)).toBeInTheDocument();
+  });
+
+  it("explains that the worklist loads automatically once department and date context are available", () => {
+    renderGuide({ queueCount: 0 });
+    expect(screen.getByText("Select department/date")).toBeInTheDocument();
+    expect(screen.getByText(/worklist loads automatically when both are available/)).toBeInTheDocument();
+  });
+
+  it("distinguishes queue load failure from an empty worklist", () => {
+    renderGuide({ queueCount: 0, queueFailed: true });
+    expect(screen.getByText("Load failed")).toBeInTheDocument();
+    expect(screen.getAllByText(/could not be loaded.*use Refresh to retry/)).toHaveLength(2);
   });
 
   it("requires patient identity confirmation before displaying chart-work guidance", () => {

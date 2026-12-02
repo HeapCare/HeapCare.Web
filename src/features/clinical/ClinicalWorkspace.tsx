@@ -68,6 +68,7 @@ export function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,depar
   const [departmentId,setDepartmentId]=useState("");
   const [queueDate,setQueueDate]=useState(localDateToday());
   const [queue,setQueue]=useState<QueueEntry[]>([]);
+  const [queueLoaded,setQueueLoaded]=useState(false);
   const [loadingQueue,setLoadingQueue]=useState(false);
   const [queueError,setQueueError]=useState("");
   const lastAutoLoadContext=useRef("");
@@ -364,12 +365,12 @@ export function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,depar
 
   async function refreshQueue(){
     const requestVersion=++queueRequestVersion.current;
-    setLoadingQueue(true);setQueueError("");clearEncounterContext();
+    setLoadingQueue(true);setQueueLoaded(false);setQueueError("");clearEncounterContext();
     try{
       const result=await listQueue(baseUrl,accessToken,tenantId,hospitalId,departmentId,queueDate);
-      if(requestVersion===queueRequestVersion.current)setQueue(result.items);
+      if(requestVersion===queueRequestVersion.current){setQueue(result.items);setQueueLoaded(true);}
     }catch(error){
-      if(requestVersion===queueRequestVersion.current){setQueue([]);setQueueError(getErrorMessage(error));}
+      if(requestVersion===queueRequestVersion.current){setQueue([]);setQueueLoaded(false);setQueueError(getErrorMessage(error));}
     }finally{
       if(requestVersion===queueRequestVersion.current)setLoadingQueue(false);
     }
@@ -381,6 +382,10 @@ export function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,depar
     }
     if(!canReadClinicalQueue||departmentsLoading||!departmentId||!queueDate){
       lastAutoLoadContext.current="";
+      setQueue([]);
+      setQueueLoaded(false);
+      setQueueError("");
+      setLoadingQueue(false);
       return;
     }
     const contextKey=`${tenantId}:${hospitalId}:${departmentId}:${queueDate}`;
@@ -477,7 +482,7 @@ export function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,depar
     : !departmentId
       ? departments.length === 0
         ? "No departments are available in this hospital context. Ask a facility administrator to configure departments or review your access."
-        : "Select a department before refreshing the clinical queue."
+        : "Select a department to load the clinical worklist."
       : "";
   const signEncounterPrerequisite = !chiefComplaint.trim()
     ? "Enter a chief complaint before reviewing and signing this encounter."
@@ -489,6 +494,8 @@ export function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,depar
     <ClinicalJourneyGuide
       queueCount={clinicalQueue.length}
       queueLoading={loadingQueue}
+      queueLoaded={queueLoaded}
+      queueFailed={Boolean(queueError)}
       encounterStatus={encounter?.status ?? null}
       identityConfirmed={identityConfirmed}
       canManageEncounter={canManageEncounter}
@@ -497,8 +504,8 @@ export function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,depar
     />
     <div className="search-panel clinical-panel">
       <div className="appointment-grid">
-        <div><label htmlFor="clinical-department">Department</label><select id="clinical-department" value={departmentId} onChange={e=>{setDepartmentId(e.target.value);onDepartmentChange(e.target.value);setQueue([]);clearEncounterContext();}} disabled={actionBusy||loadingQueue}><option value="">Select department</option>{departments.map(d=><option key={d.id} value={d.id}>{d.name}{d.code?" · "+d.code:""}</option>)}</select></div>
-        <div><label htmlFor="clinical-queue-date">Queue date</label><input id="clinical-queue-date" type="date" value={queueDate} onChange={e=>{setQueueDate(e.target.value);setQueue([]);clearEncounterContext();}} disabled={actionBusy||loadingQueue}/></div>
+        <div><label htmlFor="clinical-department">Department</label><select id="clinical-department" value={departmentId} onChange={e=>{setDepartmentId(e.target.value);onDepartmentChange(e.target.value);setQueue([]);setQueueLoaded(false);setQueueError("");clearEncounterContext();}} disabled={actionBusy||loadingQueue}><option value="">Select department</option>{departments.map(d=><option key={d.id} value={d.id}>{d.name}{d.code?" · "+d.code:""}</option>)}</select></div>
+        <div><label htmlFor="clinical-queue-date">Queue date</label><input id="clinical-queue-date" type="date" value={queueDate} onChange={e=>{setQueueDate(e.target.value);setQueue([]);setQueueLoaded(false);setQueueError("");clearEncounterContext();}} disabled={actionBusy||loadingQueue}/></div>
       </div>
       {clinicalQueuePrerequisite && <ActionPrerequisiteHint id="clinical-queue-prerequisite">{clinicalQueuePrerequisite}</ActionPrerequisiteHint>}<div className="registration-actions"><button type="button" aria-describedby={clinicalQueuePrerequisite ? "clinical-queue-prerequisite" : undefined} onClick={refreshQueue} disabled={!departmentId||loadingQueue||actionBusy}>{loadingQueue?"Loading clinical queue…":"Refresh clinical queue"}</button></div>
       <p className="helper-text">The queue view contains operational tokens only. Patient identity and clinical details are not exposed in queue rows.</p>
@@ -513,7 +520,7 @@ export function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,depar
           onOpen={openEncounter}
         />)}
         {clinicalQueue.length===0&&<p className="inline-status">No in-progress consultations or completed visits are available for this department and date.</p>}
-      </div>:!loadingQueue&&!queueError&&<p className="inline-status">Refresh the clinical queue to see in-progress consultations and completed visits.</p>}
+      </div>:!loadingQueue&&!queueError&&<p className="inline-status">{queueLoaded?"No in-progress consultations or completed visits are available for the selected department and date. Change the department/date or use Refresh to retry.":"Select an authorized department and date. The worklist loads automatically when both are available."}</p>}
     </div>
     {encounter&&<div className="search-panel encounter-panel">
       <div className="encounter-heading"><div><label>ENCOUNTER RECORD</label><h3>Consultation note</h3><p className="helper-text">Started {new Date(encounter.startedAtUtc).toLocaleString()}</p></div><span className={"queue-status queue-status-"+encounter.status.toLowerCase()}>{encounter.status}</span></div>
