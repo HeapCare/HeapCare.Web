@@ -20,7 +20,7 @@ describe("QueueWorkspace",()=>{
   it("requires a patient and department before adding a walk-in",()=>{
     const {rerender,props}=renderWorkspace({hasSelectedPatient:false});
     expect(screen.getByRole("button",{name:"Add to queue"})).toBeDisabled();
-    rerender(<MemoryRouter><QueueWorkspace {...props} hasSelectedPatient={true}/ /></MemoryRouter>);
+    rerender(<MemoryRouter><QueueWorkspace {...props} hasSelectedPatient={true} /></MemoryRouter>);
     expect(screen.getByRole("button",{name:"Add to queue"})).toBeEnabled();
   });
   it("explains patient and Department prerequisites before walk-in and queue actions", () => {
@@ -28,7 +28,7 @@ describe("QueueWorkspace",()=>{
     expect(screen.getByText("Select a patient in Reception before adding a walk-in to the queue.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Add to queue" })).toHaveAttribute("aria-describedby", "walkin-prerequisite");
 
-    rerender(<MemoryRouter><QueueWorkspace {...props} hasSelectedPatient={true} selectedDepartmentId="" selectedDepartmentName="" / /></MemoryRouter>);
+    rerender(<MemoryRouter><QueueWorkspace {...props} hasSelectedPatient={true} selectedDepartmentId="" selectedDepartmentName=""  /></MemoryRouter>);
     expect(screen.getAllByText("Choose a department before adding the patient to the queue.").length).toBeGreaterThan(0);
     expect(screen.getByText("Choose a department before refreshing the queue.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Refresh queue" })).toHaveAttribute("aria-describedby", "queue-refresh-prerequisite");
@@ -43,22 +43,22 @@ describe("QueueWorkspace",()=>{
     const {rerender,props}=renderWorkspace({isActive:false});
     expect(props.onLoadQueue).not.toHaveBeenCalled();
 
-    rerender(<MemoryRouter><QueueWorkspace {...props} isActive={true}/ /></MemoryRouter>);
+    rerender(<MemoryRouter><QueueWorkspace {...props} isActive={true} /></MemoryRouter>);
     expect(props.onLoadQueue).toHaveBeenCalledTimes(1);
 
-    rerender(<MemoryRouter><QueueWorkspace {...props} isActive={true} queueDate="2026-11-28"/ /></MemoryRouter>);
+    rerender(<MemoryRouter><QueueWorkspace {...props} isActive={true} queueDate="2026-11-28" /></MemoryRouter>);
     expect(props.onLoadQueue).toHaveBeenCalledTimes(2);
 
-    rerender(<MemoryRouter><QueueWorkspace {...props} isActive={false}/ /></MemoryRouter>);
-    rerender(<MemoryRouter><QueueWorkspace {...props} isActive={true}/ /></MemoryRouter>);
+    rerender(<MemoryRouter><QueueWorkspace {...props} isActive={false} /></MemoryRouter>);
+    rerender(<MemoryRouter><QueueWorkspace {...props} isActive={true} /></MemoryRouter>);
     expect(props.onLoadQueue).toHaveBeenCalledTimes(3);
   });
   it("does not repeat the auto-load when queue loading toggles the global workflow-busy state",()=>{
     const {rerender,props}=renderWorkspace({isActive:true,isWorkflowBusy:false,queueLoading:false});
     expect(props.onLoadQueue).toHaveBeenCalledTimes(1);
 
-    rerender(<MemoryRouter><QueueWorkspace {...props} isActive={true} isWorkflowBusy={true} queueLoading={true}/ /></MemoryRouter>);
-    rerender(<MemoryRouter><QueueWorkspace {...props} isActive={true} isWorkflowBusy={false} queueLoading={false}/ /></MemoryRouter>);
+    rerender(<MemoryRouter><QueueWorkspace {...props} isActive={true} isWorkflowBusy={true} queueLoading={true} /></MemoryRouter>);
+    rerender(<MemoryRouter><QueueWorkspace {...props} isActive={true} isWorkflowBusy={false} queueLoading={false} /></MemoryRouter>);
 
     expect(props.onLoadQueue).toHaveBeenCalledTimes(1);
   });
@@ -66,7 +66,7 @@ describe("QueueWorkspace",()=>{
   it("does not auto-load without read permission or a valid Department context",()=>{
     const {rerender,props}=renderWorkspace({isActive:true,canReadQueue:false});
     expect(props.onLoadQueue).not.toHaveBeenCalled();
-    rerender(<MemoryRouter><QueueWorkspace {...props} canReadQueue={true} selectedDepartmentId=""/ /></MemoryRouter>);
+    rerender(<MemoryRouter><QueueWorkspace {...props} canReadQueue={true} selectedDepartmentId="" /></MemoryRouter>);
     expect(props.onLoadQueue).not.toHaveBeenCalled();
   });
 
