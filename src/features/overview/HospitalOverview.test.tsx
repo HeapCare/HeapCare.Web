@@ -83,17 +83,19 @@ describe("hospital operations overview", () => {
   });
 
   it("shows role-prioritized start actions based only on the current membership capabilities", () => {
-    render(<HospitalOverview {...props} />);
+    render(<HospitalOverview {...props} primaryRole="PatientRegistrar" />);
     expect(screen.getByRole("heading", { name: "Start with your work" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Open workspace", hidden: true })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Open workspace/ })).toHaveAttribute("href", "#overview-setup-title");
-    expect(screen.getByRole("link", { name: "Find a patient" })).toHaveAttribute("href", "#reception");
-    expect(screen.getByRole("link", { name: "Register a new patient" })).toHaveAttribute("href", "#patient-registration");
+    const links = screen.getAllByRole("link", { name: "Open workspace" });
+    expect(links[0]).toHaveAttribute("href", "#reception");
+    expect(links[1]).toHaveAttribute("href", "#patient-registration");
+    expect(links[2]).toHaveAttribute("href", "#appointment-management");
+    expect(links[3]).toHaveAttribute("href", "#queue");
   });
 
   it("does not show a shortcut for a workspace the membership cannot access", () => {
     render(<HospitalOverview
       {...props}
+      primaryRole="CustomRole"
       canReadPatients={false}
       canRegisterPatients={false}
       canManageAppointments={false}
@@ -105,15 +107,7 @@ describe("hospital operations overview", () => {
       canReadStaff={false}
       canManageMemberships={false}
     />);
-    expect(screen.queryByRole("link", { name: "Find a patient" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Register a new patient" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Appointments" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Department queue" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Clinical workspace" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Billing" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Hospital structure" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Staff and providers" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Team access" })).not.toBeInTheDocument();
+    expect(screen.queryAllByRole("link", { name: "Open workspace" })).toHaveLength(0);
   });
 
   it("prioritizes clinical workspace first for the Clinical User role", () => {
