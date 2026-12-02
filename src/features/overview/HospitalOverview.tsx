@@ -5,7 +5,7 @@ import {
 } from "../../api/heapcare";
 import type { DailyCollectionReport, Department } from "../../api/heapcare";
 import { getOverviewStartActions } from "./overviewStartActions";
-import { getOverviewSetupRecommendation, type SetupCheck } from "./overviewSetupRecommendation";
+import { getOverviewSetupRecommendation, type SetupCheck, type SetupCheckState } from "./overviewSetupRecommendation";
 import "./overview.css";
 
 interface Props {
