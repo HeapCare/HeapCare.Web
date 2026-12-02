@@ -479,7 +479,6 @@ describe("ClinicalWorkspace clinical privilege denial", () => {
     });
 
     expect(reportAdmissionContext).toHaveBeenLastCalledWith(null);
-    fireEvent.click(screen.getByRole("button", { name: "Refresh clinical queue" }));
     fireEvent.click(await screen.findByRole("button", { name: "Open encounter for queue token 7" }));
 
     const identityConfirmation = await screen.findByLabelText(
