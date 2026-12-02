@@ -59,7 +59,7 @@ describe("ClinicalJourneyGuide", () => {
   it("distinguishes queue load failure from an empty worklist", () => {
     renderGuide({ queueCount: 0, queueFailed: true });
     expect(screen.getByText("Load failed")).toBeInTheDocument();
-    expect(screen.getByText(/could not be loaded.*use Refresh to retry/)).toBeInTheDocument();
+    expect(screen.getAllByText(/could not be loaded.*use Refresh to retry/)).toHaveLength(2);
   });
 
   it("requires patient identity confirmation before displaying chart-work guidance", () => {
