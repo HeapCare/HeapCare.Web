@@ -193,7 +193,7 @@ describe("ClinicalWorkspace clinical privilege denial", () => {
 
     const guide = screen.getByRole("region", { name: "Clinical consultation journey" });
     expect(within(guide).getByText("No work loaded")).toBeInTheDocument();
-    expect(within(guide).getByText("Assigned work")).toHaveAttribute("aria-current", "step");
+    expect(within(guide).getByText("Assigned work").closest("li")).toHaveAttribute("aria-current", "step");
 
     fireEvent.click(screen.getByRole("button", { name: "Refresh clinical queue" }));
     const openButton = await screen.findByRole("button", { name: "Open encounter for queue token 7" });
@@ -203,13 +203,13 @@ describe("ClinicalWorkspace clinical privilege denial", () => {
     await screen.findByRole("heading", { name: "Consultation note" });
 
     expect(within(guide).getByText("Identity confirmation required")).toBeInTheDocument();
-    expect(within(guide).getByText("Confirm patient identity")).toHaveAttribute("aria-current", "step");
+    expect(within(guide).getByText("Confirm patient identity").closest("li")).toHaveAttribute("aria-current", "step");
     expect(within(guide).getByText(/Verify the patient's identity before viewing history/)).toBeInTheDocument();
 
     fireEvent.click(await screen.findByLabelText("I have verified the patient identity before documenting"));
 
     expect(within(guide).getByText("Draft in progress")).toBeInTheDocument();
-    expect(within(guide).getByText("Consultation note")).toHaveAttribute("aria-current", "step");
+    expect(within(guide).getByText("Consultation note").closest("li")).toHaveAttribute("aria-current", "step");
     expect(within(guide).getByText(/Review the note carefully before signing/)).toBeInTheDocument();
   });
 
