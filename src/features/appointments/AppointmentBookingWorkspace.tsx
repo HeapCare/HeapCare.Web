@@ -1,9 +1,10 @@
 import type { FormEvent } from "react";
 import { ActionPrerequisiteHint } from "../../components/ActionPrerequisiteHint";
+import { PatientJourneyProgress } from "../patientJourney/PatientJourneyProgress";
 import { AppointmentSlotGrid } from "./AppointmentSlotGrid";
 import type { Appointment, AppointmentSlot, AvailabilitySession, Department, QueueEntry } from "../../api/heapcare";
 export interface AppointmentBookingWorkspaceProps {
-  hasSelectedPatient:boolean; selectedPatientName:string; departments:Department[]; selectedDepartmentId:string; selectedDepartmentName:string;
+  hasSelectedPatient:boolean; canReturnToReception:boolean; canStartWalkIn:boolean; selectedPatientName:string; departments:Department[]; selectedDepartmentId:string; selectedDepartmentName:string;
   departmentsLoading:boolean; departmentsError:string; isWorkflowBusy:boolean; appointmentDate:string; availabilityLoading:boolean; availabilityError:string;
   availabilitySessions:AvailabilitySession[]; selectedSessionId:string; slotsLoading:boolean; slots:AppointmentSlot[]; selectedSlotStart:string;
   selectedSessionTimeZoneId?:string; bookedAppointment:Appointment|null; appointmentReason:string; bookingLoading:boolean; bookingError:string;
@@ -13,7 +14,7 @@ export interface AppointmentBookingWorkspaceProps {
 }
 const localDateToday=()=>{const date=new Date();return [date.getFullYear(),String(date.getMonth()+1).padStart(2,"0"),String(date.getDate()).padStart(2,"0")].join("-");};
 export function AppointmentBookingWorkspace(props:AppointmentBookingWorkspaceProps) {
-  const {hasSelectedPatient,selectedPatientName,departments,selectedDepartmentId,selectedDepartmentName,departmentsLoading,departmentsError,isWorkflowBusy,appointmentDate,availabilityLoading,availabilityError,availabilitySessions,selectedSessionId,slotsLoading,slots,selectedSlotStart,selectedSessionTimeZoneId,bookedAppointment,appointmentReason,bookingLoading,bookingError,checkInLoading,checkInError,queueEntry,onDepartmentChange,onAppointmentDateChange,onLoadAvailability,onSelectSession,onSelectSlot,onSubmit,onAppointmentReasonChange,onCheckIn}=props;
+  const {hasSelectedPatient,canReturnToReception,canStartWalkIn,selectedPatientName,departments,selectedDepartmentId,selectedDepartmentName,departmentsLoading,departmentsError,isWorkflowBusy,appointmentDate,availabilityLoading,availabilityError,availabilitySessions,selectedSessionId,slotsLoading,slots,selectedSlotStart,selectedSessionTimeZoneId,bookedAppointment,appointmentReason,bookingLoading,bookingError,checkInLoading,checkInError,queueEntry,onDepartmentChange,onAppointmentDateChange,onLoadAvailability,onSelectSession,onSelectSlot,onSubmit,onAppointmentReasonChange,onCheckIn}=props;
   const availabilityPrerequisite = !hasSelectedPatient
     ? "Select a patient from Reception before searching for availability."
     : departmentsLoading
@@ -27,9 +28,27 @@ export function AppointmentBookingWorkspace(props:AppointmentBookingWorkspacePro
             : "";
 
   return <section className="section appointment-section" id="appointments">
-    <div className="section-heading"><div><label>APPOINTMENTS</label><h2>Book a consultation</h2><p className="helper-text">Select a patient from the search results above, then choose a published provider slot.</p></div></div>
+    <div className="section-heading"><div><label>APPOINTMENTS</label><h2>Book a consultation</h2><p className="helper-text">Select a patient from Reception, then choose a published provider slot.</p></div></div>
+    <PatientJourneyProgress
+      activeStep={!hasSelectedPatient ? "patient" : queueEntry ? "queue" : bookedAppointment ? "queue" : "visit"}
+      patientStatus={hasSelectedPatient ? "selected" : "needed"}
+      visitStatus={bookedAppointment ? "appointment-booked" : queueEntry && !bookedAppointment ? "walk-in" : "not-started"}
+      queueStatus={queueEntry?.status}
+      queueTokenNumber={queueEntry?.tokenNumber}
+      helperText={!hasSelectedPatient
+        ? "A patient must be selected before scheduling. Return to Reception and find or register the patient first."
+        : queueEntry
+          ? "The patient has arrived and has a queue token. Follow the live status below."
+          : bookedAppointment
+            ? "The appointment is booked. Check the patient in when they arrive using the action below."
+            : "Choose an appointment for a scheduled visit. Walk-ins are also supported and can be added directly from Queue."}
+      actions={!hasSelectedPatient && canReturnToReception
+        ? [{ label: "Return to Reception", to: "/reception#reception" }]
+        : hasSelectedPatient && !bookedAppointment && !queueEntry && canStartWalkIn
+          ? [{ label: "Use the walk-in queue instead", to: "/queue#queue" }]
+          : []}
+    />
     <div className="search-panel">
-      <div className="workflow-step"><span>01</span><div><strong>Patient</strong><small>{hasSelectedPatient?selectedPatientName:"Choose a patient from the search results"}</small></div></div>
       <div className="appointment-grid">
         <div><label htmlFor="appointment-department">Department</label><select id="appointment-department" value={selectedDepartmentId} onChange={event=>onDepartmentChange(event.target.value)} disabled={departmentsLoading||departments.length===0||isWorkflowBusy}><option value="">Select department</option>{departments.map(d=><option key={d.id} value={d.id}>{d.name}{d.code?" · "+d.code:""}</option>)}</select></div>
         <div><label htmlFor="appointment-date">Appointment date</label><input id="appointment-date" type="date" min={localDateToday()} value={appointmentDate} disabled={isWorkflowBusy} onChange={event=>onAppointmentDateChange(event.target.value)} /></div>
