@@ -89,6 +89,28 @@ describe("QueueWorkspace",()=>{
     expect(props.onLoadQueue).not.toHaveBeenCalled();
   });
 
+  it("does not suggest appointment check-in to a queue-only membership", () => {
+    renderWorkspace({
+      bookedAppointment: {
+        id: "appointment-1",
+        hospitalId: "hospital-1",
+        departmentId: department.id,
+        patientId: "patient-1",
+        providerStaffId: "staff-1",
+        availabilitySessionId: "session-1",
+        slotStartsAtUtc: "2026-11-27T04:00:00Z",
+        slotEndsAtUtc: "2026-11-27T04:30:00Z",
+        status: "Booked",
+        reason: null,
+        createdAtUtc: "2026-11-26T00:00:00Z",
+        rescheduledFromAppointmentId: null
+      },
+      canCheckInAppointment: false
+    });
+    expect(screen.getByText(/check-in is not assigned to this membership/)).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Return to appointment check-in" })).not.toBeInTheDocument();
+  });
+
   it("loads queue and gates cancellation on an explicit reason",()=>{
     const {props}=renderWorkspace({queueEntries:[queueEntry]});
     fireEvent.click(screen.getByRole("button",{name:"Refresh queue"}));
