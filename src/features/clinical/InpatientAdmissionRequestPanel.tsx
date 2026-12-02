@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ApiError,
   cancelInpatientAdmissionRequest,
@@ -28,6 +28,16 @@ function statusLabel(request: InpatientAdmissionRequest): string {
   return request.status === "Approved" ? "Admission approved" : request.status;
 }
 
+type AdmissionPanelLease = {
+  owner: symbol;
+  waiters: Map<symbol, () => void>;
+};
+
+// Multiple retained workspace renders can briefly surface the same encounter.
+// Keep one panel owner per tenant/hospital/encounter so they never create duplicate
+// forms or duplicate admission-history requests.
+const admissionPanelLeases = new Map<string, AdmissionPanelLease>();
+
 export function InpatientAdmissionRequestPanel({
   baseUrl,
   accessToken,
@@ -46,9 +56,43 @@ export function InpatientAdmissionRequestPanel({
   const [success, setSuccess] = useState("");
   const [cancelReason, setCancelReason] = useState("");
   const [cancelling, setCancelling] = useState(false);
+  const [ownsAdmissionPanel, setOwnsAdmissionPanel] = useState(false);
+  const panelInstanceId = useRef(Symbol("admission-request-panel")).current;
+  const panelLeaseKey = JSON.stringify([tenantId, hospitalId, encounter.id]);
 
   useEffect(() => {
-    if (encounter.status !== "Signed" && encounter.status !== "Closed") return;
+    let lease = admissionPanelLeases.get(panelLeaseKey);
+    if (!lease) {
+      lease = { owner: panelInstanceId, waiters: new Map() };
+      admissionPanelLeases.set(panelLeaseKey, lease);
+      setOwnsAdmissionPanel(true);
+    } else if (lease.owner === panelInstanceId) {
+      setOwnsAdmissionPanel(true);
+    } else {
+      lease.waiters.set(panelInstanceId, () => setOwnsAdmissionPanel(true));
+      setOwnsAdmissionPanel(false);
+    }
+
+    return () => {
+      const current = admissionPanelLeases.get(panelLeaseKey);
+      if (!current) return;
+      if (current.owner === panelInstanceId) {
+        const next = current.waiters.entries().next().value as [symbol, () => void] | undefined;
+        if (next) {
+          current.owner = next[0];
+          current.waiters.delete(next[0]);
+          next[1]();
+        } else {
+          admissionPanelLeases.delete(panelLeaseKey);
+        }
+      } else {
+        current.waiters.delete(panelInstanceId);
+      }
+    };
+  }, [panelLeaseKey, panelInstanceId]);
+
+  useEffect(() => {
+    if (!ownsAdmissionPanel || (encounter.status !== "Signed" && encounter.status !== "Closed")) return;
     let active = true;
     setLoadingExisting(true);
     setLookupError("");
@@ -68,7 +112,7 @@ export function InpatientAdmissionRequestPanel({
         if (active) setLoadingExisting(false);
       });
     return () => { active = false; };
-  }, [baseUrl, accessToken, tenantId, hospitalId, encounter.id, encounter.status]);
+  }, [ownsAdmissionPanel, baseUrl, accessToken, tenantId, hospitalId, encounter.id, encounter.status]);
 
   const requestIsActive = existingRequest?.status === "Pending" || existingRequest?.status === "Approved";
   const submit = async () => {
@@ -133,10 +177,10 @@ export function InpatientAdmissionRequestPanel({
     }
   };
 
-  if (encounter.status !== "Signed" && encounter.status !== "Closed") return null;
+  if (!ownsAdmissionPanel || (encounter.status !== "Signed" && encounter.status !== "Closed")) return null;
 
   return (
-    <section className="search-panel admission-request-panel" aria-labelledby="admission-request-heading">
+    <section className="search-panel admission-request-panel" data-tenant-id={tenantId} data-hospital-id={hospitalId} data-encounter-id={encounter.id} aria-labelledby="admission-request-heading">
       <div className="section-heading">
         <div>
           <label>INPATIENT DISPOSITION</label>
