@@ -53,7 +53,7 @@ describe("ClinicalJourneyGuide", () => {
     renderGuide({ encounterStatus: "InProgress", identityConfirmed: false, canManageEncounter: true });
     expect(screen.getByText("Identity confirmation required")).toBeInTheDocument();
     expect(screen.getByText(/Verify the patient's identity before viewing history/)).toBeInTheDocument();
-    expect(screen.getByText("Confirm patient identity")).toHaveAttribute("aria-current", "step");
+    expect(screen.getByText("Confirm patient identity").closest("li")).toHaveAttribute("aria-current", "step");
     expect(screen.getByText(/Available after patient identity confirmation/)).toBeInTheDocument();
   });
 
@@ -77,7 +77,7 @@ describe("ClinicalJourneyGuide", () => {
     });
     expect(screen.getByText("Draft access only")).toBeInTheDocument();
     expect(screen.getByText(/Signing is not assigned to this membership/)).toBeInTheDocument();
-    expect(screen.getByText("Consultation note")).toHaveAttribute("aria-current", "step");
+    expect(screen.getByText("Consultation note").closest("li")).toHaveAttribute("aria-current", "step");
   });
 
   it("explains verified clinician prerequisites when signing permission is present", () => {
