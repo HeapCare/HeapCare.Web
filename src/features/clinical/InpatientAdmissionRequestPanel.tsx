@@ -16,6 +16,7 @@ interface InpatientAdmissionRequestPanelProps {
   hospitalId: string;
   encounter: Pick<OpdEncounter, "id" | "status">;
   departments: Department[];
+  isActive?: boolean;
 }
 
 function errorMessage(error: unknown): string {
@@ -44,7 +45,8 @@ export function InpatientAdmissionRequestPanel({
   tenantId,
   hospitalId,
   encounter,
-  departments
+  departments,
+  isActive = true
 }: InpatientAdmissionRequestPanelProps) {
   const [existingRequest, setExistingRequest] = useState<InpatientAdmissionRequest | null>(null);
   const [loadingExisting, setLoadingExisting] = useState(true);
@@ -61,6 +63,10 @@ export function InpatientAdmissionRequestPanel({
   const panelLeaseKey = JSON.stringify([tenantId, hospitalId, encounter.id]);
 
   useEffect(() => {
+    if (!isActive) {
+      setOwnsAdmissionPanel(false);
+      return;
+    }
     let lease = admissionPanelLeases.get(panelLeaseKey);
     if (!lease) {
       lease = { owner: panelInstanceId, waiters: new Map() };
@@ -89,10 +95,10 @@ export function InpatientAdmissionRequestPanel({
         current.waiters.delete(panelInstanceId);
       }
     };
-  }, [panelLeaseKey, panelInstanceId]);
+  }, [isActive, panelLeaseKey, panelInstanceId]);
 
   useEffect(() => {
-    if (!ownsAdmissionPanel || (encounter.status !== "Signed" && encounter.status !== "Closed")) return;
+    if (!isActive || !ownsAdmissionPanel || (encounter.status !== "Signed" && encounter.status !== "Closed")) return;
     let active = true;
     setLoadingExisting(true);
     setLookupError("");
@@ -112,7 +118,7 @@ export function InpatientAdmissionRequestPanel({
         if (active) setLoadingExisting(false);
       });
     return () => { active = false; };
-  }, [ownsAdmissionPanel, baseUrl, accessToken, tenantId, hospitalId, encounter.id, encounter.status]);
+  }, [isActive, ownsAdmissionPanel, baseUrl, accessToken, tenantId, hospitalId, encounter.id, encounter.status]);
 
   const requestIsActive = existingRequest?.status === "Pending" || existingRequest?.status === "Approved";
   const submit = async () => {
@@ -177,7 +183,7 @@ export function InpatientAdmissionRequestPanel({
     }
   };
 
-  if (!ownsAdmissionPanel || (encounter.status !== "Signed" && encounter.status !== "Closed")) return null;
+  if (!isActive || !ownsAdmissionPanel || (encounter.status !== "Signed" && encounter.status !== "Closed")) return null;
 
   return (
     <section className="search-panel admission-request-panel" data-tenant-id={tenantId} data-hospital-id={hospitalId} data-encounter-id={encounter.id} aria-labelledby="admission-request-heading">

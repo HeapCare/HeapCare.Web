@@ -123,6 +123,34 @@ describe("InpatientAdmissionRequestPanel", () => {
     await waitFor(() => expect(listMock).toHaveBeenCalledTimes(1));
   });
 
+  it("does not let an inactive workspace hold the panel lease from the active workspace", async () => {
+    render(
+      <>
+        <InpatientAdmissionRequestPanel
+          baseUrl="https://api.example.test"
+          accessToken="synthetic-token"
+          tenantId="tenant-1"
+          hospitalId="hospital-1"
+          encounter={{ id: "encounter-1", status: "Signed" }}
+          departments={departments}
+          isActive={false}
+        />
+        <InpatientAdmissionRequestPanel
+          baseUrl="https://api.example.test"
+          accessToken="synthetic-token"
+          tenantId="tenant-1"
+          hospitalId="hospital-1"
+          encounter={{ id: "encounter-1", status: "Signed" }}
+          departments={departments}
+          isActive
+        />
+      </>
+    );
+
+    expect(await screen.findByRole("region", { name: "Request inpatient admission" })).toBeInTheDocument();
+    await waitFor(() => expect(listMock).toHaveBeenCalledTimes(1));
+  });
+
   it("allows the requester to cancel a pending request with a required reason", async () => {
     listMock.mockResolvedValue({
       items: [createdRequest],
