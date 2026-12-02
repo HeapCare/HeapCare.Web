@@ -43,7 +43,7 @@ describe("QueueWorkspace",()=>{
     expect(screen.getByRole("button",{name:"Add to queue"})).toBeEnabled();
   });
   it("explains patient and Department prerequisites before walk-in and queue actions", () => {
-    const { rerender, props } = renderWorkspace({ hasSelectedPatient: false });
+    const { rerender, props } = renderWorkspace({ hasSelectedPatient: false, canReturnToReception: true });
     expect(screen.getByText("Select a patient in Reception before adding a walk-in to the queue.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Add to queue" })).toHaveAttribute("aria-describedby", "walkin-prerequisite");
 
