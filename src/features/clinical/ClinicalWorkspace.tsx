@@ -132,6 +132,29 @@ export function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,depar
   const canAmendEncounter=permissions.includes("encounter.amend");
   const editable=encounter?.status==="InProgress"&&identityConfirmed&&canManageEncounter;
   const setBusy=(busy:boolean)=>{setActionBusy(busy);onBusyChange(busy);};
+  function clearEncounterContext(){
+    // Invalidate any outstanding history response before removing the selected patient.
+    patientHistoryRequestVersion.current++;
+    setEncounter(null);
+    setClinicalPatient(null);
+    setIdentityConfirmed(false);
+    setPatientHistoryItems([]);
+    setPatientHistoryTotalCount(0);
+    setPatientHistoryPage(1);
+    setPatientHistoryLoading(false);
+    setPatientHistoryLoadingMore(false);
+    setPatientHistoryError("");
+    setChiefComplaint("");
+    setHistory("");
+    setExamination("");
+    setAssessment("");
+    setPlan("");
+    setCancelReason("");
+    setAmendmentReason("");
+    setAmendmentContent("");
+    setActionError("");
+    setActionSuccess("");
+  }
   function applyEncounter(value:OpdEncounter,patientValue:Patient|null=clinicalPatient,resetIdentity=false){
     setEncounter(value);setClinicalPatient(patientValue);if(resetIdentity)setIdentityConfirmed(false);setChiefComplaint(value.chiefComplaint??"");setHistory(value.history??"");
     setExamination(value.examination??"");setAssessment(value.assessment??"");setPlan(value.plan??"");
@@ -160,13 +183,13 @@ export function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,depar
   }
 
   async function refreshQueue(){
-    setLoadingQueue(true);setQueueError("");setEncounter(null);setClinicalPatient(null);setIdentityConfirmed(false);
+    setLoadingQueue(true);setQueueError("");clearEncounterContext();
     try{const result=await listQueue(baseUrl,accessToken,tenantId,hospitalId,departmentId,queueDate);setQueue(result.items);}
     catch(error){setQueue([]);setQueueError(getErrorMessage(error));}
     finally{setLoadingQueue(false);}
   }
   async function openEncounter(entry:QueueEntry){
-    setOpeningId(entry.id);setBusy(true);setActionError("");setActionSuccess("");
+    setOpeningId(entry.id);setBusy(true);clearEncounterContext();
     try{
       let value:OpdEncounter;
       try{value=await getOpdEncounterForQueue(baseUrl,accessToken,tenantId,hospitalId,entry.id);}
@@ -261,8 +284,8 @@ export function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,depar
     <div className="section-heading"><div><label>CLINICAL WORKSPACE</label><h2>Outpatient consultations</h2><p className="helper-text">Clinical records are separate from queue operations. A ClinicalUser membership may allow permitted OPD draft work. Signing and amendments additionally require a verified clinician identity, current professional credential and active hospital/department clinical privilege.</p></div></div>
     <div className="search-panel clinical-panel">
       <div className="appointment-grid">
-        <div><label htmlFor="clinical-department">Department</label><select id="clinical-department" value={departmentId} onChange={e=>{setDepartmentId(e.target.value);onDepartmentChange(e.target.value);setQueue([]);setEncounter(null);}} disabled={actionBusy||loadingQueue}><option value="">Select department</option>{departments.map(d=><option key={d.id} value={d.id}>{d.name}{d.code?" · "+d.code:""}</option>)}</select></div>
-        <div><label htmlFor="clinical-queue-date">Queue date</label><input id="clinical-queue-date" type="date" value={queueDate} onChange={e=>{setQueueDate(e.target.value);setQueue([]);setEncounter(null);}} disabled={actionBusy||loadingQueue}/></div>
+        <div><label htmlFor="clinical-department">Department</label><select id="clinical-department" value={departmentId} onChange={e=>{setDepartmentId(e.target.value);onDepartmentChange(e.target.value);setQueue([]);clearEncounterContext();}} disabled={actionBusy||loadingQueue}><option value="">Select department</option>{departments.map(d=><option key={d.id} value={d.id}>{d.name}{d.code?" · "+d.code:""}</option>)}</select></div>
+        <div><label htmlFor="clinical-queue-date">Queue date</label><input id="clinical-queue-date" type="date" value={queueDate} onChange={e=>{setQueueDate(e.target.value);setQueue([]);clearEncounterContext();}} disabled={actionBusy||loadingQueue}/></div>
       </div>
       {clinicalQueuePrerequisite && <ActionPrerequisiteHint id="clinical-queue-prerequisite">{clinicalQueuePrerequisite}</ActionPrerequisiteHint>}<div className="registration-actions"><button type="button" aria-describedby={clinicalQueuePrerequisite ? "clinical-queue-prerequisite" : undefined} onClick={refreshQueue} disabled={!departmentId||loadingQueue||actionBusy}>{loadingQueue?"Loading clinical queue…":"Refresh clinical queue"}</button></div>
       <p className="helper-text">The queue view contains operational tokens only. Patient identity and clinical details are not exposed in queue rows.</p>
