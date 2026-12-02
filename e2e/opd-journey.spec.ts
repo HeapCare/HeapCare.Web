@@ -832,8 +832,13 @@ test("authenticated workspace controls remain accessible across all persisted te
       const departmentSelector = page.getByRole("combobox", { name: "Working department" });
       await expect(departmentSelector).toBeVisible();
       await expect(departmentSelector).toBeEnabled();
+      const departmentSelectionKey =
+        "heapcare.workspace.departmentId." +
+        encodeURIComponent(JSON.stringify([tenantId, hospitalId, "https://identity.test", "opd-journey-user"]));
       await departmentSelector.selectOption("33000000-0000-4000-8000-000000000002");
       await expect(page.getByText("Department: Cardiology")).toBeVisible();
+      await expect.poll(() => page.evaluate(key => sessionStorage.getItem(key), departmentSelectionKey))
+        .toBe("33000000-0000-4000-8000-000000000002");
       await page.reload();
       await expect(page.getByRole("combobox", { name: "Working department" }))
         .toHaveValue("33000000-0000-4000-8000-000000000002");
