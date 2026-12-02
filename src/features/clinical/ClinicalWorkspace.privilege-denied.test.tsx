@@ -140,6 +140,45 @@ describe("ClinicalWorkspace clinical privilege denial", () => {
     signMock.mockRejectedValue(new ApiError(403));
   });
 
+  it("clears the previously confirmed patient context before opening another encounter, including when that request fails", async () => {
+    const secondQueueEntry: QueueEntry = {
+      ...queueEntry,
+      id: "queue-entry-b",
+      tokenNumber: 8
+    };
+    listQueueMock.mockResolvedValue({
+      items: [queueEntry, secondQueueEntry],
+      page: 1,
+      pageSize: 50,
+      totalCount: 2,
+      totalPages: 1
+    });
+    getEncounterMock.mockImplementation(async (_baseUrl, _token, _tenantId, _hospitalId, selectedQueueEntryId) => {
+      if (selectedQueueEntryId === queueEntry.id) return draftEncounter;
+      throw new Error("The selected encounter is unavailable.");
+    });
+
+    renderWorkspace();
+    fireEvent.click(screen.getByRole("button", { name: "Refresh clinical queue" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Open encounter for queue token 7" }));
+
+    const identityConfirmation = await screen.findByLabelText(
+      "I have verified the patient identity before documenting"
+    );
+    expect(screen.getByText("Synthetic Patient")).toBeInTheDocument();
+    fireEvent.click(identityConfirmation);
+
+    expect(await screen.findByRole("heading", { name: "OPD visit history" })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Open encounter for queue token 8" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("The selected encounter is unavailable.");
+    expect(screen.queryByText("Synthetic Patient")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("I have verified the patient identity before documenting")).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Consultation note" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "OPD visit history" })).not.toBeInTheDocument();
+  });
+
   it("saves the draft, keeps the encounter unsigned and explains the verified privilege requirement after signing is denied", async () => {
     renderWorkspace();
 
