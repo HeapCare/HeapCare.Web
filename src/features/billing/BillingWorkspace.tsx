@@ -45,7 +45,8 @@ export function BillingWorkspace({baseUrl,accessToken,tenantId,hospitalId,hospit
   const [businessDate,setBusinessDate]=useState(localBusinessDate());
   const [queueEntries,setQueueEntries]=useState<QueueEntry[]>([]);
   const [selectedQueueEntryId,setSelectedQueueEntryId]=useState("");
-  const [queueLoading,setQueueLoading]=useState(false);\n  const [visitsLoaded,setVisitsLoaded]=useState(false);
+  const [queueLoading,setQueueLoading]=useState(false);
+  const [visitsLoaded,setVisitsLoaded]=useState(false);
   const [serviceItems,setServiceItems]=useState<BillingServiceItem[]>([]);
   const [serviceItemsLoading,setServiceItemsLoading]=useState(canReadInvoice);
   const [invoice,setInvoice]=useState<BillingInvoice|null>(null);
