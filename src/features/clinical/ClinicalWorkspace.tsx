@@ -4,6 +4,7 @@ import { ClinicalQueueRow } from "./ClinicalQueueRow";
 import { PatientHistoryTimeline } from "./PatientHistoryTimeline";
 import { HistoricalEncounterNote } from "./HistoricalEncounterNote";
 import { PrescriptionWorkspace } from "./PrescriptionWorkspace";
+import { PatientPrescriptionHistory } from "./PatientPrescriptionHistory";
 import {
   ApiError,
   listQueue,
@@ -11,6 +12,7 @@ import {
   getOpdPatientHistoricalEncounter,
   getDepartmentPatient,
   listOpdPatientClinicalHistory,
+  listOpdPatientPrescriptionHistory,
   createOpdEncounterFromQueue,
   updateOpdEncounterNote,
   signOpdEncounter,
@@ -21,6 +23,7 @@ import {
   type OpdEncounterNoteInput,
   type OpdEncounterHistoryItem,
   type OpdEncounterHistoryNote,
+  type OpdPrescriptionHistoryItem,
   type Patient,
   type Department,
   type QueueEntry
@@ -81,6 +84,14 @@ export function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,depar
   const [historicalEncounterLoadingId,setHistoricalEncounterLoadingId]=useState<string|null>(null);
   const [historicalEncounterError,setHistoricalEncounterError]=useState("");
   const historicalEncounterRequestVersion=useRef(0);
+  const [prescriptionHistoryItems,setPrescriptionHistoryItems]=useState<OpdPrescriptionHistoryItem[]>([]);
+  const [prescriptionHistoryTotalCount,setPrescriptionHistoryTotalCount]=useState(0);
+  const [prescriptionHistoryPage,setPrescriptionHistoryPage]=useState(1);
+  const [prescriptionHistoryLoading,setPrescriptionHistoryLoading]=useState(false);
+  const [prescriptionHistoryLoadingMore,setPrescriptionHistoryLoadingMore]=useState(false);
+  const [prescriptionHistoryError,setPrescriptionHistoryError]=useState("");
+  const prescriptionHistoryRequestVersion=useRef(0);
+  const canViewHistoricalPrescriptions=permissions.includes("prescription.read")&&permissions.includes("patient.identity.read");
   const [openingId,setOpeningId]=useState("");
   const [actionBusy,setActionBusy]=useState(false);
   const [actionError,setActionError]=useState("");
@@ -140,6 +151,51 @@ export function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,depar
     encounter?.status,encounter?.amendments.length,
     clinicalPatient?.id,identityConfirmed
   ]);
+  useEffect(()=>{
+    if(!encounter||encounter.hospitalId!==hospitalId||!identityConfirmed||
+      !clinicalPatient||clinicalPatient.hospitalId!==hospitalId||
+      clinicalPatient.id!==encounter.patientId||!canViewHistoricalPrescriptions){
+      prescriptionHistoryRequestVersion.current++;
+      setPrescriptionHistoryItems([]);
+      setPrescriptionHistoryTotalCount(0);
+      setPrescriptionHistoryPage(1);
+      setPrescriptionHistoryLoading(false);
+      setPrescriptionHistoryLoadingMore(false);
+      setPrescriptionHistoryError("");
+      return;
+    }
+
+    let cancelled=false;
+    const requestVersion=++prescriptionHistoryRequestVersion.current;
+    setPrescriptionHistoryItems([]);
+    setPrescriptionHistoryTotalCount(0);
+    setPrescriptionHistoryPage(1);
+    setPrescriptionHistoryLoading(true);
+    setPrescriptionHistoryError("");
+
+    listOpdPatientPrescriptionHistory(
+      baseUrl,accessToken,tenantId,hospitalId,encounter.patientId,encounter.departmentId,1,25
+    ).then(page=>{
+      if(cancelled||requestVersion!==prescriptionHistoryRequestVersion.current)return;
+      setPrescriptionHistoryItems(page.items);
+      setPrescriptionHistoryTotalCount(page.totalCount);
+      setPrescriptionHistoryPage(page.page);
+    }).catch(error=>{
+      if(!cancelled&&requestVersion===prescriptionHistoryRequestVersion.current){
+        setPrescriptionHistoryError(getErrorMessage(error));
+      }
+    }).finally(()=>{
+      if(!cancelled&&requestVersion===prescriptionHistoryRequestVersion.current){
+        setPrescriptionHistoryLoading(false);
+      }
+    });
+
+    return ()=>{cancelled=true;if(prescriptionHistoryRequestVersion.current===requestVersion)prescriptionHistoryRequestVersion.current++;};
+  },[
+    baseUrl,accessToken,tenantId,hospitalId,
+    encounter?.id,encounter?.patientId,encounter?.departmentId,
+    clinicalPatient?.id,clinicalPatient?.hospitalId,identityConfirmed,canViewHistoricalPrescriptions
+  ]);
   const clinicalQueue=queue.filter(x=>x.status==="InProgress"||x.status==="Completed");
   const canManageEncounter=permissions.includes("encounter.manage");
   const canSignEncounter=permissions.includes("encounter.sign");
@@ -188,6 +244,7 @@ export function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,depar
   function clearEncounterContext(){
     // Invalidate any outstanding history response before removing the selected patient.
     patientHistoryRequestVersion.current++;
+    clearHistoricalPrescriptionHistory();
     clearHistoricalEncounter();
     setEncounter(null);
     setClinicalPatient(null);
@@ -235,6 +292,47 @@ export function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,depar
       setPatientHistoryPage(result.page);
     }catch(error){if(requestVersion===patientHistoryRequestVersion.current)setPatientHistoryError(getErrorMessage(error));}
     finally{if(requestVersion===patientHistoryRequestVersion.current)setPatientHistoryLoadingMore(false);}
+  }
+
+  function clearHistoricalPrescriptionHistory(){
+    prescriptionHistoryRequestVersion.current++;
+    setPrescriptionHistoryItems([]);
+    setPrescriptionHistoryTotalCount(0);
+    setPrescriptionHistoryPage(1);
+    setPrescriptionHistoryLoading(false);
+    setPrescriptionHistoryLoadingMore(false);
+    setPrescriptionHistoryError("");
+  }
+  async function loadMorePrescriptionHistory(){
+    if(!encounter||encounter.hospitalId!==hospitalId||!clinicalPatient||
+      clinicalPatient.hospitalId!==hospitalId||clinicalPatient.id!==encounter.patientId||
+      !identityConfirmed||!canViewHistoricalPrescriptions||
+      prescriptionHistoryLoading||prescriptionHistoryLoadingMore||
+      prescriptionHistoryItems.length>=prescriptionHistoryTotalCount)return;
+    const nextPage=prescriptionHistoryPage+1;
+    const requestVersion=prescriptionHistoryRequestVersion.current;
+    setPrescriptionHistoryLoadingMore(true);
+    setPrescriptionHistoryError("");
+    try{
+      const result=await listOpdPatientPrescriptionHistory(
+        baseUrl,accessToken,tenantId,hospitalId,encounter.patientId,encounter.departmentId,nextPage,25
+      );
+      if(requestVersion!==prescriptionHistoryRequestVersion.current)return;
+      setPrescriptionHistoryItems(current=>{
+        const known=new Set(current.map(item=>item.id));
+        return [...current,...result.items.filter(item=>!known.has(item.id))];
+      });
+      setPrescriptionHistoryTotalCount(result.totalCount);
+      setPrescriptionHistoryPage(result.page);
+    }catch(error){
+      if(requestVersion===prescriptionHistoryRequestVersion.current){
+        setPrescriptionHistoryError(getErrorMessage(error));
+      }
+    }finally{
+      if(requestVersion===prescriptionHistoryRequestVersion.current){
+        setPrescriptionHistoryLoadingMore(false);
+      }
+    }
   }
 
   async function openHistoricalEncounter(item:OpdEncounterHistoryItem){
@@ -382,7 +480,7 @@ export function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,depar
     </div>
     {encounter&&<div className="search-panel encounter-panel">
       <div className="encounter-heading"><div><label>ENCOUNTER RECORD</label><h3>Consultation note</h3><p className="helper-text">Started {new Date(encounter.startedAtUtc).toLocaleString()}</p></div><span className={"queue-status queue-status-"+encounter.status.toLowerCase()}>{encounter.status}</span></div>
-      {clinicalPatient&&<div className="clinical-patient-banner"><div><small>HOSPITAL REGISTRATION</small><strong>{patientName(clinicalPatient)}</strong><span>{clinicalPatient.dateOfBirth?"Date of birth: "+clinicalPatient.dateOfBirth:"Date of birth not recorded"}</span></div><span>Patient identity loaded from the selected hospital</span><label className="clinical-identity-confirm"><input type="checkbox" checked={identityConfirmed} onChange={e=>{setIdentityConfirmed(e.target.checked);if(!e.target.checked)clearHistoricalEncounter();}} disabled={actionBusy}/> I have verified the patient identity before documenting</label></div>}
+      {clinicalPatient&&<div className="clinical-patient-banner"><div><small>HOSPITAL REGISTRATION</small><strong>{patientName(clinicalPatient)}</strong><span>{clinicalPatient.dateOfBirth?"Date of birth: "+clinicalPatient.dateOfBirth:"Date of birth not recorded"}</span></div><span>Patient identity loaded from the selected hospital</span><label className="clinical-identity-confirm"><input type="checkbox" checked={identityConfirmed} onChange={e=>{setIdentityConfirmed(e.target.checked);if(!e.target.checked){clearHistoricalEncounter();clearHistoricalPrescriptionHistory();}}} disabled={actionBusy}/> I have verified the patient identity before documenting</label></div>}
       <p className="helper-text">Patient identity is retrieved through the hospital-scoped patient API. Do not copy clinical note text into general logs, URLs or support messages.</p>
       {!identityConfirmed&&<p className="inline-status" role="status">Verify the patient identity above to view or edit this encounter note.</p>}
       {identityConfirmed&&<>
@@ -398,6 +496,14 @@ export function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,depar
         currentEncounterId={encounter.id}
         onViewNote={openHistoricalEncounter}
       />
+      {canViewHistoricalPrescriptions&&<PatientPrescriptionHistory
+        items={prescriptionHistoryItems}
+        totalCount={prescriptionHistoryTotalCount}
+        loading={prescriptionHistoryLoading}
+        loadingMore={prescriptionHistoryLoadingMore}
+        error={prescriptionHistoryError}
+        onLoadMore={loadMorePrescriptionHistory}
+      />}
       {historicalEncounterError&&<p className="inline-error" role="alert">{historicalEncounterError}</p>}
       {historicalEncounter&&<HistoricalEncounterNote encounter={historicalEncounter} onClose={clearHistoricalEncounter}/>}
       {(permissions.includes("prescription.read") ||
