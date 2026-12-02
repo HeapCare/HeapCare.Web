@@ -143,6 +143,14 @@ export function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,depar
   const canSignEncounter=permissions.includes("encounter.sign");
   const canAmendEncounter=permissions.includes("encounter.amend");
   const canViewHistoricalNotes=permissions.includes("encounter.read")&&permissions.includes("patient.identity.read");
+  useEffect(()=>{
+    if(!identityConfirmed||!canViewHistoricalNotes){
+      historicalEncounterRequestVersion.current++;
+      setHistoricalEncounter(null);
+      setHistoricalEncounterLoadingId(null);
+      setHistoricalEncounterError("");
+    }
+  },[identityConfirmed,canViewHistoricalNotes,baseUrl,tenantId,hospitalId]);
   const editable=encounter?.status==="InProgress"&&identityConfirmed&&canManageEncounter;
   const setBusy=(busy:boolean)=>{setActionBusy(busy);onBusyChange(busy);};
   function clearHistoricalEncounter(){
@@ -182,7 +190,7 @@ export function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,depar
     setCancelReason("");setActionError("");setActionSuccess("");
   }
   async function loadMorePatientHistory(){
-    if(!encounter||!clinicalPatient||clinicalPatient.id!==encounter.patientId||!identityConfirmed||
+    if(!encounter||encounter.hospitalId!==hospitalId||!clinicalPatient||clinicalPatient.hospitalId!==hospitalId||clinicalPatient.id!==encounter.patientId||!identityConfirmed||
       patientHistoryLoading||patientHistoryLoadingMore||patientHistoryItems.length>=patientHistoryTotalCount)return;
     const nextPage=patientHistoryPage+1;
     const requestVersion=patientHistoryRequestVersion.current;
