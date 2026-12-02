@@ -174,7 +174,7 @@ describe("ClinicalWorkspace clinical privilege denial", () => {
     rerender(<ClinicalWorkspace {...props} isActive={true} />);
     expect(listQueueMock).toHaveBeenCalledTimes(1);
 
-    fireEvent.change(screen.getByLabelText("Queue date"), { target: { value: "2026-12-02" } });
+    fireEvent.change(screen.getByLabelText("Queue date"), { target: { value: "2026-12-01" } });
     await waitFor(() => expect(listQueueMock).toHaveBeenCalledTimes(2));
 
     rerender(<ClinicalWorkspace {...props} isActive={false} />);
