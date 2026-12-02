@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   approveInpatientAdmissionRequest,
@@ -206,4 +206,56 @@ describe("InpatientAdmissionDesk", () => {
     ));
     expect(await screen.findByText(/Bed placement is still a separate step/)).toBeInTheDocument();
   });
+
+  it("guides read-only members through the admission boundary without exposing bed actions", async () => {
+    renderDesk(["inpatient.read"]);
+
+    expect(await screen.findByText("Synthetic admission reason")).toBeInTheDocument();
+    const guide = screen.getByRole("region", { name: "Admission request workflow" });
+    expect(within(guide).getByRole("listitem", {
+      name: /Step 1: Review admission requests\. Reviewed/
+    })).toBeInTheDocument();
+    expect(within(guide).getByRole("listitem", {
+      name: /Step 2: Record a reasoned decision\. Access required/
+    })).toBeInTheDocument();
+    expect(within(guide).getByRole("listitem", {
+      name: /Step 4: Bed placement is separate\. Separate operation/
+    })).toBeInTheDocument();
+    expect(within(guide).getByText(/The occupancy board is read-only/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Approve admission" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Assign bed|Transfer bed/i })).not.toBeInTheDocument();
+  });
+
+  it("moves the admission guide from decision to episode confirmation after approval", async () => {
+    renderDesk();
+    expect(await screen.findByText("Synthetic admission reason")).toBeInTheDocument();
+
+    const guide = screen.getByRole("region", { name: "Admission request workflow" });
+    expect(within(guide).getByRole("listitem", {
+      name: /Step 2: Record a reasoned decision\. Next step/
+    })).toBeInTheDocument();
+    expect(within(guide).getByRole("listitem", {
+      name: /Step 3: Confirm the inpatient episode\. After approval/
+    })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByText("Review decision"));
+    fireEvent.change(screen.getByLabelText("Decision reason (required)"), {
+      target: { value: "Synthetic coordinator approval reason" }
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Approve admission" }));
+
+    expect(await screen.findByText(/Inpatient episode ADMISSION created/)).toBeInTheDocument();
+    await waitFor(() => {
+      expect(within(guide).getByRole("listitem", {
+        name: /Step 2: Record a reasoned decision\. Recorded/
+      })).toBeInTheDocument();
+      expect(within(guide).getByRole("listitem", {
+        name: /Step 3: Confirm the inpatient episode\. Episode created/
+      })).toBeInTheDocument();
+    });
+    expect(within(guide).getByRole("listitem", {
+      name: /Step 4: Bed placement is separate\. Separate operation/
+    })).toBeInTheDocument();
+  });
+
 });
