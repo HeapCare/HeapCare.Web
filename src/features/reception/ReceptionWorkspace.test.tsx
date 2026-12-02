@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 import type { ComponentProps } from "react";
 import { ReceptionWorkspace } from "./ReceptionWorkspace";
@@ -25,7 +26,7 @@ function renderWorkspace(overrides: Partial<ComponentProps<typeof ReceptionWorks
     onSelectPatient: vi.fn(),
     ...overrides
   };
-  return { ...render(<ReceptionWorkspace {...props}/>), props };
+  return { ...render(<MemoryRouter><ReceptionWorkspace {...props}/></MemoryRouter>), props };
 }
 
 describe("ReceptionWorkspace", () => {
@@ -66,6 +67,18 @@ describe("ReceptionWorkspace", () => {
 
     rerender(<ReceptionWorkspace {...props} canBookAppointments={false} />);
     expect(screen.queryByRole("button", { name: "Book appointment with selected patient" })).not.toBeInTheDocument();
+  });
+
+  it("shows the outpatient journey and only permitted next actions", () => {
+    renderWorkspace({
+      selectedPatientId: "patient-1",
+      canBookAppointments: true,
+      canStartWalkIn: true,
+      canAccessQueue: true
+    });
+    expect(screen.getByRole("region", { name: "Outpatient patient journey" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Book an appointment" })).toHaveAttribute("href", "/appointment-management#appointment-management");
+    expect(screen.getByRole("link", { name: "Register a walk-in" })).toHaveAttribute("href", "/queue#queue");
   });
 
   it("disables patient operations when hospital context is not selected", () => {
