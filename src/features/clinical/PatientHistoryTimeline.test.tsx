@@ -116,6 +116,24 @@ describe("PatientHistoryTimeline", () => {
     expect(onViewNote).toHaveBeenCalledWith(visits[0]);
   });
 
+  it("does not offer a duplicate historical-note action for the encounter already open in the workspace", () => {
+    render(
+      <PatientHistoryTimeline
+        items={visits}
+        totalCount={2}
+        loading={false}
+        loadingMore={false}
+        error=""
+        onLoadMore={vi.fn()}
+        canViewNotes
+        currentEncounterId={visits[0].id}
+        onViewNote={vi.fn()}
+      />
+    );
+
+    expect(screen.queryByRole("button", { name: /View signed note from/ })).not.toBeInTheDocument();
+  });
+
   it("does not show historical note actions when the chart permission gate is absent", () => {
     render(
       <PatientHistoryTimeline
