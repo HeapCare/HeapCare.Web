@@ -60,7 +60,7 @@ export function QueueWorkspace(props:QueueWorkspaceProps) {
           : bookedAppointment
             ? "An appointment is already booked. Return to Appointments to check the patient in when they arrive."
             : canManageQueue
-              ? "Walk-ins do not need an appointment. Add the selected patient below to create a queue entry."
+              ? `Walk-ins do not need an appointment. Add ${selectedPatientName} below to create a queue entry.`
               : "Choose the department and date below to review the live queue. Walk-in registration is not assigned to this membership."}
       actions={!hasSelectedPatient && canReturnToReception
         ? [{ label: "Return to Reception", to: "/reception#reception" }]
