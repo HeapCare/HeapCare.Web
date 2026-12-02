@@ -20,7 +20,7 @@ import { TenantMembershipManagement } from "../features/memberships/TenantMember
 import { TenantRoleManagement } from "../features/memberships/TenantRoleManagement";
 import { PlatformTenantManagement } from "../features/platform/PlatformTenantManagement";
 import { PlatformOnboarding } from "../features/platform/PlatformOnboarding";
-import { readWorkspaceSelection, resolveDepartmentSelection, resolveHospitalSelection, resolveTenantSelection, resolveTenantContextPermissions, writeWorkspaceSelection, WORKSPACE_TENANT_SELECTION_KEY, workspaceDepartmentSelectionKey, workspaceHospitalSelectionKey } from "./workspaceSelection";
+import { readWorkspaceSelection, resolveDefaultWorkspaceSection, resolveDepartmentSelection, resolveHospitalSelection, resolveTenantSelection, resolveTenantContextPermissions, writeWorkspaceSelection, WORKSPACE_TENANT_SELECTION_KEY, workspaceDepartmentSelectionKey, workspaceHospitalSelectionKey } from "./workspaceSelection";
 import { getCanonicalWorkspaceLocation, getRequestedWorkspaceSection, isWorkspaceModuleSection, resolveAuthorizedWorkspaceSection } from "./workspaceRoutes";
 import {
   ApiError,
@@ -419,8 +419,7 @@ function Workspace() {
   const allowedSectionKey = [
     isClinicalWorkspace ? "clinical" : "",
     canReadInpatientRequests ? "admissions" : "",
-    // Reception is the primary landing workspace for staff who can register/search
-    // patients; overview remains available as a secondary navigation destination.
+    // Role-based landing is resolved below; keep all authorized destinations available.
     canReadPatients ? "reception" : "",
     canViewOverview ? "overview" : "",
     canRegisterPatients ? "patient-registration" : "",
@@ -434,7 +433,7 @@ function Workspace() {
     canManageRoleDefinitions ? "roles" : "",
     isPlatformOperator ? "platform-tenants" : ""
   ].filter(Boolean).join("|");
-  const defaultActiveSection = allowedSectionKey.split("|")[0] || "";
+  const defaultActiveSection = resolveDefaultWorkspaceSection(selectedContext?.role ?? "", allowedSectionKey ? allowedSectionKey.split("|") : []);
   const activeWorkspaceTitle = activeSection === "overview" ? "Hospital workspace" : activeSection === "staff-management" ? "Staff and providers" : activeSection === "appointment-management" ? "Appointments" : activeSection === "appointments" ? "Appointment booking" : activeSection === "queue" ? "Queue operations" : activeSection === "billing" ? "Billing" : activeSection === "facilities" ? "Facility management" : activeSection === "mrn-policy" ? "MRN policy administration" : activeSection === "memberships" ? "Membership administration" : activeSection === "roles" ? "Roles and permissions" : activeSection === "platform-tenants" ? "Platform tenant administration" : activeSection === "patient-registration" ? "Patient registration" : activeSection === "admissions" ? "IPD admission requests" : activeSection === "clinical" || isClinicalWorkspace ? "Clinical workspace" : activeSection === "reception" || canReadPatients || !user ? "Reception workspace" : "Hospital workspace";
 
   useEffect(() => {
