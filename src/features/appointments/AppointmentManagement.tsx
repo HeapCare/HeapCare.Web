@@ -51,7 +51,7 @@ function providerName(staff: StaffProfile): string {
 
 export function AppointmentManagement({
   baseUrl, accessToken, tenantId, hospitalId, departments, departmentsLoading, preferredDepartmentId, isActive, canRead, canManage,
-  canReadStaff, canPublishAvailability, staffRevision = 0, onBusyChange, onDepartmentChange
+  canReadStaff, canPublishAvailability, staffRevision = 0, onBusyChange, onAppointmentUpdated, onDepartmentChange
 }: Props) {
   const [departmentId, setDepartmentId] = useState(preferredDepartmentId);
   const lastAutoLoadContext = useRef("");
