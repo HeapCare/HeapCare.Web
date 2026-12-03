@@ -4,7 +4,7 @@ import {
   listBillingServiceItems, listQueue, listStaffProfiles, listTenantMemberships
 } from "../../api/heapcare";
 import type { Appointment, DailyCollectionReport, Department, QueueEntry } from "../../api/heapcare";
-import { getTodayBusinessDate } from "./overviewDate";
+import { getTodayBusinessDate } from "../../utils/businessDate";
 import { getOverviewStartActions } from "./overviewStartActions";
 import { getOverviewRoleGuidance } from "./overviewRoleGuidance";
 import { getOverviewSetupRecommendation, type SetupCheck, type SetupCheckState } from "./overviewSetupRecommendation";
