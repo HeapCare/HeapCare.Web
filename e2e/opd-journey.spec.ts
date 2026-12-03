@@ -629,7 +629,7 @@ test("cancelling a booked appointment updates the selected patient journey and e
   await expect(page.getByRole("button", { name: "Appointment confirmed" })).toBeVisible();
 
   await page.getByRole("button", { name: "Load appointments" }).click();
-  await expect(page.getByText("Patient reference · patient- · Provider · provider")).toBeVisible();
+  await expect(page.locator(".appointment-record")).toContainText("Patient reference · 44000000 · Provider · cc000000");
   await page.getByRole("button", { name: "Cancel appointment" }).click();
   await page.getByRole("button", { name: "Confirm cancellation" }).click();
   await expect(page.getByText("Appointment cancelled.", { exact: true })).toBeVisible();
