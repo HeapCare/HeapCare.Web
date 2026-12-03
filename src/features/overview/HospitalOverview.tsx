@@ -5,6 +5,7 @@ import {
 } from "../../api/heapcare";
 import type { Appointment, DailyCollectionReport, Department, QueueEntry } from "../../api/heapcare";
 import { getOverviewStartActions } from "./overviewStartActions";
+import { getOverviewRoleGuidance } from "./overviewRoleGuidance";
 import { getOverviewSetupRecommendation, type SetupCheck, type SetupCheckState } from "./overviewSetupRecommendation";
 import "./overview.css";
 
@@ -317,6 +318,7 @@ export function HospitalOverview({
     canReadStaff,
     canManageMemberships
   });
+  const roleGuidance = getOverviewRoleGuidance(primaryRole);
 
   return <section className="section hospital-overview-section" id="overview">
     <div className="section-heading overview-heading">
@@ -333,14 +335,14 @@ export function HospitalOverview({
         <div>
           <span className="overview-setup-eyebrow">START HERE</span>
           <h3 id="overview-start-title">Start with your work</h3>
-          <p>Common starting points based on the access assigned to your current membership. These are navigation shortcuts, not a count of pending work.</p>
+          <p>{roleGuidance}</p>
         </div>
       </div>
       {startActions.length > 0
         ? <div className="overview-start-grid">
-            {startActions.map(action => (
-              <article className="overview-start-card" key={action.id}>
-                <div><strong>{action.title}</strong><p>{action.description}</p></div>
+            {startActions.map((action, index) => (
+              <article className={`overview-start-card${index === 0 ? " overview-start-card-primary" : ""}`} key={action.id}>
+                <div>{index === 0 && <span className="overview-start-recommended">RECOMMENDED FIRST STEP</span>}<strong>{action.title}</strong><p>{action.description}</p></div>
                 <a href={action.href}>Open workspace</a>
               </article>
             ))}
