@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 
+import { expandAvailableNavigationGroups } from "./navigation";
 type BrowserUser = { username: string; password: string };
 type BrowserManifest = {
   users?: Record<string, BrowserUser>;
@@ -58,6 +59,7 @@ test.describe.serial("real Keycloak doctor-to-IPD admission desk workflow", () =
     await page.locator("#tenant-select").selectOption(manifest.tenantAId!);
     await expect(page.locator("#hospital-select")).toHaveValue(manifest.hospitalAId!);
 
+    await expandAvailableNavigationGroups(page);
     await page.getByRole("link", { name: "Clinical workspace" }).click();
     await page.locator("#clinical-department").selectOption(manifest.departmentAId!);
     await page.locator("#clinical-queue-date").fill(manifest.ipdUiQueueDateLocal!);
@@ -204,6 +206,7 @@ test.describe.serial("real Keycloak doctor-to-IPD admission desk workflow", () =
     await expect(page.locator("#hospital-select")).toHaveValue(manifest.hospitalAId!);
     expect((await listResponse).status()).toBe(200);
 
+    await expandAvailableNavigationGroups(page);
     const admissionsLink = page.getByRole("link", { name: "IPD admissions" });
     await expect(admissionsLink).toBeVisible();
     await admissionsLink.click();
