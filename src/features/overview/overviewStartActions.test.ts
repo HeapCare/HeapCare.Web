@@ -31,6 +31,21 @@ describe("getOverviewStartActions", () => {
       .toEqual(["setup", "facilities", "staff", "memberships"]);
   });
 
+  it("keeps additional scoped capabilities visible after the primary role's preferred work", () => {
+    const actions = getOverviewStartActions("ClinicalUser", {
+      ...allCapabilities,
+      canReadPatients: false,
+      canRegisterPatients: false,
+      canReadAppointments: false,
+      canManageAppointments: false,
+      canReadQueue: false,
+      canReadFacilities: false,
+      canReadStaff: false,
+      canManageMemberships: false
+    });
+    expect(actions.map(action => action.id)).toEqual(["clinical", "billing"]);
+  });
+
   it("does not suggest tenant-scoped workspaces to a PlatformOperator", () => {
     expect(getOverviewStartActions("PlatformOperator", allCapabilities)).toEqual([]);
   });
