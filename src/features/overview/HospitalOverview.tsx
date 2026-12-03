@@ -318,7 +318,18 @@ export function HospitalOverview({
     canReadStaff,
     canManageMemberships
   });
-  const roleGuidance = getOverviewRoleGuidance(primaryRole);
+  const roleGuidance = getOverviewRoleGuidance(primaryRole, {
+    canReadPatients,
+    canRegisterPatients,
+    canReadAppointments,
+    canManageAppointments,
+    canReadQueue,
+    canReadClinical,
+    canReadBilling,
+    canReadFacilities,
+    canReadStaff,
+    canManageMemberships
+  });
 
   return <section className="section hospital-overview-section" id="overview">
     <div className="section-heading overview-heading">
