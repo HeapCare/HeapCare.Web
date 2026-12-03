@@ -5,6 +5,7 @@ import type { User } from "oidc-client-ts";
 import { isAuthenticationConfigured,userManager } from "../auth/oidc";
 import { BillingWorkspace } from "../features/billing/BillingWorkspace";
 import { ReceptionWorkspace } from "../features/reception/ReceptionWorkspace";
+import { PatientWorkspaceTabs } from "../features/reception/PatientWorkspaceTabs";
 import { PatientRegistrationWorkspace } from "../features/reception/PatientRegistrationWorkspace";
 import { AppointmentBookingWorkspace } from "../features/appointments/AppointmentBookingWorkspace";
 import { AppointmentManagement } from "../features/appointments/AppointmentManagement";
@@ -145,6 +146,9 @@ function Workspace() {
   const [selectedDepartmentId,setSelectedDepartmentId] = useState("");
   const [departmentListContextKey,setDepartmentListContextKey] = useState("");
   const [selectedPatient,setSelectedPatient] = useState<Patient|null>(null);
+  // In-memory patient shortcuts are intentionally not persisted to browser storage.
+  const [openPatientWorkspaces,setOpenPatientWorkspaces] = useState<Patient[]>([]);
+
   const [appointmentDate,setAppointmentDate] = useState(localDateToday());
   const [availabilitySessions,setAvailabilitySessions] = useState<AvailabilitySession[]>([]);
   const [availabilityLoading,setAvailabilityLoading] = useState(false);
@@ -394,6 +398,7 @@ function Workspace() {
   useEffect(() => {
     if (canReadPatients) return;
     setSelectedPatient(null);
+    setOpenPatientWorkspaces([]);
     setPatients([]);
     setPatientTotal(0);
     setPatientTotalPages(0);
@@ -405,10 +410,24 @@ function Workspace() {
   }, [canReadPatients]);
 
   useEffect(() => {
+    // Patient shortcuts are bound to the exact identity, tenant, hospital,
+    // department and effective permission set that authorized their selection.
+    // Any change invalidates the in-memory context; server authorization remains
+    // authoritative for every subsequent request.
+    clearPatientWorkspaceContext();
+  }, [
+    user?.profile.iss,
+    user?.profile.sub,
+    selectedTenantId,
+    selectedHospitalId,
+    selectedDepartmentId,
+    effectiveContextPermissions.join("|")
+  ]);
+
+  useEffect(() => {
     if (canReadPatientIdentifiers || patientSearchMode !== "mrn") return;
     setPatientSearchMode("name");
     setPatientQuery("");
-    setSelectedPatient(null);
     setPatients([]);
     setPatientTotal(0);
     setPatientTotalPages(0);
@@ -710,6 +729,7 @@ function Workspace() {
     try {
       const patient = await registerPatient(
         apiBaseUrl,user.access_token,selectedTenantId,selectedHospitalId,registrationInput());
+      if (canReadPatients) activatePatientWorkspace(patient);
       try {
         const identifier = await assignPatientMedicalRecordNumber(
           apiBaseUrl,user.access_token,selectedTenantId,selectedHospitalId,patient.id);
@@ -743,11 +763,51 @@ function Workspace() {
     setAdmissionRequestContext(null);
   }
 
+  function clearPatientWorkflowProgress() {
+    setAvailabilitySessions([]);
+    setSelectedSessionId("");
+    setSlots([]);
+    setSelectedSlotStart("");
+    setBookedAppointment(null);
+    setQueueEntry(null);
+    setQueueEntries([]);
+    setBookingError("");
+    setCheckInError("");
+    setWalkInError("");
+    setQueueError("");
+    setQueueActionError("");
+  }
+
+  function clearPatientWorkspaceContext() {
+    setSelectedPatient(null);
+    setOpenPatientWorkspaces([]);
+    clearPatientWorkflowProgress();
+  }
+
+  function activatePatientWorkspace(patient: Patient) {
+    if (!canReadPatients) return;
+    setOpenPatientWorkspaces(current => [
+      ...current.filter(item => item.id !== patient.id),
+      patient
+    ].slice(-5));
+    setSelectedPatient(patient);
+    clearPatientWorkflowProgress();
+  }
+
+  function closePatientWorkspace(patientId: string) {
+    const next = openPatientWorkspaces.filter(item => item.id !== patientId);
+    setOpenPatientWorkspaces(next);
+    if (selectedPatient?.id === patientId) {
+      setSelectedPatient(next[next.length - 1] ?? null);
+      clearPatientWorkflowProgress();
+    }
+  }
+
   function changeTenant(tenantId: string) {
     if (tenantId === selectedTenantId) return;
     writeWorkspaceSelection(WORKSPACE_TENANT_SELECTION_KEY, tenantId);
     setSelectedTenantId(tenantId);
-    setSelectedPatient(null); setAvailabilitySessions([]); setSlots([]); setBookedAppointment(null); setQueueEntry(null); setQueueEntries([]);
+    clearPatientWorkspaceContext();
     setSelectedHospitalId("");
     setHospitals([]);
     clearDepartmentContext();
@@ -766,7 +826,7 @@ function Workspace() {
     writeWorkspaceSelection(workspaceHospitalSelectionKey(selectedTenantId), hospitalId);
     setSelectedHospitalId(hospitalId);
     clearDepartmentContext();
-    setSelectedPatient(null); setAvailabilitySessions([]); setSlots([]); setBookedAppointment(null); setQueueEntry(null); setQueueEntries([]);
+    clearPatientWorkspaceContext();
     setPatients([]);
     setPatientTotal(0);
     setPatientTotalPages(0);
@@ -783,8 +843,9 @@ function Workspace() {
     if (departmentId && !departments.some(item => item.id === departmentId)) return;
 
     setSelectedDepartmentId(departmentId);
-    // Clear department-specific patient search results; the selected patient is
-    // retained only if the new department still grants patient.read (see below).
+    // An open patient workspace is bound to the department under which the
+    // patient was selected. Require a fresh selection after scope changes.
+    clearPatientWorkspaceContext();
     setPatients([]);
     setPatientTotal(0);
     setPatientTotalPages(0);
@@ -955,6 +1016,17 @@ function Workspace() {
           {selectedHospitalId && !departmentsLoading && !departmentsError && departments.length === 0 && <p className="inline-status">No departments are available in the selected hospital context.</p>}
         </section>
 
+        {canReadPatients && openPatientWorkspaces.length > 0 &&
+          (activeSection === "reception" || activeSection === "appointment-management" || activeSection === "queue") && (
+            <PatientWorkspaceTabs
+              patients={openPatientWorkspaces}
+              activePatientId={selectedPatient?.id ?? null}
+              disabled={isWorkflowBusy}
+              onSelectPatient={activatePatientWorkspace}
+              onClosePatient={closePatientWorkspace}
+            />
+          )}
+
         {canViewOverview && selectedHospital && selectedTenantId && user && apiBaseUrl && <div className="workspace-route" hidden={activeSection !== "overview"}><HospitalOverview
           baseUrl={apiBaseUrl}
           accessToken={user.access_token}
@@ -1080,7 +1152,6 @@ function Workspace() {
             onSearchModeChange={mode => {
               setPatientSearchMode(mode);
               setPatientQuery("");
-              setSelectedPatient(null);
               setHasSearched(false);
               setPatients([]);
               setPatientTotal(0);
@@ -1089,7 +1160,6 @@ function Workspace() {
             }}
             onQueryChange={query => {
               setPatientQuery(query);
-              setSelectedPatient(null);
               setHasSearched(false);
               setPatients([]);
               setPatientTotal(0);
@@ -1097,17 +1167,7 @@ function Workspace() {
               setSearchError("");
             }}
             onSearch={handlePatientSearch}
-            onSelectPatient={patient => {
-              setSelectedPatient(patient);
-              setAvailabilitySessions([]);
-              setSelectedSessionId("");
-              setSlots([]);
-              setSelectedSlotStart("");
-              setBookedAppointment(null);
-              setQueueEntry(null);
-              setBookingError("");
-              setWalkInError("");
-            }}
+            onSelectPatient={activatePatientWorkspace}
           />
         </div>}
 
