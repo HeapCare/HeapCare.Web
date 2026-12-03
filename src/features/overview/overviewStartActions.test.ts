@@ -35,7 +35,7 @@ describe("getOverviewStartActions", () => {
     expect(getOverviewStartActions("PlatformOperator", allCapabilities)).toEqual([]);
   });
 
-  it("never includes a workspace without its matching permission", () => {
+  it("does not expose the setup checklist from a role label when no setup capability is assigned", () => {
     const actions = getOverviewStartActions("HospitalAdmin", {
       ...allCapabilities,
       canReadPatients: false,
@@ -49,7 +49,21 @@ describe("getOverviewStartActions", () => {
       canReadStaff: false,
       canManageMemberships: false
     });
-    expect(actions.map(action => action.id)).toEqual(["setup"]);
+    expect(actions).toEqual([]);
+  });
+
+  it("offers the setup checklist to a custom role with scoped setup capabilities", () => {
+    const actions = getOverviewStartActions("CustomRole", {
+      ...allCapabilities,
+      canReadPatients: false,
+      canRegisterPatients: false,
+      canReadAppointments: false,
+      canManageAppointments: false,
+      canReadQueue: false,
+      canReadClinical: false,
+      canReadBilling: false
+    });
+    expect(actions.map(action => action.id)).toEqual(["facilities", "staff", "memberships", "setup"]);
   });
 
   it("does not expose the setup checklist as an admin action to ordinary clinical roles", () => {
