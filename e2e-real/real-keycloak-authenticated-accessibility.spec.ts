@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
+import { ensureTaskNavigationLinkVisible } from "./task-navigation";
 
 type BrowserUserCredentials = {
   username: string;
@@ -301,7 +302,7 @@ test("real Keycloak HospitalAdmin can create, edit and manage a custom tenant ro
   await tenantSelect.selectOption(tenantId!);
   await expect(tenantSelect).toHaveValue(tenantId!);
 
-  const roleNavigation = page.getByRole("link", { name: "Roles & permissions" });
+  const roleNavigation = await ensureTaskNavigationLinkVisible(page, "Roles & permissions");
   await expect(roleNavigation).toBeVisible();
   await roleNavigation.click();
   await expect(page.locator("#tenant-roles").getByRole("heading", { name: "Roles and permissions" })).toBeVisible();
