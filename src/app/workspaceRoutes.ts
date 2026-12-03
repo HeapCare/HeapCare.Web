@@ -40,6 +40,13 @@ export function isWorkspaceNavigationGroupActive(
   return WORKSPACE_NAVIGATION_GROUP_SECTIONS[group].includes(activeSection);
 }
 
+export function getWorkspaceNavigationGroupForSection(
+  activeSection: string
+): WorkspaceNavigationGroup | null {
+  return (Object.keys(WORKSPACE_NAVIGATION_GROUP_SECTIONS) as WorkspaceNavigationGroup[])
+    .find(group => WORKSPACE_NAVIGATION_GROUP_SECTIONS[group].includes(activeSection)) ?? null;
+}
+
 export function isWorkspaceModuleSection(value: string): value is WorkspaceModuleSection {
   return (WORKSPACE_MODULE_SECTIONS as readonly string[]).includes(value);
 }
