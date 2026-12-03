@@ -623,7 +623,7 @@ test("cancelling a booked appointment updates the selected patient journey and e
   await expect(page.getByRole("heading", { name: "Book a consultation" })).toBeVisible();
   await page.getByRole("button", { name: "Find available appointments" }).click();
   await page.getByLabel("Provider availability").selectOption(availabilitySessionId);
-  await page.getByRole("button", { name: "09:30, Available" }).click();
+  await page.getByRole("button", { name: /09:30.*Available/ }).click();
   await page.getByLabel("Visit reason (optional)").fill("Follow-up");
   await page.getByRole("button", { name: "Confirm appointment" }).click();
   await expect(page.getByText("Appointment confirmed")).toBeVisible();
@@ -645,8 +645,10 @@ test("cancelling a booked appointment updates the selected patient journey and e
   await assertNoHorizontalOverflow(page);
 
   await page.getByRole("link", { name: "Appointments", exact: true }).click();
-  await expect(page.getByText("Appointment cancelled")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Find available appointments" })).toBeEnabled();
+  await expect(page.locator(".appointment-section .arrival-success")).toContainText("Appointment cancelled");
+  await page.getByRole("button", { name: "Find available appointments" }).click();
+  await page.getByLabel("Provider availability").selectOption(availabilitySessionId);
+  await page.getByRole("button", { name: /09:30.*Available/ }).click();
   await expect(page.getByRole("button", { name: "Confirm appointment" })).toBeEnabled();
 });
 
