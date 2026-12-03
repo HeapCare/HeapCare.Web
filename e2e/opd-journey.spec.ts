@@ -503,15 +503,15 @@ test("staff-assisted OPD journey connects patient registration, walk-in, clinica
 
   api.setPermissions(billingPermissions);
   await page.reload();
-  const hospitalOperations = page.locator("details.nav-group").filter({
+  const hospitalOperations = page.locator(".nav-group").filter({
     has: page.getByText("Hospital operations", { exact: true })
   });
   await expect(hospitalOperations).toBeVisible();
-  const hospitalOperationsSummary = hospitalOperations.locator("summary");
-  if (!(await hospitalOperations.evaluate(element => element.hasAttribute("open")))) {
-    await hospitalOperationsSummary.click();
+  const hospitalOperationsToggle = hospitalOperations.getByRole("button", { name: "Hospital operations" });
+  if ((await hospitalOperationsToggle.getAttribute("aria-expanded")) !== "true") {
+    await hospitalOperationsToggle.click();
   }
-  await expect(hospitalOperations).toHaveAttribute("open", "");
+  await expect(hospitalOperationsToggle).toHaveAttribute("aria-expanded", "true");
   await page.getByRole("link", { name: "Billing", exact: true }).click();
   await expect(page.getByRole("heading", { name: "OPD billing and settlement" })).toBeVisible();
   await assertNoHorizontalOverflow(page);
@@ -855,58 +855,59 @@ test("authenticated workspace controls remain accessible across all persisted te
       await page.getByRole("combobox", { name: "Working department" }).selectOption(departmentId);
       await expect(page.getByText("Department: Medicine")).toBeVisible();
 
-      const patientJourney = primaryNavigation.locator("details.nav-group").filter({
+      const patientJourney = primaryNavigation.locator(".nav-group").filter({
         has: page.getByText("Patient journey", { exact: true })
       });
       await expect(patientJourney).toBeVisible();
-      await expect(patientJourney.locator("summary")).toBeVisible();
-      if (!(await patientJourney.evaluate(element => element.hasAttribute("open")))) {
-        await patientJourney.locator("summary").click();
+      const patientJourneyToggle = patientJourney.getByRole("button", { name: "Patient journey" });
+      await expect(patientJourneyToggle).toBeVisible();
+      if ((await patientJourneyToggle.getAttribute("aria-expanded")) !== "true") {
+        await patientJourneyToggle.click();
       }
-      await expect(patientJourney).toHaveAttribute("open", "");
+      await expect(patientJourneyToggle).toHaveAttribute("aria-expanded", "true");
       await expect(patientJourney.getByRole("link", { name: "Reception", exact: true })).toBeVisible();
       await expect(patientJourney.getByRole("link", { name: "Patient registration", exact: true })).toBeVisible();
       await expect(patientJourney.getByRole("link", { name: "Appointments", exact: true })).toBeVisible();
       await expect(patientJourney.getByRole("link", { name: "Queue", exact: true })).toBeVisible();
       await expect(primaryNavigation.getByText("Hospital operations", { exact: true })).toBeVisible();
       await expect(primaryNavigation.getByText("Administration", { exact: true })).toBeVisible();
-      await expect(primaryNavigation.locator("details.nav-group").filter({
+      await expect(primaryNavigation.locator(".nav-group").filter({
         has: page.getByText("Clinical care", { exact: true })
       })).toHaveCount(0);
     }
 
     if (profile.role === "FacilityManager" || profile.role === "FacilityViewer") {
-      await expect(primaryNavigation.locator("details.nav-group").filter({
+      await expect(primaryNavigation.locator(".nav-group").filter({
         has: page.getByText("Hospital operations", { exact: true })
       })).toBeVisible();
-      await expect(primaryNavigation.locator("details.nav-group").filter({
+      await expect(primaryNavigation.locator(".nav-group").filter({
         has: page.getByText("Patient journey", { exact: true })
       })).toHaveCount(0);
-      await expect(primaryNavigation.locator("details.nav-group").filter({
+      await expect(primaryNavigation.locator(".nav-group").filter({
         has: page.getByText("Administration", { exact: true })
       })).toHaveCount(0);
     }
 
     if (profile.role === "PatientRegistrar") {
-      const patientJourney = primaryNavigation.locator("details.nav-group").filter({
+      const patientJourney = primaryNavigation.locator(".nav-group").filter({
         has: page.getByText("Patient journey", { exact: true })
       });
       await expect(patientJourney).toBeVisible();
-      await expect(patientJourney).toHaveAttribute("open", "");
+      await expect(patientJourney.getByRole("button", { name: "Patient journey" })).toHaveAttribute("aria-expanded", "true");
       await expect(primaryNavigation.getByText("Hospital operations", { exact: true })).toBeVisible();
-      await expect(primaryNavigation.locator("details.nav-group").filter({
+      await expect(primaryNavigation.locator(".nav-group").filter({
         has: page.getByText("Clinical care", { exact: true })
       })).toHaveCount(0);
     }
 
     if (profile.role === "ClinicalUser") {
-      const clinicalCare = primaryNavigation.locator("details.nav-group").filter({
+      const clinicalCare = primaryNavigation.locator(".nav-group").filter({
         has: page.getByText("Clinical care", { exact: true })
       });
       await expect(clinicalCare).toBeVisible();
-      await expect(clinicalCare).toHaveAttribute("open", "");
+      await expect(clinicalCare.getByRole("button", { name: "Clinical care" })).toHaveAttribute("aria-expanded", "true");
       await expect(clinicalCare.getByRole("link", { name: "Clinical workspace", exact: true })).toBeVisible();
-      await expect(primaryNavigation.locator("details.nav-group").filter({
+      await expect(primaryNavigation.locator(".nav-group").filter({
         has: page.getByText("Patient journey", { exact: true })
       })).toHaveCount(0);
     }
