@@ -849,8 +849,11 @@ function Workspace() {
     <aside className="sidebar">
       <div className="brand"><b>C</b><span>HeapCare<small>HOSPITAL WORKSPACE</small></span></div>
       <nav aria-label="Primary navigation">
-        {(canReadPatients || canRegisterPatients || canReadAppointments || canManageAppointments || canPublishAvailability || (canReadQueue && !isClinicalWorkspace)) && <details className="nav-group" open={expandedNavigationGroups.has("patient-journey")} onToggle={event => setNavigationGroupOpen("patient-journey", event.currentTarget.open)}>
-          <summary id="nav-patient-journey" className="nav-group-label" aria-controls="nav-patient-journey-links">Patient journey</summary>
+        {(canReadPatients || canRegisterPatients || canReadAppointments || canManageAppointments || canPublishAvailability || (canReadQueue && !isClinicalWorkspace)) && <details className="nav-group" open={expandedNavigationGroups.has("patient-journey")}>
+          <summary id="nav-patient-journey" className="nav-group-label" aria-controls="nav-patient-journey-links" onClick={event => {
+              event.preventDefault();
+              setNavigationGroupOpen("patient-journey", !expandedNavigationGroups.has("patient-journey"));
+            }}>Patient journey</summary>
           <div className="nav-group-links" id="nav-patient-journey-links">
             {canReadPatients && <Link className={activeSection === "reception" ? "selected" : undefined} aria-current={activeSection === "reception" ? "location" : undefined} to="/reception#reception">Reception</Link>}
             {canRegisterPatients && <Link className={activeSection === "patient-registration" ? "selected" : undefined} aria-current={activeSection === "patient-registration" ? "location" : undefined} to="/patient-registration#patient-registration">Patient registration</Link>}
@@ -858,23 +861,32 @@ function Workspace() {
             {canReadQueue && !isClinicalWorkspace && <Link className={activeSection === "queue" ? "selected" : undefined} aria-current={activeSection === "queue" ? "location" : undefined} to="/queue#queue">Queue</Link>}
           </div>
         </details>}
-        {(isClinicalWorkspace || canReadInpatientRequests) && <details className="nav-group" open={expandedNavigationGroups.has("clinical-care")} onToggle={event => setNavigationGroupOpen("clinical-care", event.currentTarget.open)}>
-          <summary id="nav-clinical-care" className="nav-group-label" aria-controls="nav-clinical-care-links">Clinical care</summary>
+        {(isClinicalWorkspace || canReadInpatientRequests) && <details className="nav-group" open={expandedNavigationGroups.has("clinical-care")}>
+          <summary id="nav-clinical-care" className="nav-group-label" aria-controls="nav-clinical-care-links" onClick={event => {
+              event.preventDefault();
+              setNavigationGroupOpen("clinical-care", !expandedNavigationGroups.has("clinical-care"));
+            }}>Clinical care</summary>
           <div className="nav-group-links" id="nav-clinical-care-links">
             {isClinicalWorkspace && <Link className={activeSection === "clinical" ? "selected" : undefined} aria-current={activeSection === "clinical" ? "location" : undefined} to="/clinical#clinical">Clinical workspace</Link>}
             {canReadInpatientRequests && <Link className={activeSection === "admissions" ? "selected" : undefined} aria-current={activeSection === "admissions" ? "location" : undefined} to="/admissions#admissions">IPD admissions</Link>}
           </div>
         </details>}
-        {(canViewOverview || canReadBilling || canReadFacilities) && <details className="nav-group" open={expandedNavigationGroups.has("hospital-operations")} onToggle={event => setNavigationGroupOpen("hospital-operations", event.currentTarget.open)}>
-          <summary id="nav-hospital-operations" className="nav-group-label" aria-controls="nav-hospital-operations-links">Hospital operations</summary>
+        {(canViewOverview || canReadBilling || canReadFacilities) && <details className="nav-group" open={expandedNavigationGroups.has("hospital-operations")}>
+          <summary id="nav-hospital-operations" className="nav-group-label" aria-controls="nav-hospital-operations-links" onClick={event => {
+              event.preventDefault();
+              setNavigationGroupOpen("hospital-operations", !expandedNavigationGroups.has("hospital-operations"));
+            }}>Hospital operations</summary>
           <div className="nav-group-links" id="nav-hospital-operations-links">
             {canViewOverview && <Link className={activeSection === "overview" ? "selected" : undefined} aria-current={activeSection === "overview" ? "location" : undefined} to="/overview#overview">Overview</Link>}
             {canReadBilling && <Link className={activeSection === "billing" ? "selected" : undefined} aria-current={activeSection === "billing" ? "location" : undefined} to="/billing#billing">Billing</Link>}
             {canReadFacilities && <Link className={activeSection === "facilities" ? "selected" : undefined} aria-current={activeSection === "facilities" ? "location" : undefined} to="/facilities#facilities">Facilities</Link>}
           </div>
         </details>}
-        {(canReadStaff || canManageStaff || (canAccessIdentifierPolicy && !!selectedHospitalId) || canManageMemberships || canManageRoleDefinitions) && <details className="nav-group" open={expandedNavigationGroups.has("administration")} onToggle={event => setNavigationGroupOpen("administration", event.currentTarget.open)}>
-          <summary id="nav-administration" className="nav-group-label" aria-controls="nav-administration-links">Administration</summary>
+        {(canReadStaff || canManageStaff || (canAccessIdentifierPolicy && !!selectedHospitalId) || canManageMemberships || canManageRoleDefinitions) && <details className="nav-group" open={expandedNavigationGroups.has("administration")}>
+          <summary id="nav-administration" className="nav-group-label" aria-controls="nav-administration-links" onClick={event => {
+              event.preventDefault();
+              setNavigationGroupOpen("administration", !expandedNavigationGroups.has("administration"));
+            }}>Administration</summary>
           <div className="nav-group-links" id="nav-administration-links">
             {(canReadStaff || canManageStaff) && <Link className={activeSection === "staff-management" ? "selected" : undefined} aria-current={activeSection === "staff-management" ? "location" : undefined} to="/staff-management#staff-management">Staff</Link>}
             {canAccessIdentifierPolicy && selectedHospitalId && <Link className={activeSection === "mrn-policy" ? "selected" : undefined} aria-current={activeSection === "mrn-policy" ? "location" : undefined} to="/mrn-policy#mrn-policy">MRN policy</Link>}
@@ -882,8 +894,11 @@ function Workspace() {
             {canManageRoleDefinitions && <Link className={activeSection === "roles" ? "selected" : undefined} aria-current={activeSection === "roles" ? "location" : undefined} to="/roles#roles">Roles &amp; permissions</Link>}
           </div>
         </details>}
-        {isPlatformOperator && <details className="nav-group" open={expandedNavigationGroups.has("platform")} onToggle={event => setNavigationGroupOpen("platform", event.currentTarget.open)}>
-          <summary id="nav-platform" className="nav-group-label" aria-controls="nav-platform-links">Platform</summary>
+        {isPlatformOperator && <details className="nav-group" open={expandedNavigationGroups.has("platform")}>
+          <summary id="nav-platform" className="nav-group-label" aria-controls="nav-platform-links" onClick={event => {
+              event.preventDefault();
+              setNavigationGroupOpen("platform", !expandedNavigationGroups.has("platform"));
+            }}>Platform</summary>
           <div className="nav-group-links" id="nav-platform-links">
             <Link className={activeSection === "platform-tenants" ? "selected" : undefined} aria-current={activeSection === "platform-tenants" ? "location" : undefined} to="/platform-tenants#platform-tenants">Tenant lifecycle</Link>
           </div>
