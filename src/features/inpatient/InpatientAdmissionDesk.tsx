@@ -53,6 +53,8 @@ export function InpatientAdmissionDesk({
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("Pending");
   const [requests, setRequests] = useState<InpatientAdmissionRequest[]>([]);
   const [totalCount, setTotalCount] = useState(0);
+  const [requestPage, setRequestPage] = useState(1);
+  const [requestTotalPages, setRequestTotalPages] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [refreshVersion, setRefreshVersion] = useState(0);
@@ -135,23 +137,26 @@ export function InpatientAdmissionDesk({
       tenantId,
       hospitalId,
       statusFilter || undefined,
-      1,
+      requestPage,
       50
     ).then(page => {
       if (!active) return;
       setRequests(page.items);
       setTotalCount(page.totalCount);
+      setRequestTotalPages(page.totalPages);
+      if (page.totalPages > 0 && requestPage > page.totalPages) setRequestPage(page.totalPages);
     }).catch(loadError => {
       if (active) {
         setRequests([]);
         setTotalCount(0);
+        setRequestTotalPages(0);
         setError(errorMessage(loadError));
       }
     }).finally(() => {
       if (active) setLoading(false);
     });
     return () => { active = false; };
-  }, [baseUrl, accessToken, tenantId, hospitalId, statusFilter, refreshVersion]);
+  }, [baseUrl, accessToken, tenantId, hospitalId, statusFilter, requestPage, refreshVersion]);
 
   useEffect(() => {
     if (!canReadBedBoard) {
@@ -318,7 +323,7 @@ export function InpatientAdmissionDesk({
         <div className="appointment-grid">
           <div>
             <label htmlFor="ipd-request-status">Request status</label>
-            <select id="ipd-request-status" value={statusFilter} onChange={event => setStatusFilter(event.target.value as StatusFilter)}>
+            <select id="ipd-request-status" value={statusFilter} onChange={event => { setStatusFilter(event.target.value as StatusFilter); setRequestPage(1); }}>
               <option value="Pending">Pending</option>
               <option value="Approved">Approved</option>
               <option value="Rejected">Rejected</option>
@@ -335,7 +340,13 @@ export function InpatientAdmissionDesk({
         {actionError && <p className="inline-error" role="alert">{actionError}</p>}
         {notice && <p className="registration-success" role="status">{notice}</p>}
         {loading && <p className="inline-status" role="status">Loading admission requests…</p>}
-        {!loading && !error && requests.length === 0 && <p className="inline-status">No admission requests match this filter.</p>}
+        {!loading && !error && requests.length === 0 && (
+          <p className="inline-status">
+            {totalCount === 0
+              ? "No admission requests match this filter."
+              : "No requests are available on this page. Return to the previous page or refresh the list."}
+          </p>
+        )}
         {!loading && !error && requests.map(request => {
           const sourceDepartment = departments.find(item => item.id === request.sourceDepartmentId);
           const requestedDepartment = request.requestedDepartmentId
@@ -385,6 +396,17 @@ export function InpatientAdmissionDesk({
             </article>
           );
         })}
+        {!loading && !error && requestTotalPages > 1 && (
+          <div className="registration-actions" role="group" aria-label="Admission request pages">
+            <button type="button" onClick={() => setRequestPage(value => Math.max(1, value - 1))} disabled={loading || !!actingId || requestPage <= 1}>
+              Previous requests
+            </button>
+            <span className="helper-text" aria-live="polite">Page {requestPage} of {requestTotalPages}</span>
+            <button type="button" onClick={() => setRequestPage(value => Math.min(requestTotalPages, value + 1))} disabled={loading || !!actingId || requestPage >= requestTotalPages}>
+              Next requests
+            </button>
+          </div>
+        )}
       </div>
     </section>
   );
