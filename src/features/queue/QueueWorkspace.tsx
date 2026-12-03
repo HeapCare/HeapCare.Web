@@ -12,6 +12,7 @@ export interface QueueWorkspaceProps {
 }
 export function QueueWorkspace(props:QueueWorkspaceProps) {
   const {hasSelectedPatient,canReturnToReception=false,canCheckInAppointment=false,selectedPatientName,selectedDepartmentName,selectedDepartmentId,departments,departmentsLoading,isActive,hospitalTimeZone,walkInLoading,walkInError,queueEntry,bookedAppointment,queueDate,queueLoading,queueError,canManageQueue,canReadQueue,queueEntries,queueActionReason,queueActionError,queueActionLoadingId,onHospitalTimeZoneChange,onWalkIn,onDepartmentChange,onQueueDateChange,onLoadQueue,onQueueActionReasonChange,onQueueAction}=props;
+  const appointmentCancelled = bookedAppointment?.status.toLowerCase() === "cancelled";
   const walkInPrerequisite = !hasSelectedPatient
     ? canReturnToReception
       ? "Select a patient in Reception before adding a walk-in to the queue."
@@ -52,7 +53,7 @@ export function QueueWorkspace(props:QueueWorkspaceProps) {
     {(canManageQueue || canReadQueue) && <PatientJourneyProgress
       activeStep={!hasSelectedPatient ? "patient" : "queue"}
       patientStatus={hasSelectedPatient ? "selected" : "needed"}
-      visitStatus={bookedAppointment ? "appointment-booked" : queueEntry && !bookedAppointment ? "walk-in" : "not-started"}
+      visitStatus={appointmentCancelled ? "cancelled" : bookedAppointment ? "appointment-booked" : queueEntry && !bookedAppointment ? "walk-in" : "not-started"}
       queueStatus={queueEntry?.status}
       queueTokenNumber={queueEntry?.tokenNumber}
       helperText={!hasSelectedPatient
@@ -63,18 +64,22 @@ export function QueueWorkspace(props:QueueWorkspaceProps) {
           : "Choose the department and date below to review the queue. A patient does not need to be selected for queue review."
         : queueEntry
           ? "The patient has a queue token. Use the department queue below to follow status and authorized actions."
-          : bookedAppointment
-            ? canCheckInAppointment
-            ? "An appointment is already booked. Return to Appointments to check the patient in when they arrive."
-            : "An appointment is already booked, but check-in is not assigned to this membership. Ask an authorized appointments user to complete arrival check-in."
-            : canManageQueue
+          : appointmentCancelled
+            ? "The appointment was cancelled. Confirm the patient still needs a visit, then register a walk-in below when appropriate."
+            : bookedAppointment
+              ? canCheckInAppointment
+                ? "An appointment is already booked. Return to Appointments to check the patient in when they arrive."
+                : "An appointment is already booked, but check-in is not assigned to this membership. Ask an authorized appointments user to complete arrival check-in."
+              : canManageQueue
               ? `Walk-ins do not need an appointment. Add ${selectedPatientName} below to create a queue entry.`
               : "Choose the department and date below to review the live queue. Walk-in registration is not assigned to this membership."}
       actions={!hasSelectedPatient && canManageQueue && canReturnToReception
         ? [{ label: "Return to Reception", to: "/reception#reception" }]
-        : hasSelectedPatient && bookedAppointment && !queueEntry && canCheckInAppointment
-          ? [{ label: "Return to appointment check-in", to: "/appointment-management#appointment-management" }]
-          : []}
+        : hasSelectedPatient && appointmentCancelled && !queueEntry && canCheckInAppointment
+          ? [{ label: "Book another appointment", to: "/appointment-management#appointment-management" }]
+          : hasSelectedPatient && bookedAppointment && !queueEntry && canCheckInAppointment
+            ? [{ label: "Return to appointment check-in", to: "/appointment-management#appointment-management" }]
+            : []}
     />}
     {canManageQueue&&<section className="section walkin-section"><div className="section-heading"><div><label>WALK-IN ARRIVAL</label><h2>Register a walk-in</h2><p className="helper-text">Walk-ins are registered directly into the department queue. The API assigns the token.</p></div></div>
       <div className="search-panel walkin-panel">
