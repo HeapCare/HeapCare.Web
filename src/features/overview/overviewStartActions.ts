@@ -92,6 +92,13 @@ const ROLE_PRIORITY: Record<string, readonly string[]> = {
   FacilityViewer: ["facilities", "setup", "appointments", "queue"]
 };
 
+// Built-in role order is a preference, not a filter. Capabilities added through
+// other active assignments remain discoverable after the primary job's tasks.
+const DEFAULT_ACTION_ORDER = [
+  "patientSearch", "appointments", "queue", "clinical", "billing",
+  "facilities", "staff", "memberships", "setup"
+] as const;
+
 export function getOverviewStartActions(
   primaryRole: string,
   capabilities: OverviewWorkspaceCapabilities,
@@ -109,10 +116,15 @@ export function getOverviewStartActions(
     memberships: capabilities.canManageMemberships,
     setup: capabilities.canReadFacilities || capabilities.canReadStaff || capabilities.canManageMemberships
   };
-  const priority = ROLE_PRIORITY[primaryRole] ?? [
-    "patientSearch", "appointments", "queue", "clinical", "billing", "facilities", "staff", "memberships", "setup"
+  // Platform operations are a separate control plane, never a hospital shortcut list.
+  if (primaryRole === "PlatformOperator") return [];
+
+  const priority = ROLE_PRIORITY[primaryRole] ?? DEFAULT_ACTION_ORDER;
+  const orderedKeys = [
+    ...priority,
+    ...DEFAULT_ACTION_ORDER.filter(key => !priority.includes(key))
   ];
-  return priority
+  return orderedKeys
     .filter(key => allowed[key])
     .slice(0, Math.max(0, maximum))
     .map(key => ACTIONS[key]);
