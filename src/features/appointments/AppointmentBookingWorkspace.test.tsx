@@ -69,8 +69,8 @@ describe("AppointmentBookingWorkspace",()=>{
     const visitStep = screen.getByText("Appointment or walk-in").closest("li");
     expect(visitStep).toHaveClass("patient-journey-step-stopped");
     expect(visitStep).not.toHaveAttribute("aria-current");
-    expect(screen.getByText("Appointment cancelled")).toBeInTheDocument();
-    expect(screen.getByText(/Search for another slot or register a walk-in/)).toBeInTheDocument();
+    const cancellationBanner = screen.getByText(/Search for another slot or register a walk-in/).closest(".arrival-success");
+    expect(cancellationBanner).toHaveTextContent("Appointment cancelled");
     expect(screen.queryByText("Appointment confirmed")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Confirm appointment" })).toBeEnabled();
     expect(screen.getByRole("link", { name: "Register a walk-in instead" })).toHaveAttribute("href", "/queue#queue");
