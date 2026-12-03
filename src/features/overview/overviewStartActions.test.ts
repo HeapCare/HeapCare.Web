@@ -81,15 +81,21 @@ describe("getOverviewStartActions", () => {
     expect(actions.map(action => action.id)).toEqual(["facilities", "staff", "memberships", "setup"]);
   });
 
-  it("does not expose the setup checklist as an admin action to ordinary clinical roles", () => {
-    expect(getOverviewStartActions("ClinicalUser", {
+  it("does not expose the setup checklist to a clinical-only assignment", () => {
+    const actions = getOverviewStartActions("ClinicalUser", {
       ...allCapabilities,
-      canReadClinical: false,
-      canReadQueue: false,
       canReadPatients: false,
+      canRegisterPatients: false,
       canReadAppointments: false,
-      canManageAppointments: false
-    })).toEqual([]);
+      canManageAppointments: false,
+      canReadQueue: false,
+      canReadClinical: true,
+      canReadBilling: false,
+      canReadFacilities: false,
+      canReadStaff: false,
+      canManageMemberships: false
+    });
+    expect(actions.map(action => action.id)).toEqual(["clinical"]);
   });
 
   it("caps the number of actions and handles an unknown role safely", () => {
