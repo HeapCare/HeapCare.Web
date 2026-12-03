@@ -33,6 +33,11 @@ type BrowserUserManifest = {
   clinicalQueueTokenNumber?: number;
   clinicalQueueDateLocal?: string;
   clinicalPatientFamilyName?: string;
+  clinicalPatientId?: string;
+  clinicalHistoryQueueEntryId?: string;
+  clinicalHistoryQueueTokenNumber?: number;
+  clinicalHistoryQueueDateLocal?: string;
+  clinicalHistoryEncounterId?: string;
   prescriptionQueueEntryId?: string;
   prescriptionQueueTokenNumber?: number;
   prescriptionQueueDateLocal?: string;
@@ -358,6 +363,11 @@ for (const roleCase of persistedRoleBrowserCases) {
       expect(manifest.clinicalQueueTokenNumber).toBeTruthy();
       expect(manifest.clinicalQueueDateLocal).toBeTruthy();
       expect(manifest.clinicalPatientFamilyName).toBeTruthy();
+      expect(manifest.clinicalPatientId).toBeTruthy();
+      expect(manifest.clinicalHistoryQueueEntryId).toBeTruthy();
+      expect(manifest.clinicalHistoryQueueTokenNumber).toBeTruthy();
+      expect(manifest.clinicalHistoryQueueDateLocal).toBeTruthy();
+      expect(manifest.clinicalHistoryEncounterId).toBeTruthy();
 
       await page.getByRole("link", { name: "Clinical workspace" }).click();
       await page.locator("#clinical-department").selectOption(manifest.departmentAId!);
@@ -451,6 +461,98 @@ for (const roleCase of persistedRoleBrowserCases) {
       await expect(amendmentPanel).toContainText("Synthetic CI amendment");
       await expect(amendmentPanel).toContainText("Synthetic amendment fixture only; not a clinical instruction.");
       await expect(amendmentPanel.getByRole("button", { name: "Add append-only amendment" })).toBeVisible();
+
+      // Open a second active encounter for the same synthetic patient. The
+      // previous signed encounter must now appear as a historical timeline item,
+      // rather than as the currently open encounter.
+      const historyQueueResponse = page.waitForResponse(response =>
+        new URL(response.url()).origin === "http://localhost:8081" &&
+        new URL(response.url()).pathname === "/api/v1/hospitals/" + manifest.hospitalAId + "/queue" &&
+        response.request().method() === "GET"
+      );
+      await page.locator("#clinical-queue-date").fill(manifest.clinicalHistoryQueueDateLocal!);
+      await refreshClinicalQueue.click();
+      expect((await historyQueueResponse).status()).toBe(200);
+      await expect(page.getByRole("article", {
+        name: "Clinical queue token " + manifest.clinicalHistoryQueueTokenNumber
+      })).toBeVisible();
+
+      const openCurrentEncounter = page.getByRole("button", {
+        name: "Open encounter for queue token " + manifest.clinicalHistoryQueueTokenNumber
+      });
+      await expect(openCurrentEncounter).toBeEnabled();
+      const currentEncounterResponse = page.waitForResponse(response =>
+        new URL(response.url()).origin === "http://localhost:8081" &&
+        new URL(response.url()).pathname.endsWith(
+          "/opd/queue/" + manifest.clinicalHistoryQueueEntryId + "/encounter"
+        ) &&
+        response.request().method() === "GET"
+      );
+      await openCurrentEncounter.click();
+      expect((await currentEncounterResponse).status()).toBe(200);
+      await expect(page.locator(".clinical-patient-banner"))
+        .toContainText("CI Synthetic " + manifest.clinicalPatientFamilyName);
+      await page.getByLabel("I have verified the patient identity before documenting").focus();
+      await page.keyboard.press("Space");
+      await expect(page.getByLabel("I have verified the patient identity before documenting")).toBeChecked();
+
+      const historyTimeline = page.getByRole("region", { name: "OPD visit history" });
+      await expect(historyTimeline).toBeVisible();
+      const viewHistoricalNote = historyTimeline.getByRole("button", { name: /View signed note from/ });
+      await expect(viewHistoricalNote).toBeVisible();
+      const historicalNoteResponse = page.waitForResponse(response =>
+        new URL(response.url()).origin === "http://localhost:8081" &&
+        new URL(response.url()).pathname ===
+          "/api/v1/hospitals/" + manifest.hospitalAId +
+          "/opd/patients/" + manifest.clinicalPatientId +
+          "/clinical-history/" + manifest.clinicalEncounterId &&
+        response.request().method() === "GET"
+      );
+      await viewHistoricalNote.click();
+      const historicalResponse = await historicalNoteResponse;
+      expect(historicalResponse.status()).toBe(200);
+      const historicalPayload = await historicalResponse.json() as {
+        id: string;
+        hospitalId: string;
+        departmentId: string;
+        status: string;
+        chiefComplaint: string | null;
+        assessment: string | null;
+        amendments: Array<{ reason: string; content: string }>;
+        [key: string]: unknown;
+      };
+      expect(historicalPayload.id).toBe(manifest.clinicalHistoryEncounterId);
+      expect(historicalPayload.hospitalId).toBe(manifest.hospitalAId);
+      expect(historicalPayload.departmentId).toBe(manifest.departmentAId);
+      expect(historicalPayload.status).toBe("Closed");
+      expect(historicalPayload.chiefComplaint).toBe("CI synthetic encounter fixture");
+      expect(historicalPayload.assessment).toBe("Synthetic CI assessment placeholder only.");
+      expect(historicalPayload.amendments).toContainEqual(expect.objectContaining({
+        reason: "Synthetic CI amendment",
+        content: "Synthetic amendment fixture only; not a clinical instruction."
+      }));
+      for (const excludedKey of [
+        "patientId", "queueEntryId", "createdByIssuer", "createdBySubject",
+        "signedByIssuer", "signedBySubject", "authorIssuer", "authorSubject"
+      ]) {
+        expect(excludedKey in historicalPayload, "Historical note response must omit " + excludedKey).toBe(false);
+      }
+      await expect(page.getByRole("heading", { name: "Previous signed encounter note" })).toBeVisible();
+      const historicalPanel = page.locator(".historical-encounter-note");
+      await expect(historicalPanel).toContainText("CI synthetic encounter fixture");
+      await expect(historicalPanel).toContainText("Synthetic CI assessment placeholder only.");
+      await expect(historicalPanel).toContainText("Append-only amendments");
+      await expect(historicalPanel).toContainText("Synthetic CI amendment");
+      await expect(historicalPanel).toContainText("Synthetic amendment fixture only; not a clinical instruction.");
+      await expect(historicalPanel.getByRole("button", { name: /sign|save|amend/i })).toHaveCount(0);
+      expect(patientRequests.some(item =>
+        item.method === "GET" &&
+        item.path.endsWith(
+          "/patients/" + manifest.clinicalPatientId + "/clinical-history/" + manifest.clinicalHistoryEncounterId
+        ) &&
+        item.tenantId === tenantAId &&
+        item.hasBearerToken
+      )).toBe(true);
 
       expect(queueRequests.some(item => item.tenantId === tenantAId && item.hasBearerToken)).toBe(true);
       expect(patientRequests.some(item =>
