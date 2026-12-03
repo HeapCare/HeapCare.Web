@@ -17,6 +17,36 @@ export const WORKSPACE_MODULE_SECTIONS = [
 
 export type WorkspaceModuleSection = typeof WORKSPACE_MODULE_SECTIONS[number];
 
+export type WorkspaceNavigationGroup =
+  | "patient-journey"
+  | "clinical-care"
+  | "hospital-operations"
+  | "administration"
+  | "platform";
+
+const WORKSPACE_NAVIGATION_GROUP_SECTIONS: Record<WorkspaceNavigationGroup, readonly string[]> = {
+  "patient-journey": ["reception", "patient-registration", "appointment-management", "queue"],
+  "clinical-care": ["clinical", "admissions"],
+  "hospital-operations": ["overview", "billing", "facilities"],
+  administration: ["staff-management", "mrn-policy", "memberships", "roles"],
+  platform: ["platform-tenants"]
+};
+
+/** Opens the task group containing the active route; disclosure of other groups is native and user-controlled. */
+export function isWorkspaceNavigationGroupActive(
+  group: WorkspaceNavigationGroup,
+  activeSection: string
+): boolean {
+  return WORKSPACE_NAVIGATION_GROUP_SECTIONS[group].includes(activeSection);
+}
+
+export function getWorkspaceNavigationGroupForSection(
+  activeSection: string
+): WorkspaceNavigationGroup | null {
+  return (Object.keys(WORKSPACE_NAVIGATION_GROUP_SECTIONS) as WorkspaceNavigationGroup[])
+    .find(group => WORKSPACE_NAVIGATION_GROUP_SECTIONS[group].includes(activeSection)) ?? null;
+}
+
 export function isWorkspaceModuleSection(value: string): value is WorkspaceModuleSection {
   return (WORKSPACE_MODULE_SECTIONS as readonly string[]).includes(value);
 }
