@@ -626,7 +626,7 @@ test("cancelling a booked appointment updates the selected patient journey and e
   await page.getByRole("button", { name: /09:30.*Available/ }).click();
   await page.getByLabel("Visit reason (optional)").fill("Follow-up");
   await page.getByRole("button", { name: "Confirm appointment" }).click();
-  await expect(page.getByText("Appointment confirmed")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Appointment confirmed" })).toBeVisible();
 
   await page.getByRole("button", { name: "Load appointments" }).click();
   await expect(page.getByText("Patient reference · patient- · Provider · provider")).toBeVisible();
