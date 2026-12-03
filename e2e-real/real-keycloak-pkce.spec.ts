@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
+import { ensureTaskNavigationLinkVisible } from "./task-navigation";
 
 type BrowserUserCredentials = {
   username: string;
@@ -166,6 +167,8 @@ test("real Keycloak Authorization Code + PKCE sign-in loads persisted tenant wor
   // HospitalAdmin in tenant A can register patients and work with facilities.
   await tenantSelect.selectOption(tenantAId!);
   await expect(page.locator("#hospital-select option:checked")).toHaveText(/CI Hospital A/);
+  await ensureTaskNavigationLinkVisible(page, "Patient registration");
+  await ensureTaskNavigationLinkVisible(page, "Facilities");
   await expect(page.getByRole("link", { name: "Patient registration" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Facilities" })).toBeVisible();
 
@@ -175,7 +178,7 @@ test("real Keycloak Authorization Code + PKCE sign-in loads persisted tenant wor
 
   // Exercise reception registration against PostgreSQL. The tenant and hospital
   // were freshly provisioned for this CI run; these are synthetic test values.
-  await page.getByRole("link", { name: "Patient registration" }).click();
+  await (await ensureTaskNavigationLinkVisible(page, "Patient registration")).click();
   const uniqueGivenName = "CI" + Date.now().toString();
   await page.locator("#registration-given-name").fill(uniqueGivenName);
   await page.locator("#registration-middle-name").fill("Browser");
@@ -212,6 +215,7 @@ test("real Keycloak Authorization Code + PKCE sign-in loads persisted tenant wor
   // tenant changes the hospital dataset and removes patient-registration access.
   await tenantSelect.selectOption(tenantBId!);
   await expect(page.locator("#hospital-select option:checked")).toHaveText(/CI Hospital B/);
+  await ensureTaskNavigationLinkVisible(page, "Facilities");
   await expect(page.getByRole("link", { name: "Facilities" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Patient registration" })).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Reception" })).toHaveCount(0);
@@ -219,7 +223,7 @@ test("real Keycloak Authorization Code + PKCE sign-in loads persisted tenant wor
 
   // FacilityViewer is allowed to read the selected facility hierarchy, but
   // must not receive any mutation or delete controls in the real OIDC UI.
-  const facilitiesLink = page.getByRole("link", { name: "Facilities" });
+  const facilitiesLink = await ensureTaskNavigationLinkVisible(page, "Facilities");
   await facilitiesLink.focus();
   await expect(facilitiesLink).toBeFocused();
   await page.keyboard.press("Enter");
@@ -321,6 +325,7 @@ for (const roleCase of persistedRoleBrowserCases) {
     await expect(page.locator("#hospital-select option:checked")).toHaveText(/CI Hospital A/);
 
     for (const label of roleCase.visible) {
+      await ensureTaskNavigationLinkVisible(page, label);
       await expect(page.getByRole("link", { name: label }), roleCase.name + " should see " + label).toBeVisible();
     }
     for (const label of roleCase.hidden) {
@@ -328,7 +333,7 @@ for (const roleCase of persistedRoleBrowserCases) {
     }
 
     if (roleCase.name === "FacilityManager") {
-      const facilitiesLink = page.getByRole("link", { name: "Facilities" });
+      const facilitiesLink = await ensureTaskNavigationLinkVisible(page, "Facilities");
       await facilitiesLink.focus();
       await expect(facilitiesLink).toBeFocused();
       await page.keyboard.press("Enter");
@@ -363,7 +368,7 @@ for (const roleCase of persistedRoleBrowserCases) {
       expect(manifest.clinicalPatientId).toBeTruthy();
       expect(manifest.clinicalHistoryEncounterId).toBeTruthy();
 
-      await page.getByRole("link", { name: "Clinical workspace" }).click();
+      await (await ensureTaskNavigationLinkVisible(page, "Clinical workspace")).click();
       await page.locator("#clinical-department").selectOption(manifest.departmentAId!);
       await page.locator("#clinical-queue-date").fill(manifest.queueDateLocal!);
 
@@ -526,7 +531,7 @@ for (const roleCase of persistedRoleBrowserCases) {
 
       // Book and check in a separate synthetic appointment patient through the
       // real PatientRegistrar browser session and the live API.
-      await page.getByRole("link", { name: "Reception" }).click();
+      await (await ensureTaskNavigationLinkVisible(page, "Reception")).click();
       // The API performs a partial match against individual name fields;
       // search by the unique synthetic family name, not the combined display name.
       await page.locator("#patient-search").fill(manifest.appointmentPatientFamilyName!);
@@ -544,7 +549,7 @@ for (const roleCase of persistedRoleBrowserCases) {
       await appointmentPatientResult.focus();
       await page.keyboard.press("Enter");
 
-      await page.getByRole("link", { name: "Appointments" }).click();
+      await (await ensureTaskNavigationLinkVisible(page, "Appointments")).click();
       await expect(page.getByRole("heading", { name: "Book a consultation" })).toBeVisible();
       await page.locator("#appointment-department").selectOption(manifest.departmentAId!);
       await page.locator("#appointment-date").fill(manifest.appointmentDateLocal!);
@@ -619,7 +624,7 @@ for (const roleCase of persistedRoleBrowserCases) {
       )).toBe(true);
 
       // Continue into the settled synthetic OPD billing and receipt journey.
-      await page.getByRole("link", { name: "Billing" }).click();
+      await (await ensureTaskNavigationLinkVisible(page, "Billing")).click();
       await expect(page.getByRole("heading", { name: "OPD billing and settlement" })).toBeVisible();
       await page.locator("#billing-department").selectOption(manifest.departmentAId!);
       await page.locator("#billing-date").fill(manifest.queueDateLocal!);
@@ -657,7 +662,7 @@ for (const roleCase of persistedRoleBrowserCases) {
       // PatientRegistrar appointment-management workspace and cancellation UI.
       expect(manifest.appointmentManagementCancelPatientId).toBeTruthy();
       expect(manifest.appointmentManagementCancelAppointmentId).toBeTruthy();
-      await page.getByRole("link", { name: "Appointments" }).click();
+      await (await ensureTaskNavigationLinkVisible(page, "Appointments")).click();
       await expect(page.getByRole("heading", { name: "Appointment management" })).toBeVisible();
       await page.locator("#appointment-list-department").selectOption(manifest.departmentAId!);
       expect(manifest.appointmentManagementCancelDateLocal).toBeTruthy();
@@ -747,7 +752,7 @@ test("real Keycloak PatientRegistrar can print a settled receipt using keyboard 
   await expect(page.getByRole("main")).toBeFocused();
 
   // Reach Billing through the actual shell tab order; do not activate it with a pointer.
-  const billingLink = page.getByRole("link", { name: "Billing" });
+  const billingLink = await ensureTaskNavigationLinkVisible(page, "Billing");
   let billingFocused = false;
   for (let index = 0; index < 40 && !billingFocused; index += 1) {
     await page.keyboard.press("Tab");
@@ -862,6 +867,8 @@ test("real Keycloak PlatformOperator can reach the control plane and close a pro
   // The ordinary tenant workspace is the default landing page, while the
   // separately authorized PlatformOperator capability remains available.
   await expect(page.locator(".context-tags").getByText("FacilityViewer")).toBeVisible();
+  await ensureTaskNavigationLinkVisible(page, "Facilities");
+  await ensureTaskNavigationLinkVisible(page, "Tenant lifecycle");
   await expect(page.getByRole("link", { name: "Facilities" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Tenant lifecycle" })).toBeVisible();
 
@@ -879,7 +886,7 @@ test("real Keycloak PlatformOperator can reach the control plane and close a pro
 
   // Navigate explicitly to the global platform area. A tenant membership
   // must neither hide nor replace the independent PlatformOperator surface.
-  const tenantLifecycleLink = page.getByRole("link", { name: "Tenant lifecycle" });
+  const tenantLifecycleLink = await ensureTaskNavigationLinkVisible(page, "Tenant lifecycle");
   await tenantLifecycleLink.focus();
   await expect(tenantLifecycleLink).toBeFocused();
   await page.keyboard.press("Enter");
@@ -964,7 +971,7 @@ test("real Keycloak HospitalAdmin can add and revoke a separately scoped role as
   await expect(tenantSelect.locator("option[value='" + tenantId + "']")).toHaveCount(1);
   await tenantSelect.selectOption(tenantId!);
 
-  const membershipsLink = page.getByRole("link", { name: "Memberships" });
+  const membershipsLink = await ensureTaskNavigationLinkVisible(page, "Memberships");
   await membershipsLink.focus();
   await expect(membershipsLink).toBeFocused();
   await page.keyboard.press("Enter");
@@ -1159,7 +1166,7 @@ test("real Keycloak HospitalAdmin can create, resend and revoke a tenant invitat
   await tenantSelect.selectOption(tenantId!);
   await expect(tenantSelect).toHaveValue(tenantId!);
 
-  const membershipsLink = page.getByRole("link", { name: "Memberships" });
+  const membershipsLink = await ensureTaskNavigationLinkVisible(page, "Memberships");
   await expect(membershipsLink).toBeVisible();
   await membershipsLink.focus();
   await expect(membershipsLink).toBeFocused();
@@ -1346,7 +1353,7 @@ test("real Keycloak verified clinician completes the OPD e-prescription composer
   await expect(tenantSelect).toHaveValue(manifest.tenantAId!);
   await expect(page.locator("#hospital-select")).toHaveValue(manifest.hospitalAId!);
 
-  await page.getByRole("link", { name: "Clinical workspace" }).click();
+  await (await ensureTaskNavigationLinkVisible(page, "Clinical workspace")).click();
   await page.locator("#clinical-department").selectOption(manifest.departmentAId!);
   await page.locator("#clinical-queue-date").fill(manifest.prescriptionQueueDateLocal!);
 
