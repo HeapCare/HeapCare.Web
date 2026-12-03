@@ -22,7 +22,8 @@ import { PlatformTenantManagement } from "../features/platform/PlatformTenantMan
 import { PlatformOnboarding } from "../features/platform/PlatformOnboarding";
 import { DepartmentContextSelector } from "./DepartmentContextSelector";
 import { readWorkspaceSelection, resolveDefaultWorkspaceSection, resolveDepartmentSelection, resolveHospitalSelection, resolveTenantSelection, resolveTenantContextPermissions, writeWorkspaceSelection, WORKSPACE_TENANT_SELECTION_KEY, workspaceDepartmentSelectionKey, workspaceHospitalSelectionKey } from "./workspaceSelection";
-import { getCanonicalWorkspaceLocation, getRequestedWorkspaceSection, isWorkspaceModuleSection, isWorkspaceNavigationGroupActive, resolveAuthorizedWorkspaceSection } from "./workspaceRoutes";
+import { getCanonicalWorkspaceLocation, getRequestedWorkspaceSection, getWorkspaceNavigationGroupForSection, isWorkspaceModuleSection, resolveAuthorizedWorkspaceSection } from "./workspaceRoutes";
+import type { WorkspaceNavigationGroup } from "./workspaceRoutes";
 import {
   ApiError,
   getCurrentUserTenantContexts,
@@ -180,6 +181,20 @@ function Workspace() {
   const [tenantRoleRevision,setTenantRoleRevision] = useState(0);
   const [platformBusy,setPlatformBusy] = useState(false);
   const [activeSection,setActiveSection] = useState("");
+  const [expandedNavigationGroups,setExpandedNavigationGroups] = useState<Set<WorkspaceNavigationGroup>>(() => new Set());
+  useEffect(() => {
+    const activeGroup = getWorkspaceNavigationGroupForSection(activeSection);
+    setExpandedNavigationGroups(activeGroup ? new Set([activeGroup]) : new Set());
+  }, [activeSection]);
+  const setNavigationGroupOpen = (group: WorkspaceNavigationGroup, open: boolean) => {
+    setExpandedNavigationGroups(current => {
+      if (current.has(group) === open) return current;
+      const next = new Set(current);
+      if (open) next.add(group);
+      else next.delete(group);
+      return next;
+    });
+  };
   const [admissionRequestContext,setAdmissionRequestContext] = useState<{
     encounter: Pick<OpdEncounter, "id" | "status">;
     tenantId: string;
@@ -834,7 +849,7 @@ function Workspace() {
     <aside className="sidebar">
       <div className="brand"><b>C</b><span>HeapCare<small>HOSPITAL WORKSPACE</small></span></div>
       <nav aria-label="Primary navigation">
-        {(canReadPatients || canRegisterPatients || canReadAppointments || canManageAppointments || canPublishAvailability || (canReadQueue && !isClinicalWorkspace)) && <details className="nav-group" open={isWorkspaceNavigationGroupActive("patient-journey", activeSection)}>
+        {(canReadPatients || canRegisterPatients || canReadAppointments || canManageAppointments || canPublishAvailability || (canReadQueue && !isClinicalWorkspace)) && <details className="nav-group" open={expandedNavigationGroups.has("patient-journey")} onToggle={event => setNavigationGroupOpen("patient-journey", event.currentTarget.open)}>
           <summary id="nav-patient-journey" className="nav-group-label" aria-controls="nav-patient-journey-links">Patient journey</summary>
           <div className="nav-group-links" id="nav-patient-journey-links">
             {canReadPatients && <Link className={activeSection === "reception" ? "selected" : undefined} aria-current={activeSection === "reception" ? "location" : undefined} to="/reception#reception">Reception</Link>}
@@ -843,14 +858,14 @@ function Workspace() {
             {canReadQueue && !isClinicalWorkspace && <Link className={activeSection === "queue" ? "selected" : undefined} aria-current={activeSection === "queue" ? "location" : undefined} to="/queue#queue">Queue</Link>}
           </div>
         </details>}
-        {(isClinicalWorkspace || canReadInpatientRequests) && <details className="nav-group" open={isWorkspaceNavigationGroupActive("clinical-care", activeSection)}>
+        {(isClinicalWorkspace || canReadInpatientRequests) && <details className="nav-group" open={expandedNavigationGroups.has("clinical-care")} onToggle={event => setNavigationGroupOpen("clinical-care", event.currentTarget.open)}>
           <summary id="nav-clinical-care" className="nav-group-label" aria-controls="nav-clinical-care-links">Clinical care</summary>
           <div className="nav-group-links" id="nav-clinical-care-links">
             {isClinicalWorkspace && <Link className={activeSection === "clinical" ? "selected" : undefined} aria-current={activeSection === "clinical" ? "location" : undefined} to="/clinical#clinical">Clinical workspace</Link>}
             {canReadInpatientRequests && <Link className={activeSection === "admissions" ? "selected" : undefined} aria-current={activeSection === "admissions" ? "location" : undefined} to="/admissions#admissions">IPD admissions</Link>}
           </div>
         </details>}
-        {(canViewOverview || canReadBilling || canReadFacilities) && <details className="nav-group" open={isWorkspaceNavigationGroupActive("hospital-operations", activeSection)}>
+        {(canViewOverview || canReadBilling || canReadFacilities) && <details className="nav-group" open={expandedNavigationGroups.has("hospital-operations")} onToggle={event => setNavigationGroupOpen("hospital-operations", event.currentTarget.open)}>
           <summary id="nav-hospital-operations" className="nav-group-label" aria-controls="nav-hospital-operations-links">Hospital operations</summary>
           <div className="nav-group-links" id="nav-hospital-operations-links">
             {canViewOverview && <Link className={activeSection === "overview" ? "selected" : undefined} aria-current={activeSection === "overview" ? "location" : undefined} to="/overview#overview">Overview</Link>}
@@ -858,7 +873,7 @@ function Workspace() {
             {canReadFacilities && <Link className={activeSection === "facilities" ? "selected" : undefined} aria-current={activeSection === "facilities" ? "location" : undefined} to="/facilities#facilities">Facilities</Link>}
           </div>
         </details>}
-        {(canReadStaff || canManageStaff || (canAccessIdentifierPolicy && !!selectedHospitalId) || canManageMemberships || canManageRoleDefinitions) && <details className="nav-group" open={isWorkspaceNavigationGroupActive("administration", activeSection)}>
+        {(canReadStaff || canManageStaff || (canAccessIdentifierPolicy && !!selectedHospitalId) || canManageMemberships || canManageRoleDefinitions) && <details className="nav-group" open={expandedNavigationGroups.has("administration")} onToggle={event => setNavigationGroupOpen("administration", event.currentTarget.open)}>
           <summary id="nav-administration" className="nav-group-label" aria-controls="nav-administration-links">Administration</summary>
           <div className="nav-group-links" id="nav-administration-links">
             {(canReadStaff || canManageStaff) && <Link className={activeSection === "staff-management" ? "selected" : undefined} aria-current={activeSection === "staff-management" ? "location" : undefined} to="/staff-management#staff-management">Staff</Link>}
@@ -867,7 +882,7 @@ function Workspace() {
             {canManageRoleDefinitions && <Link className={activeSection === "roles" ? "selected" : undefined} aria-current={activeSection === "roles" ? "location" : undefined} to="/roles#roles">Roles &amp; permissions</Link>}
           </div>
         </details>}
-        {isPlatformOperator && <details className="nav-group" open={isWorkspaceNavigationGroupActive("platform", activeSection)}>
+        {isPlatformOperator && <details className="nav-group" open={expandedNavigationGroups.has("platform")} onToggle={event => setNavigationGroupOpen("platform", event.currentTarget.open)}>
           <summary id="nav-platform" className="nav-group-label" aria-controls="nav-platform-links">Platform</summary>
           <div className="nav-group-links" id="nav-platform-links">
             <Link className={activeSection === "platform-tenants" ? "selected" : undefined} aria-current={activeSection === "platform-tenants" ? "location" : undefined} to="/platform-tenants#platform-tenants">Tenant lifecycle</Link>
