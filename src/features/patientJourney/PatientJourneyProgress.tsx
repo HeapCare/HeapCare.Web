@@ -38,7 +38,7 @@ export function PatientJourneyProgress({
 }: PatientJourneyProgressProps) {
   const patientState = stateFor("patient", activeStep, patientStatus !== "needed");
   const visitState = stateFor("visit", activeStep, visitStatus !== "not-started");
-  const queueStatusKey = queueStatus?.replace(/[\\s_-]/g, "").toLowerCase();
+  const queueStatusKey = queueStatus?.replace(/[\s_-]/g, "").toLowerCase();
   const queueCompleted = queueStatusKey === "completed";
   const queueStopped = queueStatusKey === "cancelled" || queueStatusKey === "noshow";
   const queueState = queueStopped ? "stopped" : stateFor("queue", activeStep, queueCompleted);
