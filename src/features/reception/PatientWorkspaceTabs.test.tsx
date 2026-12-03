@@ -33,7 +33,7 @@ describe("PatientWorkspaceTabs", () => {
     );
 
     expect(screen.getByRole("navigation", { name: "Open patient workspaces" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Asha R\. Patil/ })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "Open patient Asha R. Patil" })).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByRole("button", { name: "Open patient Ravi Deshmukh" })).toHaveAttribute("aria-pressed", "false");
     expect(screen.queryByText(/MRN|date of birth|clinical/i)).not.toBeInTheDocument();
     expect(screen.getByText("2 of 5")).toBeInTheDocument();
@@ -80,7 +80,7 @@ describe("PatientWorkspaceTabs", () => {
       />
     );
 
-    expect(screen.getByRole("button", { name: /Asha R\. Patil/ })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Open patient Asha R. Patil" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Close patient Asha R. Patil" })).toBeDisabled();
   });
 
