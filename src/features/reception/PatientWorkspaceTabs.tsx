@@ -41,6 +41,7 @@ export function PatientWorkspaceTabs({
               <button
                 type="button"
                 className="patient-workspace-tab-select"
+                aria-label={`Open patient ${name}`}
                 aria-pressed={active}
                 disabled={disabled}
                 onClick={() => onSelectPatient(patient)}
