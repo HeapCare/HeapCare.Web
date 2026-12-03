@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   getCanonicalWorkspaceLocation,
   getRequestedWorkspaceSection,
+  isWorkspaceNavigationGroupActive,
   isWorkspaceSectionActive,
   resolveAuthorizedWorkspaceSection
 } from "./workspaceRoutes";
@@ -29,6 +30,20 @@ describe("route-level workspace navigation", () => {
     expect(requestedSection).toBe("reception");
     expect(resolveAuthorizedWorkspaceSection(requestedSection, allowedSections, "overview")).toBe("overview");
     expect(resolveAuthorizedWorkspaceSection("facilities", allowedSections, "overview")).toBe("facilities");
+  });
+
+  it("opens only the navigation group containing the active workspace by default", () => {
+    expect(isWorkspaceNavigationGroupActive("patient-journey", "reception")).toBe(true);
+    expect(isWorkspaceNavigationGroupActive("patient-journey", "appointment-management")).toBe(true);
+    expect(isWorkspaceNavigationGroupActive("clinical-care", "admissions")).toBe(true);
+    expect(isWorkspaceNavigationGroupActive("hospital-operations", "billing")).toBe(true);
+    expect(isWorkspaceNavigationGroupActive("administration", "memberships")).toBe(true);
+    expect(isWorkspaceNavigationGroupActive("platform", "platform-tenants")).toBe(true);
+
+    expect(isWorkspaceNavigationGroupActive("clinical-care", "reception")).toBe(false);
+    expect(isWorkspaceNavigationGroupActive("hospital-operations", "clinical")).toBe(false);
+    expect(isWorkspaceNavigationGroupActive("administration", "billing")).toBe(false);
+    expect(isWorkspaceNavigationGroupActive("patient-journey", "")).toBe(false);
   });
 
   it("keeps route visibility tied to the active authorized workspace", () => {
