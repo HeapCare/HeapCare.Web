@@ -19,7 +19,7 @@ export interface PatientJourneyProgressProps {
   actions?: readonly PatientJourneyAction[];
 }
 
-type StepState = "complete" | "current" | "upcoming";
+type StepState = "complete" | "current" | "upcoming" | "stopped";
 
 function stateFor(step: PatientJourneyStep, activeStep: PatientJourneyStep, completed: boolean): StepState {
   if (completed) return "complete";
@@ -38,8 +38,10 @@ export function PatientJourneyProgress({
 }: PatientJourneyProgressProps) {
   const patientState = stateFor("patient", activeStep, patientStatus !== "needed");
   const visitState = stateFor("visit", activeStep, visitStatus !== "not-started");
-  const queueCompleted = queueStatus?.toLowerCase() === "completed";
-  const queueState = stateFor("queue", activeStep, queueCompleted);
+  const queueStatusKey = queueStatus?.replace(/[\\s_-]/g, "").toLowerCase();
+  const queueCompleted = queueStatusKey === "completed";
+  const queueStopped = queueStatusKey === "cancelled" || queueStatusKey === "noshow";
+  const queueState = queueStopped ? "stopped" : stateFor("queue", activeStep, queueCompleted);
   const patientDescription = patientStatus === "selected"
     ? "Existing patient selected"
     : patientStatus === "registered"
@@ -77,12 +79,12 @@ export function PatientJourneyProgress({
             aria-current={step.state === "current" ? "step" : undefined}
           >
             <span className="patient-journey-step-number" aria-hidden="true">
-              {step.state === "complete" ? "✓" : step.number}
+              {step.state === "complete" ? "✓" : step.state === "stopped" ? "!" : step.number}
             </span>
             <span className="patient-journey-step-copy">
               <strong>{step.title}</strong>
               <small>{step.description}</small>
-              <em>{step.state === "complete" ? "Complete" : step.state === "current" ? "Current step" : "Next"}</em>
+              <em>{step.state === "complete" ? "Complete" : step.state === "current" ? "Current step" : step.state === "stopped" ? "Stopped" : "Next"}</em>
             </span>
           </li>
         ))}
