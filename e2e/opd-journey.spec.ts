@@ -897,6 +897,22 @@ test("authenticated workspace controls remain accessible across all persisted te
       await expect(patientJourney).toBeVisible();
       await expect(patientJourney.getByRole("button", { name: "Patient journey" })).toHaveAttribute("aria-expanded", "true");
       await expect(primaryNavigation.getByText("Hospital operations", { exact: true })).toBeVisible();
+
+      const hospitalOperations = primaryNavigation.locator(".nav-group").filter({
+        has: page.getByText("Hospital operations", { exact: true })
+      });
+      const hospitalOperationsToggle = hospitalOperations.getByRole("button", { name: "Hospital operations" });
+      await expect(hospitalOperationsToggle).toHaveAttribute("aria-expanded", "false");
+      await expect(hospitalOperations.getByRole("link", { name: "Billing", exact: true })).toHaveCount(0);
+      await hospitalOperationsToggle.focus();
+      await page.keyboard.press("Enter");
+      await expect(hospitalOperationsToggle).toHaveAttribute("aria-expanded", "true");
+      await expect(hospitalOperations.getByRole("link", { name: "Billing", exact: true })).toBeVisible();
+      await page.keyboard.press("Space");
+      await expect(hospitalOperationsToggle).toHaveAttribute("aria-expanded", "false");
+      await expect(hospitalOperations.getByRole("link", { name: "Billing", exact: true })).toHaveCount(0);
+      await page.keyboard.press("Enter");
+      await expect(hospitalOperationsToggle).toHaveAttribute("aria-expanded", "true");
       await expect(primaryNavigation.locator(".nav-group").filter({
         has: page.getByText("Clinical care", { exact: true })
       })).toHaveCount(0);
