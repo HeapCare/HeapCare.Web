@@ -89,11 +89,10 @@ describe("hospital operations overview", () => {
     expect(screen.getByRole("heading", { name: "Start with your work" })).toBeInTheDocument();
     expect(screen.getByText(/Use the Patient journey shortcuts/)).toBeInTheDocument();
     expect(screen.getByText("RECOMMENDED FIRST STEP")).toBeInTheDocument();
-    const links = screen.getAllByRole("link", { name: "Open workspace" });
-    expect(links[0]).toHaveAttribute("href", "#reception");
-    expect(links[1]).toHaveAttribute("href", "#patient-registration");
-    expect(links[2]).toHaveAttribute("href", "#appointment-management");
-    expect(links[3]).toHaveAttribute("href", "#queue");
+    expect(screen.getByRole("link", { name: "Open Find a patient" })).toHaveAttribute("href", "#reception");
+    expect(screen.getByRole("link", { name: "Open Register a new patient" })).toHaveAttribute("href", "#patient-registration");
+    expect(screen.getByRole("link", { name: "Open Appointments" })).toHaveAttribute("href", "#appointment-management");
+    expect(screen.getByRole("link", { name: "Open Department queue" })).toHaveAttribute("href", "#queue");
   });
 
   it("does not show a shortcut for a workspace the membership cannot access", () => {
@@ -111,13 +110,12 @@ describe("hospital operations overview", () => {
       canReadStaff={false}
       canManageMemberships={false}
     />);
-    expect(screen.queryAllByRole("link", { name: "Open workspace" })).toHaveLength(0);
+    expect(screen.queryAllByRole("link", { name: /^Open / })).toHaveLength(0);
   });
 
   it("prioritizes clinical workspace first for the Clinical User role", () => {
     render(<HospitalOverview {...props} primaryRole="ClinicalUser" />);
-    const links = screen.getAllByRole("link", { name: "Open workspace" });
-    expect(links[0]).toHaveAttribute("href", "#clinical");
+    expect(screen.getByRole("link", { name: "Open Clinical workspace" })).toHaveAttribute("href", "#clinical");
   });
 
   it("keeps the Overview department selector synchronized with the shared workspace context", () => {
