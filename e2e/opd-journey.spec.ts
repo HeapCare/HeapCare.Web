@@ -5,6 +5,8 @@ const hospitalId = "22000000-0000-4000-8000-000000000001";
 const departmentId = "33000000-0000-4000-8000-000000000001";
 const patientId = "44000000-0000-4000-8000-000000000001";
 const queueEntryId = "55000000-0000-4000-8000-000000000001";
+const appointmentId = "aa000000-0000-4000-8000-000000000001";
+const availabilitySessionId = "bb000000-0000-4000-8000-000000000001";
 const encounterId = "66000000-0000-4000-8000-000000000001";
 const serviceItemId = "77000000-0000-4000-8000-000000000001";
 const invoiceId = "88000000-0000-4000-8000-000000000001";
@@ -54,6 +56,8 @@ type State = {
   encounter: Record<string, unknown> | null;
   invoice: Record<string, unknown> | null;
   payments: Array<Record<string, unknown>>;
+  appointmentStatus: string;
+  appointmentCreated: boolean;
 };
 
 async function json(route: Route, body: unknown, status = 200) {
@@ -81,7 +85,7 @@ async function installSession(page: Page) {
   });
 }
 
-async function installApi(page: Page, seedRegisteredPatient = false, initialQueueStatus = "Waiting") {
+async function installApi(page: Page, seedRegisteredPatient = false, initialQueueStatus = "Waiting", appointmentsEnabled = false) {
   const state: State = {
     role: "HospitalAdmin",
     permissions: receptionPermissions,
@@ -89,8 +93,13 @@ async function installApi(page: Page, seedRegisteredPatient = false, initialQueu
     queueStatus: initialQueueStatus,
     encounter: null,
     invoice: null,
-    payments: []
+    payments: [],
+    appointmentStatus: "Booked",
+    appointmentCreated: false
   };
+  if (appointmentsEnabled) {
+    state.permissions = [...receptionPermissions, "appointment.read", "appointment.manage", "appointment.availability.read"];
+  }
 
   const patient = {
     id: patientId,
@@ -133,6 +142,21 @@ async function installApi(page: Page, seedRegisteredPatient = false, initialQueu
   };
   const currentEncounter = () => state.encounter;
   const currentInvoice = () => state.invoice;
+  const appointment = () => ({
+    id: appointmentId,
+    hospitalId,
+    departmentId,
+    patientId,
+    providerStaffId: "cc000000-0000-4000-8000-000000000001",
+    availabilitySessionId,
+    slotStartsAtUtc: "2026-12-04T04:00:00Z",
+    slotEndsAtUtc: "2026-12-04T04:30:00Z",
+    status: state.appointmentStatus,
+    reason: "OPD journey cancellation regression",
+    createdAtUtc: "2026-12-03T08:00:00Z",
+    rescheduledFromAppointmentId: null,
+    timeZoneId: "Asia/Kolkata"
+  });
   const clinicalHistoryCalls: string[] = [];
   let departments = [{ id: departmentId, hospitalId, name: "Medicine", code: "MED" }];
 
@@ -223,6 +247,53 @@ async function installApi(page: Page, seedRegisteredPatient = false, initialQueu
         totalCount: state.patientRegistered ? 1 : 0,
         totalPages: state.patientRegistered ? 1 : 0
       });
+    }
+
+    if (method === "GET" && path === hospitalPath + "/availability-sessions") {
+      return json(route, {
+        items: [{
+          id: availabilitySessionId,
+          hospitalId,
+          departmentId,
+          providerStaffId: "cc000000-0000-4000-8000-000000000001",
+          providerName: "Dr Asha Provider",
+          providerDesignation: "Consultant",
+          localDate: url.searchParams.get("date") ?? "2026-12-04",
+          startsAtUtc: "2026-12-04T04:00:00Z",
+          endsAtUtc: "2026-12-04T06:00:00Z",
+          slotDurationMinutes: 30,
+          timeZoneId: "Asia/Kolkata",
+          createdAtUtc: "2026-12-03T08:00:00Z"
+        }],
+        page: 1,
+        pageSize: 50,
+        totalCount: 1,
+        totalPages: 1
+      });
+    }
+
+    if (method === "GET" && path === hospitalPath + "/availability-sessions/" + availabilitySessionId + "/slots") {
+      return json(route, [{
+        startsAtUtc: "2026-12-04T04:00:00Z",
+        endsAtUtc: "2026-12-04T04:30:00Z",
+        isAvailable: true
+      }]);
+    }
+
+    if (method === "POST" && path === hospitalPath + "/appointments") {
+      state.appointmentCreated = true;
+      state.appointmentStatus = "Booked";
+      return json(route, appointment(), 201);
+    }
+
+    if (method === "GET" && path === hospitalPath + "/appointments") {
+      const items = state.appointmentCreated ? [appointment()] : [];
+      return json(route, { items, page: 1, pageSize: 25, totalCount: items.length, totalPages: items.length ? 1 : 0 });
+    }
+
+    if (method === "POST" && path === hospitalPath + "/appointments/" + appointmentId + "/cancel") {
+      state.appointmentStatus = "Cancelled";
+      return json(route, appointment());
     }
 
     if (method === "POST" && path === hospitalPath + "/queue/walk-ins") {
@@ -535,6 +606,48 @@ test("staff-assisted OPD journey connects patient registration, walk-in, clinica
   await expect(page.getByText("Invoice fully settled.")).toBeVisible();
   await assertNoHorizontalOverflow(page);
   await expect(page.locator(".invoice-status")).toHaveText("Paid");
+});
+
+test("cancelling a booked appointment updates the selected patient journey and enables a replacement", async ({ page }) => {
+  await installSession(page);
+  await installApi(page, true, "Waiting", true);
+
+  await page.goto("/reception#reception");
+  await expect(page.getByRole("heading", { name: "Reception workspace" })).toBeVisible();
+  await page.getByLabel("Patient name").fill("Asha");
+  await page.getByRole("button", { name: "Search patients" }).click();
+  await expect(page.locator(".patient-result-selectable")).toHaveCount(1);
+  await page.locator(".patient-result-selectable").click();
+
+  await page.getByRole("link", { name: "Book an appointment" }).click();
+  await expect(page.getByRole("heading", { name: "Book a consultation" })).toBeVisible();
+  await page.getByRole("button", { name: "Find available appointments" }).click();
+  await page.getByLabel("Provider availability").selectOption(availabilitySessionId);
+  await page.getByRole("button", { name: "09:30, Available" }).click();
+  await page.getByLabel("Visit reason (optional)").fill("Follow-up");
+  await page.getByRole("button", { name: "Confirm appointment" }).click();
+  await expect(page.getByText("Appointment confirmed")).toBeVisible();
+
+  await page.getByRole("button", { name: "Load appointments" }).click();
+  await expect(page.getByText("Patient reference · patient- · Provider · provider")).toBeVisible();
+  await page.getByRole("button", { name: "Cancel appointment" }).click();
+  await page.getByRole("button", { name: "Confirm cancellation" }).click();
+  await expect(page.getByText("Appointment cancelled.", { exact: true })).toBeVisible();
+
+  await page.getByRole("link", { name: "Reception", exact: true }).click();
+  const receptionJourney = page.getByRole("region", { name: "Outpatient patient journey" });
+  const stoppedVisit = receptionJourney.locator(".patient-journey-step-stopped");
+  await expect(stoppedVisit).toHaveCount(1);
+  await expect(stoppedVisit).toContainText("Appointment or walk-in");
+  await expect(stoppedVisit).toContainText("Appointment cancelled");
+  await expect(receptionJourney.getByRole("link", { name: "Book another appointment" })).toBeVisible();
+  await expect(receptionJourney.getByRole("link", { name: "Register a walk-in" })).toBeVisible();
+  await assertNoHorizontalOverflow(page);
+
+  await page.getByRole("link", { name: "Appointments", exact: true }).click();
+  await expect(page.getByText("Appointment cancelled")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Find available appointments" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Confirm appointment" })).toBeEnabled();
 });
 
 test("cancelling a walk-in updates the selected patient journey to a stopped state", async ({ page }) => {
