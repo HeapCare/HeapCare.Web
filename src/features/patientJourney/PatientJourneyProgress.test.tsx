@@ -68,6 +68,39 @@ describe("PatientJourneyProgress", () => {
     expect(screen.getByText("Token 12 · Waiting")).toBeInTheDocument();
   });
 
+  it.each(["Cancelled", "NoShow"])("marks a %s queue entry as stopped rather than current", status => {
+    renderJourney({
+      activeStep: "queue",
+      patientStatus: "selected",
+      visitStatus: "appointment-booked",
+      queueStatus: status,
+      queueTokenNumber: 9,
+      helperText: "This queue entry is no longer active."
+    });
+
+    const queueStep = screen.getByText("Arrival and queue").closest("li");
+    expect(queueStep).toHaveClass("patient-journey-step-stopped");
+    expect(queueStep).not.toHaveAttribute("aria-current");
+    expect(screen.getByText(`Token 09 · ${status}`)).toBeInTheDocument();
+    expect(screen.getByText("Stopped")).toBeInTheDocument();
+    expect(screen.getByText("This queue entry is no longer active.")).toHaveAttribute("role", "status");
+  });
+
+  it("marks a completed queue entry as complete", () => {
+    renderJourney({
+      activeStep: "queue",
+      patientStatus: "selected",
+      visitStatus: "walk-in",
+      queueStatus: "Completed",
+      queueTokenNumber: 10,
+      helperText: "The queue visit is complete."
+    });
+
+    const queueStep = screen.getByText("Arrival and queue").closest("li");
+    expect(queueStep).toHaveClass("patient-journey-step-complete");
+    expect(queueStep).not.toHaveAttribute("aria-current");
+  });
+
   it("renders only explicitly supplied navigation actions", () => {
     renderJourney({
       actions: [{ label: "Return to Reception", to: "/reception#reception" }]
