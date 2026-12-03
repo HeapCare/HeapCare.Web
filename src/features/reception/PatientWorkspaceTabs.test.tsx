@@ -9,7 +9,8 @@ const patientA: Patient = {
   middleName: "R.",
   familyName: "Patil",
   dateOfBirth: "1990-04-12",
-  isActive: true
+  hospitalId: "hospital-a",
+  registeredAtUtc: "2026-12-03T08:00:00Z"
 };
 
 const patientB: Patient = {
