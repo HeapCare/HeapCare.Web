@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
+import { ensureTaskNavigationLinkVisible } from "./task-navigation";
 
 type Credentials = { username: string; password: string };
 type Manifest = {
@@ -55,7 +56,7 @@ async function openStaffGovernance(page: Page, manifest: Manifest, userKey: stri
   await signIn(page, credentials!);
   await page.locator("#tenant-select").selectOption(manifest.tenantAId!);
   await expect(page.locator("#hospital-select")).toHaveValue(manifest.hospitalAId!);
-  await page.getByRole("link", { name: "Staff", exact: true }).click();
+  await (await ensureTaskNavigationLinkVisible(page, "Staff")).click();
 
   const search = page.getByRole("searchbox", { name: "Search staff" });
   await search.fill(manifest.clinicianGovernanceStaffCode!);
