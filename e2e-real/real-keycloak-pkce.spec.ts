@@ -532,6 +532,11 @@ for (const roleCase of persistedRoleBrowserCases) {
       // Book and check in a separate synthetic appointment patient through the
       // real PatientRegistrar browser session and the live API.
       await (await ensureTaskNavigationLinkVisible(page, "Reception")).click();
+      // Patient workspaces are bound to the exact working department. Wait for
+      // the persisted hospital/department context to finish resolving before
+      // selecting a patient, otherwise its first async default can invalidate
+      // a selection made while the scope is still initializing.
+      await expect(page.locator("#department-context-select")).toHaveValue(manifest.departmentAId!);
       // The API performs a partial match against individual name fields;
       // search by the unique synthetic family name, not the combined display name.
       await page.locator("#patient-search").fill(manifest.appointmentPatientFamilyName!);
