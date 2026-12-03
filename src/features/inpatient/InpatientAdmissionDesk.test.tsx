@@ -142,6 +142,34 @@ describe("InpatientAdmissionDesk", () => {
     expect(screen.queryByText("Review decision")).not.toBeInTheDocument();
   });
 
+  it("paginates the admission request list returned by the API", async () => {
+    listMock
+      .mockResolvedValueOnce({ ...page, page: 1, pageSize: 50, totalCount: 51, totalPages: 2 })
+      .mockResolvedValueOnce({ ...page, page: 2, pageSize: 50, totalCount: 51, totalPages: 2 });
+
+    renderDesk(["inpatient.read"]);
+
+    expect(await screen.findByText("Synthetic admission reason")).toBeInTheDocument();
+    expect(screen.getByText("Page 1 of 2")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Previous requests" })).toBeDisabled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Next requests" }));
+
+    await waitFor(() => expect(listMock).toHaveBeenNthCalledWith(
+      2,
+      "https://api.example.test",
+      "synthetic-token",
+      "tenant-1",
+      "hospital-1",
+      "Pending",
+      2,
+      50
+    ));
+    expect(screen.getByText("Page 2 of 2")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Previous requests" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Next requests" })).toBeDisabled();
+  });
+
   it("shows occupancy and inactive state without exposing patient or admission identity", async () => {
     renderDesk(["inpatient.read"]);
     expect(await screen.findByText("A-01")).toBeInTheDocument();
