@@ -221,4 +221,97 @@ test.describe.serial("real Keycloak clinician governance and doctor onboarding",
     expect(activated.status).toBe("Active");
     await expect(panel.locator(".governance-status-active")).toHaveCount(2);
   });
+
+  test("a different HospitalAdmin suspends an active clinical privilege", async ({ page }) => {
+    expect(clinicalPrivilegeId, "the activation test must create the active clinical privilege first").toBeTruthy();
+    const manifest = loadManifest();
+    const panel = await openStaffGovernance(page, manifest, "clinician-reviewer");
+    await panel.getByLabel("Independent decision reason code").fill("ci_opd_sign_privilege_suspended");
+
+    const responsePromise = page.waitForResponse(response =>
+      apiPath(`/api/v1/staff/${manifest.clinicianGovernanceStaffId}/clinical/privileges/${clinicalPrivilegeId}/review`)(new URL(response.url())) &&
+      response.request().method() === "POST"
+    );
+    await panel.getByRole("button", { name: "Suspend" }).click();
+    const response = await responsePromise;
+    expect(response.status()).toBe(200);
+    const suspended = await response.json() as { id: string; status: string };
+    expect(suspended.id).toBe(clinicalPrivilegeId);
+    expect(suspended.status).toBe("Suspended");
+    await expect(panel.locator(".governance-status-suspended")).toContainText("Suspended");
+    await expect(panel.getByRole("button", { name: "Reactivate" })).toBeEnabled();
+  });
+
+  test("a valid suspended privilege can be reactivated by an independent reviewer", async ({ page }) => {
+    expect(clinicalPrivilegeId, "the suspension test must leave the privilege suspended").toBeTruthy();
+    const manifest = loadManifest();
+    const panel = await openStaffGovernance(page, manifest, "clinician-reviewer");
+    await panel.getByLabel("Independent decision reason code").fill("ci_opd_sign_privilege_reactivated");
+
+    const responsePromise = page.waitForResponse(response =>
+      apiPath(`/api/v1/staff/${manifest.clinicianGovernanceStaffId}/clinical/privileges/${clinicalPrivilegeId}/review`)(new URL(response.url())) &&
+      response.request().method() === "POST"
+    );
+    await panel.getByRole("button", { name: "Reactivate" }).click();
+    const response = await responsePromise;
+    expect(response.status()).toBe(200);
+    const reactivated = await response.json() as { id: string; status: string };
+    expect(reactivated.id).toBe(clinicalPrivilegeId);
+    expect(reactivated.status).toBe("Active");
+
+    // Return to Suspended so the next test can assert that prerequisite
+    // revocation disables reactivation in the actual governance UI.
+    await panel.getByLabel("Independent decision reason code").fill("ci_opd_sign_privilege_suspended_for_revocation");
+    const suspendPromise = page.waitForResponse(response =>
+      apiPath(`/api/v1/staff/${manifest.clinicianGovernanceStaffId}/clinical/privileges/${clinicalPrivilegeId}/review`)(new URL(response.url())) &&
+      response.request().method() === "POST"
+    );
+    await panel.getByRole("button", { name: "Suspend" }).click();
+    const suspendResponse = await suspendPromise;
+    expect(suspendResponse.status()).toBe(200);
+    const suspended = await suspendResponse.json() as { id: string; status: string };
+    expect(suspended.status).toBe("Suspended");
+    await expect(panel.getByRole("button", { name: "Reactivate" })).toBeEnabled();
+  });
+
+  test("credential and identity-link revocation block reactivation of a suspended privilege", async ({ page }) => {
+    expect(clinicalPrivilegeId, "the previous tests must leave the privilege suspended").toBeTruthy();
+    expect(credentialEvidenceId, "credential evidence must have been verified").toBeTruthy();
+    expect(identityLinkId, "the identity link must have been approved").toBeTruthy();
+    const manifest = loadManifest();
+    const panel = await openStaffGovernance(page, manifest, "clinician-reviewer");
+    await panel.getByLabel("Independent decision reason code").fill("ci_credential_verification_revoked");
+
+    const credentialResponsePromise = page.waitForResponse(response =>
+      apiPath(`/api/v1/staff/${manifest.clinicianGovernanceStaffId}/clinical/credentials/${credentialEvidenceId}/revoke`)(new URL(response.url())) &&
+      response.request().method() === "POST"
+    );
+    await panel.getByRole("button", { name: "Revoke verification" }).click();
+    const credentialResponse = await credentialResponsePromise;
+    expect(credentialResponse.status()).toBe(200);
+    const revokedCredential = await credentialResponse.json() as { id: string; status: string; verifiedAtUtc: string | null };
+    expect(revokedCredential.id).toBe(credentialEvidenceId);
+    expect(revokedCredential.status).toBe("Revoked");
+    expect(revokedCredential.verifiedAtUtc).toBeNull();
+    await expect(panel.locator(".governance-status-revoked")).toContainText("Revoked");
+
+    const reactivation = panel.getByRole("button", { name: "Reactivate" });
+    await expect(reactivation).toBeDisabled();
+
+    // Revoke the approved identity association as well. The UI must continue
+    // to block reactivation when either required link or credential is absent.
+    await panel.getByLabel("Independent decision reason code").fill("ci_clinician_identity_link_revoked");
+    const identityResponsePromise = page.waitForResponse(response =>
+      apiPath(`/api/v1/staff/${manifest.clinicianGovernanceStaffId}/clinical/identity-links/${identityLinkId}/revoke`)(new URL(response.url())) &&
+      response.request().method() === "POST"
+    );
+    await panel.getByRole("button", { name: "Revoke link" }).click();
+    const identityResponse = await identityResponsePromise;
+    expect(identityResponse.status()).toBe(200);
+    const revokedLink = await identityResponse.json() as { id: string; status: string };
+    expect(revokedLink.id).toBe(identityLinkId);
+    expect(revokedLink.status).toBe("Revoked");
+    await expect(panel.locator(".governance-status-revoked")).toHaveCount(2);
+    await expect(reactivation).toBeDisabled();
+  });
 });
