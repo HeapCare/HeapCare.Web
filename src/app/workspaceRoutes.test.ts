@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   getCanonicalWorkspaceLocation,
   getRequestedWorkspaceSection,
+  getWorkspaceNavigationGroupForSection,
   isWorkspaceNavigationGroupActive,
   isWorkspaceSectionActive,
   resolveAuthorizedWorkspaceSection
@@ -30,6 +31,16 @@ describe("route-level workspace navigation", () => {
     expect(requestedSection).toBe("reception");
     expect(resolveAuthorizedWorkspaceSection(requestedSection, allowedSections, "overview")).toBe("overview");
     expect(resolveAuthorizedWorkspaceSection("facilities", allowedSections, "overview")).toBe("facilities");
+  });
+
+  it("resolves the active workspace to one navigation disclosure group", () => {
+    expect(getWorkspaceNavigationGroupForSection("reception")).toBe("patient-journey");
+    expect(getWorkspaceNavigationGroupForSection("clinical")).toBe("clinical-care");
+    expect(getWorkspaceNavigationGroupForSection("billing")).toBe("hospital-operations");
+    expect(getWorkspaceNavigationGroupForSection("roles")).toBe("administration");
+    expect(getWorkspaceNavigationGroupForSection("platform-tenants")).toBe("platform");
+    expect(getWorkspaceNavigationGroupForSection("")).toBeNull();
+    expect(getWorkspaceNavigationGroupForSection("unknown")).toBeNull();
   });
 
   it("opens only the navigation group containing the active workspace by default", () => {
