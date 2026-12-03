@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getBusinessDate, getTodayBusinessDate } from "./overviewDate";
+import { getBusinessDate, getTodayBusinessDate } from "./businessDate";
 
 describe("hospital business date", () => {
   it("uses the calendar date in the configured hospital timezone", () => {
