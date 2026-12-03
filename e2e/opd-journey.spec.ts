@@ -245,6 +245,14 @@ async function installApi(page: Page, seedRegisteredPatient = false, initialQueu
       return json(route, visit());
     }
 
+    if (method === "POST" && (
+      path === queuePath + "/" + queueEntryId + "/cancel" ||
+      path === queuePath + "/" + queueEntryId + "/noshow"
+    )) {
+      state.queueStatus = path.endsWith("/cancel") ? "Cancelled" : "NoShow";
+      return json(route, visit());
+    }
+
     if (method === "POST" && path === queuePath + "/" + queueEntryId + "/start") {
       state.queueStatus = "InProgress";
       return json(route, visit());
@@ -527,6 +535,35 @@ test("staff-assisted OPD journey connects patient registration, walk-in, clinica
   await expect(page.getByText("Invoice fully settled.")).toBeVisible();
   await assertNoHorizontalOverflow(page);
   await expect(page.locator(".invoice-status")).toHaveText("Paid");
+});
+
+test("cancelling a walk-in updates the selected patient journey to a stopped state", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await installSession(page);
+  await installApi(page, true);
+
+  await page.goto("/reception#reception");
+  await expect(page.getByRole("heading", { name: "Reception workspace" })).toBeVisible();
+  await page.getByLabel("Patient name").fill("Asha");
+  await page.getByRole("button", { name: "Search patients" }).click();
+  await expect(page.locator(".patient-result-selectable")).toHaveCount(1);
+  await page.locator(".patient-result-selectable").click();
+
+  await page.getByRole("link", { name: "Register a walk-in" }).click();
+  await expect(page.getByRole("heading", { name: "Queue operations" })).toBeVisible();
+  await page.getByRole("button", { name: "Add to queue" }).click();
+
+  const journey = page.getByRole("region", { name: "Outpatient patient journey" });
+  await expect(journey.getByText("Token 12 · Waiting")).toBeVisible();
+  await page.getByLabel("Reason for cancellation or no-show (required for those actions)").fill("Patient requested cancellation");
+  await page.getByRole("button", { name: "Cancel", exact: true }).click();
+
+  await expect(journey.getByText("Token 12 · Cancelled")).toBeVisible();
+  const stoppedStep = journey.locator(".patient-journey-step-stopped");
+  await expect(stoppedStep).toHaveCount(1);
+  await expect(stoppedStep).toContainText("Stopped");
+  await expect(stoppedStep).not.toHaveAttribute("aria-current", "step");
+  await assertNoHorizontalOverflow(page);
 });
 
 test("reception patient search supports keyboard selection with a visible focus indicator", async ({ page }) => {
