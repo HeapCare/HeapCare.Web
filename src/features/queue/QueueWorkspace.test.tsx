@@ -111,6 +111,32 @@ describe("QueueWorkspace",()=>{
     expect(screen.queryByRole("link", { name: "Return to appointment check-in" })).not.toBeInTheDocument();
   });
 
+  it("does not present a cancelled appointment as booked or offer check-in", () => {
+    renderWorkspace({
+      bookedAppointment: {
+        id: "appointment-1",
+        hospitalId: "hospital-1",
+        departmentId: department.id,
+        patientId: "patient-1",
+        providerStaffId: "staff-1",
+        availabilitySessionId: "session-1",
+        slotStartsAtUtc: "2026-11-27T04:00:00Z",
+        slotEndsAtUtc: "2026-11-27T04:30:00Z",
+        status: "Cancelled",
+        reason: null,
+        createdAtUtc: "2026-11-26T00:00:00Z",
+        rescheduledFromAppointmentId: null
+      },
+      canCheckInAppointment: true
+    });
+
+    expect(screen.getByText(/The appointment was cancelled/)).toBeInTheDocument();
+    expect(screen.getByText("Appointment cancelled")).toBeInTheDocument();
+    expect(screen.queryByText(/An appointment is already booked/)).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Book another appointment" })).toHaveAttribute("href", "/appointment-management#appointment-management");
+    expect(screen.getByRole("button", { name: "Add to queue" })).toBeEnabled();
+  });
+
   it("loads queue and gates cancellation on an explicit reason",()=>{
     const {props}=renderWorkspace({queueEntries:[queueEntry]});
     fireEvent.click(screen.getByRole("button",{name:"Refresh queue"}));
