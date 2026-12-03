@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 
 export type PatientJourneyStep = "patient" | "visit" | "queue";
 export type PatientJourneyPatientStatus = "needed" | "selected" | "registered";
-export type PatientJourneyVisitStatus = "not-started" | "appointment-booked" | "walk-in";
+export type PatientJourneyVisitStatus = "not-started" | "appointment-booked" | "walk-in" | "cancelled";
 
 export interface PatientJourneyAction {
   label: string;
@@ -37,7 +37,7 @@ export function PatientJourneyProgress({
   actions = []
 }: PatientJourneyProgressProps) {
   const patientState = stateFor("patient", activeStep, patientStatus !== "needed");
-  const visitState = stateFor("visit", activeStep, visitStatus !== "not-started");
+  const visitState = visitStatus === "cancelled" ? "stopped" : stateFor("visit", activeStep, visitStatus !== "not-started");
   const queueStatusKey = queueStatus?.replace(/[\s_-]/g, "").toLowerCase();
   const queueCompleted = queueStatusKey === "completed";
   const queueStopped = queueStatusKey === "cancelled" || queueStatusKey === "noshow";
@@ -51,7 +51,9 @@ export function PatientJourneyProgress({
     ? "Appointment booked"
     : visitStatus === "walk-in"
       ? "Walk-in added"
-      : "Book an appointment or choose a walk-in";
+      : visitStatus === "cancelled"
+        ? "Appointment cancelled"
+        : "Book an appointment or choose a walk-in";
   const queueDescription = queueStatus
     ? `Token ${queueTokenNumber === undefined || queueTokenNumber === null ? "—" : String(queueTokenNumber).padStart(2, "0")} · ${queueStatus}`
     : "Check in or add a walk-in to the department queue";
