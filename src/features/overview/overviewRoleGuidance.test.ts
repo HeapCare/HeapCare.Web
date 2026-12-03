@@ -29,8 +29,33 @@ describe("getOverviewRoleGuidance", () => {
     expect(getOverviewRoleGuidance("PlatformOperator")).toContain("separate control plane");
   });
 
-  it("uses permission-aware neutral guidance for custom roles", () => {
+  it("uses permission-aware neutral guidance for custom roles without a capability profile", () => {
     expect(getOverviewRoleGuidance("CustomRole")).toContain("active permissions");
     expect(getOverviewRoleGuidance("CustomRole")).toContain("not a count of pending work");
+  });
+
+  it("explains a single workspace from a custom role's effective capabilities", () => {
+    const guidance = getOverviewRoleGuidance("CustomRole", { canReadClinical: true });
+    expect(guidance).toContain("Clinical care");
+    expect(guidance).toContain("clinical-privilege checks");
+  });
+
+  it("summarizes multiple work areas for a custom role without using the primary role as access", () => {
+    const guidance = getOverviewRoleGuidance("CustomRole", {
+      canReadPatients: true,
+      canManageAppointments: true,
+      canReadQueue: true,
+      canReadBilling: true
+    });
+    expect(guidance).toContain("Patient desk");
+    expect(guidance).toContain("appointment coordination");
+    expect(guidance).toContain("queue operations");
+    expect(guidance).toContain("billing and payments");
+    expect(guidance).toContain("available capabilities, not pending-work counts");
+    expect(guidance).toContain("server-side authorization");
+  });
+
+  it("does not invent workspace tasks when a custom role has no effective capabilities", () => {
+    expect(getOverviewRoleGuidance("CustomRole", {})).toContain("No task shortcuts are available");
   });
 });
