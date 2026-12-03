@@ -107,7 +107,7 @@ export function getOverviewStartActions(
     facilities: capabilities.canReadFacilities,
     staff: capabilities.canReadStaff,
     memberships: capabilities.canManageMemberships,
-    setup: primaryRole === "HospitalAdmin" || primaryRole === "FacilityManager"
+    setup: capabilities.canReadFacilities || capabilities.canReadStaff || capabilities.canManageMemberships
   };
   const priority = ROLE_PRIORITY[primaryRole] ?? [
     "patientSearch", "appointments", "queue", "clinical", "billing", "facilities", "staff", "memberships", "setup"
