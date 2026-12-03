@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError, getDailyCollectionReport, getPatientIdentifierPolicy, listAppointments, listBillingServiceItems, listQueue, listStaffProfiles, listTenantMemberships } from "../../api/heapcare";
 import { HospitalOverview } from "./HospitalOverview";
-import { getBusinessDate } from "./overviewDate";
+import { getBusinessDate } from "../../utils/businessDate";
 
 vi.mock("../../api/heapcare", () => ({
   ApiError: class ApiError extends Error {
