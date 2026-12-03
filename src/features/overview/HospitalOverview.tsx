@@ -354,7 +354,7 @@ export function HospitalOverview({
             {startActions.map((action, index) => (
               <article className={`overview-start-card${index === 0 ? " overview-start-card-primary" : ""}`} key={action.id}>
                 <div>{index === 0 && <span className="overview-start-recommended">RECOMMENDED FIRST STEP</span>}<strong>{action.title}</strong><p>{action.description}</p></div>
-                <a href={action.href}>Open workspace</a>
+                <a href={action.href} aria-label={`Open ${action.title}`}>Open workspace</a>
               </article>
             ))}
           </div>
