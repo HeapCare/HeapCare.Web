@@ -70,7 +70,7 @@ function renderPanel(status: string = "Signed") {
 describe("InpatientAdmissionRequestPanel", () => {
   beforeEach(() => {
     vi.resetAllMocks();
-    listMock.mockResolvedValue({ items: [], page: 1, pageSize: 100, totalCount: 0, totalPages: 0 });
+    listMock.mockResolvedValue({ items: [], page: 1, pageSize: 1, totalCount: 0, totalPages: 0 });
     createMock.mockResolvedValue(createdRequest);
     cancelMock.mockResolvedValue({
       ...createdRequest,
@@ -124,6 +124,16 @@ describe("InpatientAdmissionRequestPanel", () => {
     expect(await screen.findByRole("heading", { name: "Request inpatient admission" })).toBeInTheDocument();
     await waitFor(() => expect(screen.getAllByRole("region", { name: "Request inpatient admission" })).toHaveLength(1));
     await waitFor(() => expect(listMock).toHaveBeenCalledTimes(1));
+    expect(listMock).toHaveBeenCalledWith(
+      "https://api.example.test",
+      "synthetic-token",
+      "tenant-1",
+      "hospital-1",
+      undefined,
+      1,
+      1,
+      "encounter-1"
+    );
   });
 
   it("does not render or fetch admission history in an inactive workspace", async () => {

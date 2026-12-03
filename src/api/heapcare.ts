@@ -1693,10 +1693,12 @@ export function listInpatientAdmissionRequests(
   hospitalId: string,
   status?: string,
   page = 1,
-  pageSize = 50
+  pageSize = 50,
+  encounterId?: string
 ): Promise<InpatientAdmissionRequestPage> {
   const query = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
   if (status) query.set("status", status);
+  if (encounterId) query.set("encounterId", encounterId);
   return getJson(
     baseUrl,
     `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/ipd/admission-requests?${query.toString()}`,
