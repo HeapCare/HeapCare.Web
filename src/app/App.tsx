@@ -610,6 +610,7 @@ function Workspace() {
       const updated=await transitionQueueEntry(apiBaseUrl,user.access_token,selectedTenantId,selectedHospitalId,entry.id,action,
         needsReason?{reason:queueActionReason.trim()}:{ });
       setQueueEntries(current=>current.map(item=>item.id===updated.id?updated:item));
+      setQueueEntry(current=>current?.id===updated.id?updated:current);
       setQueueActionReason("");
     }catch(error){setQueueActionError(getErrorMessage(error));}
     finally{setQueueActionLoadingId("");}

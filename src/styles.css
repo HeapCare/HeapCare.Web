@@ -1303,6 +1303,10 @@ button:not(:disabled):active{transform:translateY(1px)}
   background: #eef8f6;
   box-shadow: 0 0 0 2px rgba(14,130,124,.08);
 }
+.patient-journey-step-stopped {
+  border-color: #eadccc;
+  background: #fbf5ef;
+}
 .patient-journey-step-number {
   display: grid;
   flex: 0 0 27px;
@@ -1322,6 +1326,10 @@ button:not(:disabled):active{transform:translateY(1px)}
 .patient-journey-step-current .patient-journey-step-number {
   background: #0e827c;
   color: #fff;
+}
+.patient-journey-step-stopped .patient-journey-step-number {
+  background: #f1e4d7;
+  color: #805c37;
 }
 .patient-journey-step-copy {
   display: grid;
@@ -1349,6 +1357,9 @@ button:not(:disabled):active{transform:translateY(1px)}
 }
 .patient-journey-step-current .patient-journey-step-copy em {
   color: #0b746e;
+}
+.patient-journey-step-stopped .patient-journey-step-copy em {
+  color: #805c37;
 }
 .patient-journey-guidance {
   margin: 0;
