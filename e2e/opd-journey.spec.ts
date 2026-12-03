@@ -928,6 +928,13 @@ test("authenticated workspace controls remain accessible across all persisted te
     await expect(main, profile.role + " must expose one main landmark").toHaveCount(1);
     await expect(main).toBeVisible();
 
+    // Navigation-group assertions above may leave focus on a disclosure
+    // summary. Return focus to the document before verifying the skip link
+    // is the first keyboard stop in the shared application shell.
+    await page.evaluate(() => {
+      const active = document.activeElement;
+      if (active instanceof HTMLElement) active.blur();
+    });
     await page.keyboard.press("Tab");
     const skipLink = page.getByRole("link", { name: "Skip to main content" });
     await expect(skipLink, profile.role + " skip link must be keyboard reachable").toBeFocused();
