@@ -833,8 +833,10 @@ test("authenticated workspace controls remain accessible across all persisted te
     api.setRole(profile.role);
     api.setPermissions(profile.permissions);
 
-    if (index === 0) await page.goto("/");
-    else await page.reload();
+    // Reset the route as well as the stubbed membership so each profile
+    // exercises its own role-derived default workspace rather than inheriting
+    // the previous profile's deep link.
+    await page.goto("/");
 
     const primaryNavigation = page.getByRole("navigation", { name: "Primary navigation" });
     if (profile.role === "HospitalAdmin") {
