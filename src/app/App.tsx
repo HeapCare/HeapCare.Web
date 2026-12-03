@@ -67,21 +67,6 @@ function Callback() {
   const [error,setError] = useState("");
 
   useEffect(() => {
-    if (
-      businessDateContext.current.hospitalId === selectedHospitalId &&
-      businessDateContext.current.timeZoneId === hospitalTimeZone
-    ) return;
-
-    businessDateContext.current = {
-      hospitalId: selectedHospitalId,
-      timeZoneId: hospitalTimeZone
-    };
-    const businessDate = getTodayBusinessDate(hospitalTimeZone);
-    setAppointmentDate(businessDate);
-    setQueueDate(businessDate);
-  }, [selectedHospitalId, hospitalTimeZone]);
-
-  useEffect(() => {
     const manager = userManager;
     if (!manager) { setError("Authentication is not configured."); return; }
     let active = true;
@@ -228,6 +213,21 @@ function Workspace() {
     hospitalId: string;
     accessToken: string;
   } | null>(null);
+  useEffect(() => {
+    if (
+      businessDateContext.current.hospitalId === selectedHospitalId &&
+      businessDateContext.current.timeZoneId === hospitalTimeZone
+    ) return;
+
+    businessDateContext.current = {
+      hospitalId: selectedHospitalId,
+      timeZoneId: hospitalTimeZone
+    };
+    const businessDate = getTodayBusinessDate(hospitalTimeZone);
+    setAppointmentDate(businessDate);
+    setQueueDate(businessDate);
+  }, [selectedHospitalId, hospitalTimeZone]);
+
   const departmentIssuer = String(user?.profile.iss ?? "");
   const departmentSubject = String(user?.profile.sub ?? "");
   const departmentSelectionKey = user && selectedTenantId && selectedHospitalId && departmentIssuer && departmentSubject
