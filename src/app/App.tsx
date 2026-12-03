@@ -410,16 +410,19 @@ function Workspace() {
   }, [canReadPatients]);
 
   useEffect(() => {
-    // A different signed-in person must never inherit patient shortcuts from
-    // the previous browser session, even when their roles happen to match.
-    setSelectedPatient(null);
-    setOpenPatientWorkspaces([]);
-    setAvailabilitySessions([]);
-    setSlots([]);
-    setBookedAppointment(null);
-    setQueueEntry(null);
-    setQueueEntries([]);
-  }, [user?.profile.iss, user?.profile.sub]);
+    // Patient shortcuts are bound to the exact identity, tenant, hospital,
+    // department and effective permission set that authorized their selection.
+    // Any change invalidates the in-memory context; server authorization remains
+    // authoritative for every subsequent request.
+    clearPatientWorkspaceContext();
+  }, [
+    user?.profile.iss,
+    user?.profile.sub,
+    selectedTenantId,
+    selectedHospitalId,
+    selectedDepartmentId,
+    effectiveContextPermissions.join("|")
+  ]);
 
   useEffect(() => {
     if (canReadPatientIdentifiers || patientSearchMode !== "mrn") return;
