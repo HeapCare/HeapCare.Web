@@ -24,6 +24,7 @@ interface Props {
   canPublishAvailability: boolean;
   staffRevision?: number;
   onBusyChange: (busy: boolean) => void;
+  onAppointmentUpdated?: (appointment: Appointment) => void;
   onDepartmentChange: (departmentId: string) => void;
 }
 
@@ -319,7 +320,8 @@ export function AppointmentManagement({
     }
     setLoading(true); onBusyChange(true); setError(""); setNotice("");
     try {
-      await cancelAppointment(baseUrl, accessToken, tenantId, hospitalId, appointment.id);
+      const updatedAppointment = await cancelAppointment(baseUrl, accessToken, tenantId, hospitalId, appointment.id);
+      onAppointmentUpdated?.(updatedAppointment);
       setConfirmCancelId("");
       await refreshAppointments(page);
       setNotice("Appointment cancelled.");
