@@ -549,8 +549,19 @@ for (const roleCase of persistedRoleBrowserCases) {
       await appointmentPatientResult.focus();
       await page.keyboard.press("Enter");
 
+      const patientWorkspaceNavigation = page.getByRole("navigation", { name: "Open patient workspaces" });
+      const appointmentPatientWorkspace = patientWorkspaceNavigation.getByRole("button", {
+        name: "Open patient Browser Appointment " + manifest.appointmentPatientFamilyName,
+        exact: true
+      });
+      await expect(patientWorkspaceNavigation).toBeVisible();
+      await expect(patientWorkspaceNavigation.getByText("1 of 5")).toBeVisible();
+      await expect(appointmentPatientWorkspace).toHaveAttribute("aria-pressed", "true");
+
       await (await ensureTaskNavigationLinkVisible(page, "Appointments")).click();
       await expect(page.getByRole("heading", { name: "Book a consultation" })).toBeVisible();
+      await expect(patientWorkspaceNavigation).toBeVisible();
+      await expect(appointmentPatientWorkspace).toHaveAttribute("aria-pressed", "true");
       await page.locator("#appointment-department").selectOption(manifest.departmentAId!);
       await page.locator("#appointment-date").fill(manifest.appointmentDateLocal!);
 
@@ -606,6 +617,13 @@ for (const roleCase of persistedRoleBrowserCases) {
       expect(checkedInResponse.status()).toBe(200);
       await expect(page.locator(".token-card")).toBeVisible();
       await expect(page.locator(".token-card")).toContainText("Waiting");
+
+      // Patient workspace shortcuts remain available when the user moves from
+      // Reception/Booking into the Queue task without re-searching the patient.
+      await (await ensureTaskNavigationLinkVisible(page, "Queue")).click();
+      await expect(page.getByRole("heading", { name: "Department queue" })).toBeVisible();
+      await expect(patientWorkspaceNavigation).toBeVisible();
+      await expect(appointmentPatientWorkspace).toHaveAttribute("aria-pressed", "true");
 
       expect(appointmentRequests.some(item =>
         item.method === "GET" &&
@@ -710,6 +728,12 @@ for (const roleCase of persistedRoleBrowserCases) {
       await expect(cancellationCard.locator(".appointment-status")).toHaveText("Cancelled");
       await expect(page.getByText("Appointment cancelled.")).toBeVisible();
       await expect(cancellationCard.getByRole("button", { name: /Cancel appointment|Confirm cancellation/ })).toHaveCount(0);
+
+      await patientWorkspaceNavigation.getByRole("button", {
+        name: "Close patient Browser Appointment " + manifest.appointmentPatientFamilyName,
+        exact: true
+      }).click();
+      await expect(patientWorkspaceNavigation).toHaveCount(0);
     }
   });
 }
