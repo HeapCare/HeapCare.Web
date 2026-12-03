@@ -56,7 +56,7 @@ export function InpatientAdmissionRequestPanel({
     setSubmitError("");
     setSuccess("");
     setExistingRequest(null);
-    listInpatientAdmissionRequests(baseUrl, accessToken, tenantId, hospitalId, undefined, 1, 100)
+    listInpatientAdmissionRequests(baseUrl, accessToken, tenantId, hospitalId, undefined, 1, 1, encounter.id)
       .then(page => {
         if (!active) return;
         const found = page.items.find(item => item.encounterId === encounter.id) ?? null;
