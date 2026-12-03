@@ -282,3 +282,16 @@
     grid-template-columns: 1fr;
   }
 }
+
+.overview-start-card-primary {
+  border-color: #b9d7d5;
+  background: #f5faf9;
+}
+.overview-start-recommended {
+  display: inline-block;
+  margin: 0 0 6px;
+  color: #086d67;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .06em;
+}
