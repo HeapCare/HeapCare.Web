@@ -139,6 +139,7 @@ describe("hospital operations overview", () => {
     const action = screen.getByRole("link", { name: "Open IPD admission requests" });
     expect(action).toHaveAttribute("href", "#admissions");
     expect(screen.getByText(/Approval and bed placement remain separate authorized steps/)).toBeInTheDocument();
+    expect(screen.getByText(/Use IPD admissions to review requests in your assigned hospital scope/)).toBeInTheDocument();
     expect(screen.getAllByRole("link", { name: /^Open / })).toHaveLength(1);
   });
 
