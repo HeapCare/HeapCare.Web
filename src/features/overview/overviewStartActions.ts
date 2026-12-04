@@ -178,8 +178,8 @@ export function getOverviewStartActionGroups(
     }] : []),
     ...(administration.length > 0 ? [{
       id: "administration" as const,
-      title: "Setup and administration",
-      description: "Hospital configuration and team-access tasks available to your membership.",
+      title: "Hospital setup and access",
+      description: "Review or manage hospital structure, staff and team-access areas where your permissions allow.",
       actions: administration,
       recommendedActionId: administration.some(action => action.id === recommendedActionId) ? recommendedActionId : undefined
     }] : [])
