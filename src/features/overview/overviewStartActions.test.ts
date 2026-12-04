@@ -24,7 +24,7 @@ describe("getOverviewStartActions", () => {
 
   it("prioritizes clinical work for a Clinical User", () => {
     expect(getOverviewStartActions("ClinicalUser", allCapabilities).map(action => action.id))
-      .toEqual(["clinical", "queue", "patient-search", "appointments"]);
+      .toEqual(["clinical", "ipd-admissions", "queue", "patient-search"]);
   });
 
   it("prioritizes setup and hospital governance for a Hospital Admin", () => {
@@ -79,6 +79,7 @@ describe("getOverviewStartActions", () => {
       canManageAppointments: false,
       canReadQueue: false,
       canReadClinical: false,
+      canOpenAdmissions: false,
       canReadBilling: false
     });
     expect(actions.map(action => action.id)).toEqual(["facilities", "staff", "memberships", "setup"]);
