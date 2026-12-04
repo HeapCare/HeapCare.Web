@@ -224,7 +224,8 @@ describe("FacilityManagement", () => {
     );
 
     fireEvent.click(await screen.findByRole("button", { name: "Load more wards" }));
-    fireEvent.change(await screen.findByLabelText("Select ward"), { target: { value: ward.id } });
+    await screen.findByRole("option", { name: "General Ward" });
+    fireEvent.change(screen.getByLabelText("Select ward"), { target: { value: ward.id } });
 
     const wardSection = container.querySelectorAll(".facility-level")[1] as HTMLElement;
     fireEvent.click(within(wardSection).getByRole("button", { name: "Delete" }));
