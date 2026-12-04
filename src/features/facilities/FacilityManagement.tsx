@@ -236,6 +236,7 @@ export function FacilityManagement({
   useEffect(() => {
     if (!roomId) { setBeds([]); setBedsLoading(false); return; }
     let active = true;
+    setBeds([]);
     setBedsLoading(true);
     listBeds(baseUrl, accessToken, tenantId, roomId)
       .then(page => { if (active) setBeds(page.items); })
