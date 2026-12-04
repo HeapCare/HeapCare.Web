@@ -203,6 +203,43 @@ describe("FacilityManagement", () => {
     expect(await screen.findByText("B-102")).toBeInTheDocument();
   });
 
+  it("refreshes the ward collection and remaining count after deleting an item from page two", async () => {
+    const firstWards: Ward[] = Array.from({ length: 100 }, (_, index) => ({
+      id: `ward-delete-page-one-${index+1}`,
+      departmentId: department.id,
+      name: `Ward ${index+1}`
+    }));
+    vi.mocked(listWards)
+      .mockResolvedValueOnce(page(firstWards,1,101))
+      .mockResolvedValueOnce(page([ward],2,101))
+      .mockResolvedValueOnce(page(firstWards,1,100));
+    vi.mocked(deleteWard).mockResolvedValue(undefined);
+
+    const { container } = render(
+      <FacilityManagement
+        {...baseProps}
+        permissions={["facility.read", "facility.write", "facility.delete"]}
+        scopes={[{ scopeType: "Hospital", hospitalId: hospital.id, departmentId: null }]}
+      />
+    );
+
+    fireEvent.click(await screen.findByRole("button", { name: "Load more wards" }));
+    fireEvent.change(await screen.findByLabelText("Select ward"), { target: { value: ward.id } });
+
+    const wardSection = container.querySelectorAll(".facility-level")[1] as HTMLElement;
+    fireEvent.click(within(wardSection).getByRole("button", { name: "Delete" }));
+    fireEvent.click(screen.getByRole("button", { name: "Confirm delete" }));
+
+    await waitFor(() => expect(deleteWard).toHaveBeenCalledWith(
+      baseProps.baseUrl,baseProps.accessToken,baseProps.tenantId,department.id,ward.id
+    ));
+    expect(await within(wardSection).findByText("100")).toBeInTheDocument();
+    expect(within(wardSection).queryByRole("button", { name: "Load more wards" })).not.toBeInTheDocument();
+    expect(listWards).toHaveBeenLastCalledWith(
+      baseProps.baseUrl,baseProps.accessToken,baseProps.tenantId,department.id,1,100
+    );
+  });
+
   it("loads more than one API page for wards, rooms and bed records", async () => {
     const firstWards: Ward[] = Array.from({ length: 100 }, (_, index) => ({
       id: `ward-page-one-${index+1}`,
