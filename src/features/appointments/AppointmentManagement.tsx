@@ -54,8 +54,8 @@ export function AppointmentManagement({
   const lastAutoLoadContext = useRef("");
   const listRequestVersion = useRef(0);
   const [date, setDate] = useState(getTodayBusinessDate(hospitalTimeZoneId));
-  const [fromDate, setFromDate] = useState(today());
-  const [toDate, setToDate] = useState(today());
+  const [fromDate, setFromDate] = useState(getTodayBusinessDate(hospitalTimeZoneId));
+  const [toDate, setToDate] = useState(getTodayBusinessDate(hospitalTimeZoneId));
   const [status, setStatus] = useState("");
   const [providerFilterStaffId, setProviderFilterStaffId] = useState("");
   const [appointments, setAppointments] = useState<Appointment[]>([]);
@@ -81,7 +81,7 @@ export function AppointmentManagement({
   const [availabilityError, setAvailabilityError] = useState("");
 
   const [rescheduling, setRescheduling] = useState<Appointment | null>(null);
-  const [rescheduleDate, setRescheduleDate] = useState(today());
+  const [rescheduleDate, setRescheduleDate] = useState(getTodayBusinessDate(hospitalTimeZoneId));
   const [rescheduleSessions, setRescheduleSessions] = useState<AvailabilitySession[]>([]);
   const [rescheduleSessionId, setRescheduleSessionId] = useState("");
   const [rescheduleSlots, setRescheduleSlots] = useState<AppointmentSlot[]>([]);
