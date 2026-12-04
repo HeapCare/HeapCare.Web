@@ -64,6 +64,8 @@ export function MyAppointmentsPreview({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+  const [retryableError, setRetryableError] = useState(false);
+  const [retryVersion, setRetryVersion] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -71,6 +73,7 @@ export function MyAppointmentsPreview({
     setAppointments([]);
     setTotalCount(0);
     setError("");
+    setRetryableError(false);
     setMessage("");
 
     if (!isActive) {
@@ -125,14 +128,17 @@ export function MyAppointmentsPreview({
         }
       })
       .catch(cause => {
-        if (active) setError(errorMessage(cause));
+        if (active) {
+          setError(errorMessage(cause));
+          setRetryableError(!(cause instanceof ApiError && (cause.status === 403 || cause.status === 404)));
+        }
       })
       .finally(() => {
         if (active) setLoading(false);
       });
 
     return () => { active = false; };
-  }, [baseUrl, accessToken, tenantId, hospitalId, departmentId, businessDate, isActive]);
+  }, [baseUrl, accessToken, tenantId, hospitalId, departmentId, businessDate, isActive, retryVersion]);
 
   return (
     <section className="overview-work-panel" aria-labelledby="clinical-my-appointments-title">
@@ -147,6 +153,7 @@ export function MyAppointmentsPreview({
         </p>
         {loading && <p className="overview-work-message" role="status">Loading your assigned appointments…</p>}
         {error && <p className="inline-error" role="alert">{error}</p>}
+        {error && retryableError && !loading && <button type="button" className="clinical-secondary" onClick={() => setRetryVersion(current => current + 1)}>Try again</button>}
         {!loading && message && <p className="overview-work-message" role="status">{message}</p>}
         {appointments.length > 0 && (
           <>
