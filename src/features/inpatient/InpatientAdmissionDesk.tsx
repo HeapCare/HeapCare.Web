@@ -80,9 +80,13 @@ export function InpatientAdmissionDesk({
         ? "Loading requests in the selected status filter."
         : error
           ? "Requests could not be loaded. Resolve the error and refresh before making a decision."
-          : `${requests.length} request(s) are visible in this result page. Review the source and intended departments and the recorded reason.`,
-      state: loading ? "current" : error ? "blocked" : "complete",
-      status: loading ? "Loading" : error ? "Load failed" : "Reviewed"
+          : requests.length === 0
+            ? totalCount === 0
+              ? "No admission requests match this status filter. Change the filter or refresh before reviewing."
+              : "No requests are visible on this page. Return to a page with results or refresh before reviewing."
+            : `${requests.length} request(s) are available on this page. Review the source and intended departments and the recorded reason before taking a decision.`,
+      state: loading ? "current" : error ? "blocked" : requests.length === 0 ? "waiting" : "current",
+      status: loading ? "Loading" : error ? "Load failed" : requests.length === 0 ? "No requests visible" : "Ready to review"
     },
     {
       key: "decision",
