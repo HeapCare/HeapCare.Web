@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { ActionPrerequisiteHint } from "../../components/ActionPrerequisiteHint";
+import { getTodayBusinessDate } from "../../utils/businessDate";
 import {
   ApiError, cancelAppointment, createAvailabilitySession, getAppointmentSlots,
   listAppointments, listAvailabilitySessions, listStaffProfiles, rescheduleAppointment
@@ -14,6 +15,7 @@ interface Props {
   accessToken: string;
   tenantId: string;
   hospitalId: string;
+  hospitalTimeZoneId: string;
   departments: Department[];
   departmentsLoading: boolean;
   preferredDepartmentId: string;
@@ -27,11 +29,6 @@ interface Props {
   onAppointmentUpdated?: (appointment: Appointment) => void;
   onDepartmentChange: (departmentId: string) => void;
 }
-
-const today = () => {
-  const date = new Date();
-  return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, "0"), String(date.getDate()).padStart(2, "0")].join("-");
-};
 
 function errorMessage(error: unknown): string {
   if (error instanceof ApiError) {
@@ -50,15 +47,15 @@ function providerName(staff: StaffProfile): string {
 }
 
 export function AppointmentManagement({
-  baseUrl, accessToken, tenantId, hospitalId, departments, departmentsLoading, preferredDepartmentId, isActive, canRead, canManage,
+  baseUrl, accessToken, tenantId, hospitalId, hospitalTimeZoneId, departments, departmentsLoading, preferredDepartmentId, isActive, canRead, canManage,
   canReadStaff, canPublishAvailability, staffRevision = 0, onBusyChange, onAppointmentUpdated, onDepartmentChange
 }: Props) {
   const [departmentId, setDepartmentId] = useState(preferredDepartmentId);
   const lastAutoLoadContext = useRef("");
   const listRequestVersion = useRef(0);
-  const [date, setDate] = useState(today());
-  const [fromDate, setFromDate] = useState(today());
-  const [toDate, setToDate] = useState(today());
+  const [date, setDate] = useState(getTodayBusinessDate(hospitalTimeZoneId));
+  const [fromDate, setFromDate] = useState(getTodayBusinessDate(hospitalTimeZoneId));
+  const [toDate, setToDate] = useState(getTodayBusinessDate(hospitalTimeZoneId));
   const [status, setStatus] = useState("");
   const [providerFilterStaffId, setProviderFilterStaffId] = useState("");
   const [appointments, setAppointments] = useState<Appointment[]>([]);
@@ -78,13 +75,13 @@ export function AppointmentManagement({
   const [startTime, setStartTime] = useState("09:00");
   const [endTime, setEndTime] = useState("13:00");
   const [slotDuration, setSlotDuration] = useState("30");
-  const [timeZoneId, setTimeZoneId] = useState("Asia/Kolkata");
+  const [timeZoneId, setTimeZoneId] = useState(hospitalTimeZoneId);
   const [publishing, setPublishing] = useState(false);
   const [availabilityNotice, setAvailabilityNotice] = useState("");
   const [availabilityError, setAvailabilityError] = useState("");
 
   const [rescheduling, setRescheduling] = useState<Appointment | null>(null);
-  const [rescheduleDate, setRescheduleDate] = useState(today());
+  const [rescheduleDate, setRescheduleDate] = useState(getTodayBusinessDate(hospitalTimeZoneId));
   const [rescheduleSessions, setRescheduleSessions] = useState<AvailabilitySession[]>([]);
   const [rescheduleSessionId, setRescheduleSessionId] = useState("");
   const [rescheduleSlots, setRescheduleSlots] = useState<AppointmentSlot[]>([]);
@@ -267,15 +264,16 @@ export function AppointmentManagement({
   }
 
   async function beginReschedule(appointment: Appointment) {
+    const rescheduleBusinessDate = getTodayBusinessDate(hospitalTimeZoneId);
     setRescheduling(appointment);
-    setRescheduleDate(date);
+    setRescheduleDate(rescheduleBusinessDate);
     setRescheduleError("");
     setRescheduleSessions([]);
     setRescheduleSlots([]);
     setRescheduleSessionId("");
     setRescheduleSlotStart("");
     try {
-      const result = await listAvailabilitySessions(baseUrl, accessToken, tenantId, hospitalId, date, appointment.departmentId);
+      const result = await listAvailabilitySessions(baseUrl, accessToken, tenantId, hospitalId, rescheduleBusinessDate, appointment.departmentId);
       setRescheduleSessions(result.items);
     } catch (cause) { setRescheduleError(errorMessage(cause)); }
   }
@@ -380,7 +378,7 @@ export function AppointmentManagement({
           </div>}
           {rescheduling?.id === appointment.id && <div className="reschedule-panel">
             <strong>Choose a new appointment slot</strong>
-            <div className="appointment-list-toolbar"><div><label htmlFor={`reschedule-date-${appointment.id}`}>New local date</label><input id={`reschedule-date-${appointment.id}`} type="date" min={today()} value={rescheduleDate} onChange={event => void loadRescheduleDate(event.target.value)} /></div><div><label htmlFor={`reschedule-session-${appointment.id}`}>Provider session</label><select id={`reschedule-session-${appointment.id}`} value={rescheduleSessionId} onChange={event => void chooseRescheduleSession(event.target.value)}><option value="">Select session</option>{rescheduleSessions.map(session => <option key={session.id} value={session.id}>{session.providerName}{session.providerDesignation ? " · " + session.providerDesignation : ""} · {formatDateTime(session.startsAtUtc, session.timeZoneId)}</option>)}</select></div></div>
+            <div className="appointment-list-toolbar"><div><label htmlFor={`reschedule-date-${appointment.id}`}>New local date</label><input id={`reschedule-date-${appointment.id}`} type="date" min={getTodayBusinessDate(hospitalTimeZoneId)} value={rescheduleDate} onChange={event => void loadRescheduleDate(event.target.value)} /></div><div><label htmlFor={`reschedule-session-${appointment.id}`}>Provider session</label><select id={`reschedule-session-${appointment.id}`} value={rescheduleSessionId} onChange={event => void chooseRescheduleSession(event.target.value)}><option value="">Select session</option>{rescheduleSessions.map(session => <option key={session.id} value={session.id}>{session.providerName}{session.providerDesignation ? " · " + session.providerDesignation : ""} · {formatDateTime(session.startsAtUtc, session.timeZoneId)}</option>)}</select></div></div>
             {rescheduleSlots.length > 0 && <div className="slot-grid" role="group" aria-label="Reschedule appointment slots">{rescheduleSlots.map(slot => <button type="button" key={slot.startsAtUtc} disabled={!slot.isAvailable} aria-pressed={rescheduleSlotStart === slot.startsAtUtc} className={rescheduleSlotStart === slot.startsAtUtc ? "slot-selected" : ""} onClick={() => setRescheduleSlotStart(slot.startsAtUtc)}><span>{new Date(slot.startsAtUtc).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span><small>{slot.isAvailable ? "Available" : "Unavailable"}</small></button>)}</div>}
             {rescheduleError && <p className="inline-error" role="alert">{rescheduleError}</p>}
             <div className="registration-actions"><button type="button" onClick={() => void saveReschedule()} disabled={!rescheduleSlotStart || rescheduleLoading}>{rescheduleLoading ? "Rescheduling…" : "Confirm new slot"}</button><button type="button" className="secondary-action" onClick={() => setRescheduling(null)}>Close</button></div>
