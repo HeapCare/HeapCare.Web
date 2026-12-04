@@ -144,7 +144,7 @@ export function HospitalOverview({
         .then(context => {
           const hasEffectiveAssignment = context.assignments.some(assignment =>
             assignment.hospitalId === hospitalId &&
-            assignment.departmentId === departmentId &&
+            (assignment.departmentId === null || assignment.departmentId === departmentId) &&
             assignment.effectiveFrom <= date &&
             (!assignment.effectiveTo || assignment.effectiveTo >= date)
           );
