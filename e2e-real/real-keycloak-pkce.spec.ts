@@ -268,8 +268,11 @@ const persistedRoleBrowserCases = [
   {
     name: "ClinicalUser",
     key: "clinical-user",
-    visible: ["Clinical workspace", "Facilities", "Appointments"],
-    hidden: ["Patient registration", "Reception", "Queue", "Billing"]
+    visible: ["Clinical workspace", "Facilities"],
+    // appointment.read is granted only at Department A in the synthetic CI role
+    // assignment, so the navigation link remains hidden until that department
+    // becomes the selected organization context.
+    hidden: ["Patient registration", "Reception", "Appointments", "Queue", "Billing"]
   }
 ] as const;
 
@@ -409,6 +412,11 @@ for (const roleCase of persistedRoleBrowserCases) {
         hospitalId: manifest.hospitalAId,
         departmentId: manifest.departmentAId
       });
+
+      // Once Department A is selected, the department-scoped appointment.read
+      // assignment becomes effective and its Appointments navigation link may
+      // appear. It must not be exposed before the scope is selected.
+      await ensureTaskNavigationLinkVisible(page, "Appointments");
 
       const personalAppointmentResponse = await providerAppointmentsResponsePromise;
       expect(personalAppointmentResponse.status()).toBe(200);
