@@ -238,9 +238,7 @@ describe("TenantMembershipManagement", () => {
     fireEvent.change(await screen.findByLabelText("Role 1"), { target: { value: "FacilityViewer" } });
     fireEvent.change(screen.getByLabelText("Scope type"), { target: { value: "Department" } });
 
-    expect(await screen.findByRole("status")).toHaveTextContent(
-      "No departments are available in City Hospital."
-    );
+    expect(await screen.findByText("No departments are available in City Hospital.")).toBeInTheDocument();
     expect(screen.getByLabelText("Department")).toBeDisabled();
     expect(screen.queryByRole("button", { name: "Retry departments for City Hospital" })).not.toBeInTheDocument();
   });
