@@ -230,6 +230,24 @@ describe("workspace context selection", () => {
     )).toBe("overview");
   });
 
+  it("prioritizes the platform control plane for platform operators with tenant-scoped permissions", () => {
+    const allowed = ["clinical", "admissions", "reception", "overview", "billing", "platform-tenants"];
+    expect(resolveDefaultWorkspaceSection(
+      "PlatformOperator",
+      allowed,
+      ["encounter.read", "patient.read", "billing.invoice.read", "platform.tenant.read"]
+    )).toBe("platform-tenants");
+  });
+
+  it("does not invent platform access when the platform route is not allowed", () => {
+    const allowed = ["clinical", "reception", "overview"];
+    expect(resolveDefaultWorkspaceSection(
+      "PlatformOperator",
+      allowed,
+      ["encounter.read", "patient.read"]
+    )).toBe("clinical");
+  });
+
   it("falls back only to an allowed workspace when a role preference is unavailable", () => {
     expect(resolveDefaultWorkspaceSection("PatientRegistrar", ["overview", "billing"], ["patient.register"])).toBe("overview");
     expect(resolveDefaultWorkspaceSection("ClinicalUser", ["overview"], ["encounter.read"], ["clinical", "overview"])).toBe("overview");

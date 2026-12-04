@@ -135,6 +135,13 @@ for (const roleCase of authenticatedRoleCases) {
     await expect(main).toHaveAttribute("id", "workspace-main");
     await expect(main.locator("h1")).toHaveCount(1);
 
+    if (roleCase.name === "PlatformOperator") {
+      await expect(
+        main.getByRole("heading", { name: "Tenant lifecycle administration" }),
+        "Platform operators should land in the separate platform control plane"
+      ).toBeVisible();
+    }
+
     // Journey guides must appear only within the persisted role's authorized workspace.
     if (roleCase.name === "PatientRegistrar") {
       const outpatientJourney = main.getByRole("region", { name: "Outpatient patient journey" });
