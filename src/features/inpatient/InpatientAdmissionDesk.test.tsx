@@ -235,13 +235,26 @@ describe("InpatientAdmissionDesk", () => {
     expect(await screen.findByText(/Bed placement is still a separate step/)).toBeInTheDocument();
   });
 
+  it("does not mark an empty admission request page as reviewed", async () => {
+    listMock.mockResolvedValueOnce({ ...page, items: [], totalCount: 0, totalPages: 0 });
+    renderDesk(["inpatient.read"]);
+
+    const guide = screen.getByRole("region", { name: "Admission request workflow" });
+    expect(await within(guide).findByRole("listitem", {
+      name: /Step 1: Review admission requests\. No requests visible/
+    })).toBeInTheDocument();
+    expect(within(guide).getByText("No admission requests match this status filter. Change the filter or refresh before reviewing.")).toBeInTheDocument();
+    expect(within(guide).getByRole("listitem", {
+      name: /Step 2: Record a reasoned decision\. Access required/
+    })).toBeInTheDocument();
+  });
   it("guides read-only members through the admission boundary without exposing bed actions", async () => {
     renderDesk(["inpatient.read"]);
 
     expect(await screen.findByText("Synthetic admission reason")).toBeInTheDocument();
     const guide = screen.getByRole("region", { name: "Admission request workflow" });
     expect(within(guide).getByRole("listitem", {
-      name: /Step 1: Review admission requests\. Reviewed/
+      name: /Step 1: Review admission requests\. Ready to review/
     })).toBeInTheDocument();
     expect(within(guide).getByRole("listitem", {
       name: /Step 2: Record a reasoned decision\. Access required/
