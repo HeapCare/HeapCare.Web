@@ -5,6 +5,7 @@ export interface OverviewWorkspaceCapabilities {
   canManageAppointments: boolean;
   canReadQueue: boolean;
   canReadClinical: boolean;
+  canOpenAdmissions: boolean;
   canReadBilling: boolean;
   canReadFacilities: boolean;
   canReadStaff: boolean;
@@ -49,6 +50,12 @@ const ACTIONS: Record<string, OverviewStartAction> = {
     description: "Open your clinical work area and continue an authorized patient encounter.",
     href: "#clinical"
   },
+  admissions: {
+    id: "ipd-admissions",
+    title: "IPD admission requests",
+    description: "Open admission requests in your assigned hospital scope. Approval and bed placement remain separate authorized steps.",
+    href: "#admissions"
+  },
   billing: {
     id: "billing",
     title: "Billing",
@@ -85,9 +92,9 @@ const ROLE_PRIORITY: Record<string, readonly string[]> = {
   // Platform operators use the separately verified platform control plane;
   // never suggest tenant-scoped hospital workspaces from this helper.
   PlatformOperator: [],
-  HospitalAdmin: ["setup", "facilities", "staff", "memberships", "patientSearch", "patientRegistration", "appointments", "queue", "billing"],
+  HospitalAdmin: ["setup", "facilities", "staff", "memberships", "patientSearch", "patientRegistration", "appointments", "queue", "admissions", "billing"],
   PatientRegistrar: ["patientSearch", "patientRegistration", "appointments", "queue", "setup"],
-  ClinicalUser: ["clinical", "queue", "patientSearch", "appointments"],
+  ClinicalUser: ["clinical", "admissions", "queue", "patientSearch", "appointments"],
   FacilityManager: ["facilities", "staff", "setup", "appointments", "queue", "billing"],
   FacilityViewer: ["facilities", "setup", "appointments", "queue"]
 };
@@ -95,8 +102,8 @@ const ROLE_PRIORITY: Record<string, readonly string[]> = {
 // Built-in role order is a preference, not a filter. Capabilities added through
 // other active assignments remain discoverable after the primary job's tasks.
 const DEFAULT_ACTION_ORDER = [
-  "patientSearch", "appointments", "queue", "clinical", "billing",
-  "facilities", "staff", "memberships", "setup"
+  "clinical", "admissions", "patientSearch", "patientRegistration",
+  "appointments", "queue", "billing", "facilities", "staff", "memberships", "setup"
 ] as const;
 
 export function getOverviewStartActions(
@@ -110,6 +117,7 @@ export function getOverviewStartActions(
     appointments: capabilities.canReadAppointments || capabilities.canManageAppointments,
     queue: capabilities.canReadQueue,
     clinical: capabilities.canReadClinical,
+    admissions: capabilities.canOpenAdmissions,
     billing: capabilities.canReadBilling,
     facilities: capabilities.canReadFacilities,
     staff: capabilities.canReadStaff,
