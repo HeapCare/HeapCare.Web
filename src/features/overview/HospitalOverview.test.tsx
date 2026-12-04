@@ -42,6 +42,7 @@ const props = {
   canReadQueue: true,
   canRegisterPatients: true,
   canReadClinical: true,
+  canOpenAdmissions: false,
   canReadCollection: true,
   canReadBilling: true,
   canReadPatients: true,
@@ -115,6 +116,35 @@ describe("hospital operations overview", () => {
       canManageMemberships={false}
     />);
     expect(screen.queryAllByRole("link", { name: /^Open / })).toHaveLength(0);
+  });
+
+  it("shows an IPD admission shortcut only when the selected membership can open admissions", () => {
+    render(<HospitalOverview
+      {...props}
+      primaryRole="AdmissionCoordinator"
+      canReadPatients={false}
+      canRegisterPatients={false}
+      canReadAppointments={false}
+      canManageAppointments={false}
+      canReadQueue={false}
+      canReadClinical={false}
+      canOpenAdmissions
+      canReadBilling={false}
+      canReadStaff={false}
+      canReadFacilities={false}
+      canReadIdentifierPolicy={false}
+      canReadBillingCatalogue={false}
+      canManageMemberships={false}
+    />);
+    const action = screen.getByRole("link", { name: "Open IPD admission requests" });
+    expect(action).toHaveAttribute("href", "#admissions");
+    expect(screen.getByText(/Approval and bed placement remain separate authorized steps/)).toBeInTheDocument();
+    expect(screen.getAllByRole("link", { name: /^Open / })).toHaveLength(1);
+  });
+
+  it("does not show the IPD admission shortcut when the current membership cannot open admissions", () => {
+    render(<HospitalOverview {...props} canOpenAdmissions={false} />);
+    expect(screen.queryByRole("link", { name: "Open IPD admission requests" })).not.toBeInTheDocument();
   });
 
   it("prioritizes clinical workspace first for the Clinical User role", () => {
