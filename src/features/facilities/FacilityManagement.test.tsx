@@ -189,6 +189,7 @@ describe("FacilityManagement", () => {
     );
 
     const roomSelect = await screen.findByLabelText("Select room");
+    await screen.findByRole("option", { name: "Room 101" });
     fireEvent.change(roomSelect, { target: { value: room.id } });
     expect(await screen.findByText("B-101")).toBeInTheDocument();
 
