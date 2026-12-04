@@ -459,12 +459,15 @@ function Workspace() {
   const canManageStaff = hasPermission("staff.manage");
   const canReadDailyCollection = hasPermission("billing.report.read");
   const canReadQueue = hasPermission("queue.read");
+  const canReadInpatientRequests = hasPermission("inpatient.read") || hasPermission("inpatient.admission.approve") || hasPermission("inpatient.admission.request");
+  // Inpatient users can open the read-oriented Overview landing page to reach
+  // the admissions workspace; all metrics and actions inside remain permission-gated.
   const canViewOverview = canReadAppointments || canReadQueue || canReadDailyCollection ||
     hasPermission("facility.read") || hasPermission("patient.identifier.policy.read") ||
-    canReadStaff || hasPermission("billing.invoice.read") || hasPermission("membership.manage");
+    canReadStaff || hasPermission("billing.invoice.read") || hasPermission("membership.manage") ||
+    canReadInpatientRequests;
   const canManageQueue = hasPermission("queue.manage");
   const canReadBilling = hasPermission("billing.invoice.read") || hasPermission("billing.invoice.manage");
-  const canReadInpatientRequests = hasPermission("inpatient.read") || hasPermission("inpatient.admission.approve") || hasPermission("inpatient.admission.request");
   const canReadFacilities = hasPermission("facility.read");
   const canReadIdentifierPolicy = hasPermission("patient.identifier.policy.read");
   const canManageIdentifierPolicy = hasPermission("patient.identifier.policy.manage");
