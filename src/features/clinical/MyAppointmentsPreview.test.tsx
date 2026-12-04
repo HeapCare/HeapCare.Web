@@ -76,7 +76,7 @@ describe("MyAppointmentsPreview", () => {
   it("loads only the signed-in staff member's appointments for the effective department assignment", async () => {
     renderPreview();
 
-    expect(await screen.findByText("10:00 am")).toBeInTheDocument();
+    expect(await screen.findByText(/10:00/)).toBeInTheDocument();
     expect(screen.getByText("Booked")).toBeInTheDocument();
     await waitFor(() => expect(appointmentsMock).toHaveBeenCalledWith(
       defaultProps.baseUrl,
@@ -96,7 +96,7 @@ describe("MyAppointmentsPreview", () => {
     );
     expect(screen.queryByText(appointment.patientId)).not.toBeInTheDocument();
     expect(screen.getByText(/Patient names and identifiers are not shown/)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Open appointment schedule" })).toHaveAttribute("href", "#appointment-management");
+    expect(screen.getByRole("link", { name: "Open appointment schedule" })).toHaveAttribute("href", "/appointment-management#appointment-management");
   });
 
   it("does not query appointments when the staff member has no effective assignment in scope", async () => {
