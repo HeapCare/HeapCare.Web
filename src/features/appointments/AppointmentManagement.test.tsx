@@ -64,8 +64,10 @@ describe("appointment management workspace", () => {
   });
 
   it("lists appointments for the selected department and supports confirmed cancellation", async () => {
-    cancel.mockResolvedValue({ ...page.items[0], status: "Cancelled" });
-    render(<AppointmentManagement {...baseProps} />);
+    const cancelledAppointment = { ...page.items[0], status: "Cancelled" };
+    const onAppointmentUpdated = vi.fn();
+    cancel.mockResolvedValue(cancelledAppointment);
+    render(<AppointmentManagement {...baseProps} onAppointmentUpdated={onAppointmentUpdated} />);
     fireEvent.click(await screen.findByRole("button", { name: "Load appointments" }));
     expect(await screen.findByText("Patient reference · patient- · Provider · provider")).toBeInTheDocument();
     expect(list).toHaveBeenCalledWith(
@@ -80,6 +82,7 @@ describe("appointment management workspace", () => {
       baseProps.baseUrl, baseProps.accessToken, baseProps.tenantId, baseProps.hospitalId, "appointment-1"
     ));
     expect(await screen.findByText("Appointment cancelled.")).toBeInTheDocument();
+    expect(onAppointmentUpdated).toHaveBeenCalledWith(cancelledAppointment);
   });
 
   it("does not report a missing Department while the authorized list is loading", () => {

@@ -68,6 +68,36 @@ describe("ReceptionWorkspace", () => {
     expect(screen.getByRole("link", { name: "Register a walk-in" })).toHaveAttribute("href", "/queue#queue");
   });
 
+  it("shows a cancelled appointment as stopped and exposes only authorized next actions", () => {
+    renderWorkspace({
+      selectedPatientId: "patient-1",
+      bookedAppointment: {
+        id: "appointment-1",
+        hospitalId: "hospital-1",
+        departmentId: "department-1",
+        patientId: "patient-1",
+        providerStaffId: "provider-1",
+        availabilitySessionId: "session-1",
+        slotStartsAtUtc: "2026-12-10T03:30:00Z",
+        slotEndsAtUtc: "2026-12-10T04:00:00Z",
+        status: "Cancelled",
+        reason: null,
+        createdAtUtc: "2026-11-26T00:00:00Z",
+        rescheduledFromAppointmentId: null
+      },
+      canBookAppointments: true,
+      canStartWalkIn: true,
+      canAccessQueue: true
+    });
+
+    const visitStep = screen.getByText("Appointment or walk-in").closest("li");
+    expect(visitStep).toHaveClass("patient-journey-step-stopped");
+    expect(screen.getByText("Appointment cancelled")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Book another appointment" })).toHaveAttribute("href", "/appointment-management#appointment-management");
+    expect(screen.getByRole("link", { name: "Register a walk-in" })).toHaveAttribute("href", "/queue#queue");
+    expect(screen.queryByRole("link", { name: "Continue appointment and check-in" })).not.toBeInTheDocument();
+  });
+
   it("offers queue review without exposing walk-in mutation to a read-only queue user", () => {
     renderWorkspace({
       selectedPatientId: "patient-1",

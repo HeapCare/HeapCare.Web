@@ -55,6 +55,27 @@ describe("AppointmentBookingWorkspace",()=>{
     expect(screen.getByText("1 provider session found.")).toHaveAttribute("role","status");
     expect(screen.getByText("2 slots loaded; 1 available.")).toHaveAttribute("role","status");
   });
+  it("shows a cancelled appointment as stopped and permits a replacement booking", () => {
+    renderWorkspace({
+      canStartWalkIn: true,
+      availabilitySessions: [session],
+      selectedSessionId: session.id,
+      slots: [slot],
+      selectedSlotStart: slot.startsAtUtc,
+      selectedSessionTimeZoneId: session.timeZoneId,
+      bookedAppointment: { ...appointment, status: "Cancelled" }
+    });
+
+    const visitStep = screen.getByText("Appointment or walk-in").closest("li");
+    expect(visitStep).toHaveClass("patient-journey-step-stopped");
+    expect(visitStep).not.toHaveAttribute("aria-current");
+    const cancellationBanner = screen.getByText(/Search for another slot or register a walk-in/).closest(".arrival-success");
+    expect(cancellationBanner).toHaveTextContent("Appointment cancelled");
+    expect(screen.queryByText("Appointment confirmed")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Confirm appointment" })).toBeEnabled();
+    expect(screen.getByRole("link", { name: "Register a walk-in instead" })).toHaveAttribute("href", "/queue#queue");
+  });
+
   it("keeps check-in disabled after the appointment has already been checked in",()=>{
     renderWorkspace({availabilitySessions:[session],selectedSessionId:session.id,slots:[slot],selectedSlotStart:slot.startsAtUtc,selectedSessionTimeZoneId:session.timeZoneId,bookedAppointment:appointment,queueEntry});
     expect(screen.getByRole("button",{name:"Checked in"})).toBeDisabled();

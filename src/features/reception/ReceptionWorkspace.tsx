@@ -55,6 +55,7 @@ export function ReceptionWorkspace({
   onSearch,
   onSelectPatient
 }: ReceptionWorkspaceProps) {
+  const appointmentCancelled = bookedAppointment?.status.toLowerCase() === "cancelled";
   const canSearch = hasSelectedHospital && !searchLoading && !isWorkflowBusy &&
     (patientSearchMode === "name" ? patientQuery.trim().length >= 2 : patientQuery.trim().length > 0);
 
@@ -62,15 +63,17 @@ export function ReceptionWorkspace({
     <section className="section reception-section" id="reception">
       <div className="section-heading"><div><label>RECEPTION</label><h2>Find a registered patient</h2></div></div>
       <PatientJourneyProgress
-        activeStep={!selectedPatientId ? "patient" : bookedAppointment || queueEntry ? "queue" : "visit"}
+        activeStep={!selectedPatientId ? "patient" : queueEntry || (bookedAppointment && !appointmentCancelled) ? "queue" : "visit"}
         patientStatus={selectedPatientId ? "selected" : "needed"}
-        visitStatus={bookedAppointment ? "appointment-booked" : queueEntry ? "walk-in" : "not-started"}
+        visitStatus={appointmentCancelled ? "cancelled" : bookedAppointment ? "appointment-booked" : queueEntry ? "walk-in" : "not-started"}
         queueStatus={queueEntry?.status}
         queueTokenNumber={queueEntry?.tokenNumber}
         helperText={!selectedPatientId
           ? "Start by finding a registered patient. For a new patient, complete the duplicate review and registration first."
           : queueEntry
             ? "The patient has a queue token. Follow the current status in the department Queue."
+            : appointmentCancelled
+            ? "The appointment was cancelled. Book another time or register a walk-in if the patient still needs a visit."
             : bookedAppointment
               ? canBookAppointments
                 ? "The appointment is booked. Continue to Appointment Booking to check the patient in when they arrive."
@@ -88,9 +91,15 @@ export function ReceptionWorkspace({
           ? canRegisterPatients ? [{ label: "Register a new patient", to: "/patient-registration#patient-registration" }] : []
           : queueEntry
             ? canAccessQueue ? [{ label: "View department queue", to: "/queue#queue" }] : []
-            : bookedAppointment
-              ? canBookAppointments ? [{ label: "Continue appointment and check-in", to: "/appointment-management#appointment-management" }] : []
-              : [
+            : appointmentCancelled
+              ? [
+                  ...(canBookAppointments ? [{ label: "Book another appointment", to: "/appointment-management#appointment-management" }] : []),
+                  ...(canStartWalkIn && canAccessQueue ? [{ label: "Register a walk-in", to: "/queue#queue" }] : []),
+                  ...(!canBookAppointments && !canStartWalkIn && canAccessQueue ? [{ label: "View department queue", to: "/queue#queue" }] : [])
+                ]
+              : bookedAppointment
+                ? canBookAppointments ? [{ label: "Continue appointment and check-in", to: "/appointment-management#appointment-management" }] : []
+                : [
                   ...(canBookAppointments ? [{ label: "Book an appointment", to: "/appointment-management#appointment-management" }] : []),
                   ...(canStartWalkIn && canAccessQueue ? [{ label: "Register a walk-in", to: "/queue#queue" }] : []),
                   ...(!canBookAppointments && !canStartWalkIn && canAccessQueue ? [{ label: "View department queue", to: "/queue#queue" }] : [])

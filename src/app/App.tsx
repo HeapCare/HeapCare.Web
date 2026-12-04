@@ -1215,6 +1215,20 @@ function Workspace() {
           canPublishAvailability={canPublishAvailability}
           staffRevision={staffDirectoryRevision}
           onBusyChange={setAppointmentManagementBusy}
+          onAppointmentUpdated={updated => {
+            if (bookedAppointment?.id !== updated.id) return;
+            setBookedAppointment(updated);
+            if (updated.status.toLowerCase() === "cancelled") {
+              setAvailabilitySessions([]);
+              setSelectedSessionId("");
+              setSlots([]);
+              setSelectedSlotStart("");
+              setBookingError("");
+              setCheckInError("");
+              setQueueEntry(null);
+              setQueueEntries([]);
+            }
+          }}
         /></div>}
 
         {(canManageQueue || canReadQueue) && selectedTenantId && selectedHospitalId && user && apiBaseUrl && <div className="workspace-route" hidden={activeSection !== "queue"}>

@@ -15,6 +15,9 @@ export interface AppointmentBookingWorkspaceProps {
 const localDateToday=()=>{const date=new Date();return [date.getFullYear(),String(date.getMonth()+1).padStart(2,"0"),String(date.getDate()).padStart(2,"0")].join("-");};
 export function AppointmentBookingWorkspace(props:AppointmentBookingWorkspaceProps) {
   const {hasSelectedPatient,canReturnToReception=false,canStartWalkIn=false,selectedPatientName,departments,selectedDepartmentId,selectedDepartmentName,departmentsLoading,departmentsError,isWorkflowBusy,appointmentDate,availabilityLoading,availabilityError,availabilitySessions,selectedSessionId,slotsLoading,slots,selectedSlotStart,selectedSessionTimeZoneId,bookedAppointment,appointmentReason,bookingLoading,bookingError,checkInLoading,checkInError,queueEntry,onDepartmentChange,onAppointmentDateChange,onLoadAvailability,onSelectSession,onSelectSlot,onSubmit,onAppointmentReasonChange,onCheckIn}=props;
+  const appointmentCancelled = bookedAppointment?.status.toLowerCase() === "cancelled";
+  const activeBookedAppointment = !!bookedAppointment && !appointmentCancelled;
+
   const availabilityPrerequisite = !hasSelectedPatient
     ? canReturnToReception
       ? "Select a patient in Reception before searching for availability."
@@ -32,9 +35,9 @@ export function AppointmentBookingWorkspace(props:AppointmentBookingWorkspacePro
   return <section className="section appointment-section" id="appointments">
     <div className="section-heading"><div><label>APPOINTMENTS</label><h2>Book a consultation</h2><p className="helper-text">Select a patient from Reception, then choose a published provider slot.</p></div></div>
     <PatientJourneyProgress
-      activeStep={!hasSelectedPatient ? "patient" : queueEntry ? "queue" : bookedAppointment ? "queue" : "visit"}
+      activeStep={!hasSelectedPatient ? "patient" : queueEntry || activeBookedAppointment ? "queue" : "visit"}
       patientStatus={hasSelectedPatient ? "selected" : "needed"}
-      visitStatus={bookedAppointment ? "appointment-booked" : queueEntry && !bookedAppointment ? "walk-in" : "not-started"}
+      visitStatus={appointmentCancelled ? "cancelled" : bookedAppointment ? "appointment-booked" : queueEntry && !bookedAppointment ? "walk-in" : "not-started"}
       queueStatus={queueEntry?.status}
       queueTokenNumber={queueEntry?.tokenNumber}
       helperText={!hasSelectedPatient
@@ -43,14 +46,18 @@ export function AppointmentBookingWorkspace(props:AppointmentBookingWorkspacePro
           : "This membership cannot access patient search. Ask a hospital administrator to provide the required patient-read access or select an authorized role."
         : queueEntry
           ? "The patient has arrived and has a queue token. Follow the live status below."
-          : bookedAppointment
-            ? "The appointment is booked. Check the patient in when they arrive using the action below."
-            : "Choose an appointment for a scheduled visit. Walk-ins are also supported and can be added directly from Queue."}
+          : appointmentCancelled
+            ? "The appointment was cancelled. You can choose another available slot or register a walk-in if the patient still needs a visit."
+            : bookedAppointment
+              ? "The appointment is booked. Check the patient in when they arrive using the action below."
+              : "Choose an appointment for a scheduled visit. Walk-ins are also supported and can be added directly from Queue."}
       actions={!hasSelectedPatient && canReturnToReception
         ? [{ label: "Return to Reception", to: "/reception#reception" }]
-        : hasSelectedPatient && !bookedAppointment && !queueEntry && canStartWalkIn
-          ? [{ label: "Use the walk-in queue instead", to: "/queue#queue" }]
-          : []}
+        : hasSelectedPatient && appointmentCancelled && canStartWalkIn
+          ? [{ label: "Register a walk-in instead", to: "/queue#queue" }]
+          : hasSelectedPatient && !activeBookedAppointment && !queueEntry && canStartWalkIn
+            ? [{ label: "Use the walk-in queue instead", to: "/queue#queue" }]
+            : []}
     />
     <div className="search-panel">
       <div className="appointment-grid">
@@ -63,14 +70,15 @@ export function AppointmentBookingWorkspace(props:AppointmentBookingWorkspacePro
       {availabilityError&&<p className="inline-error" role="alert">{availabilityError}</p>}
       {availabilitySessions.length>0&&<div className="slot-panel"><label htmlFor="availability-session">Provider availability</label><p className="inline-status" role="status">{availabilitySessions.length} provider session{availabilitySessions.length===1?"":"s"} found.</p><select id="availability-session" value={selectedSessionId} onChange={event=>onSelectSession(event.target.value)}><option value="">Choose a provider session</option>{availabilitySessions.map(session=><option key={session.id} value={session.id}>{session.providerName}{session.providerDesignation ? " · " + session.providerDesignation : ""} · {new Date(session.startsAtUtc).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit",timeZone:session.timeZoneId})}–{new Date(session.endsAtUtc).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit",timeZone:session.timeZoneId})}</option>)}</select>
         {slotsLoading&&<p className="inline-status" role="status">Loading available slots…</p>}{selectedSessionId&&!slotsLoading&&slots.length===0&&<p className="inline-status" role="status">No slots are available in this session.</p>}
-        {selectedSessionId&&slots.length>0&&!slotsLoading&&<p className="inline-status" role="status">{slots.length} slots loaded; {slots.filter(slot=>slot.isAvailable).length} available.</p>}{slots.length>0&&<AppointmentSlotGrid slots={slots} selectedSlotStart={selectedSlotStart} timeZoneId={selectedSessionTimeZoneId} disabled={isWorkflowBusy||!!bookedAppointment} onSelect={onSelectSlot}/>}
+        {selectedSessionId&&slots.length>0&&!slotsLoading&&<p className="inline-status" role="status">{slots.length} slots loaded; {slots.filter(slot=>slot.isAvailable).length} available.</p>}{slots.length>0&&<AppointmentSlotGrid slots={slots} selectedSlotStart={selectedSlotStart} timeZoneId={selectedSessionTimeZoneId} disabled={isWorkflowBusy||activeBookedAppointment} onSelect={onSelectSlot}/>}
       </div>}
       {selectedSlotStart&&<form onSubmit={onSubmit} className="booking-review"><div className="review-summary"><strong>Review appointment</strong><span>{selectedPatientName} · {selectedDepartmentName}</span><span>{new Date(selectedSlotStart).toLocaleString([],{dateStyle:"medium",timeStyle:"short",timeZone:selectedSessionTimeZoneId})} ({selectedSessionTimeZoneId})</span></div>
         <label htmlFor="appointment-reason">Visit reason (optional)</label><input id="appointment-reason" maxLength={250} value={appointmentReason} onChange={event=>onAppointmentReasonChange(event.target.value)} placeholder="e.g. Follow-up"/>
-        <div className="registration-actions"><button type="submit" disabled={bookingLoading||!!bookedAppointment}>{bookingLoading?"Confirming booking…":bookedAppointment?"Appointment confirmed":"Confirm appointment"}</button></div>
+        <div className="registration-actions"><button type="submit" disabled={bookingLoading||activeBookedAppointment}>{bookingLoading?"Confirming booking…":activeBookedAppointment?"Appointment confirmed":"Confirm appointment"}</button></div>
       </form>}
       {bookingError&&<p className="inline-error" role="alert">{bookingError}</p>}
-      {bookedAppointment&&<div className="arrival-success" role="status"><div><strong>Appointment confirmed</strong><span>Reference {bookedAppointment.id.slice(0,8)} · {bookedAppointment.status}</span></div><button type="button" onClick={onCheckIn} disabled={checkInLoading||!!queueEntry}>{checkInLoading?"Checking in…":queueEntry?"Checked in":"Check in patient"}</button></div>}
+      {appointmentCancelled && bookedAppointment && <div className="arrival-success" role="status"><div><strong>Appointment cancelled</strong><span>Reference {bookedAppointment.id.slice(0,8)} · {bookedAppointment.status}</span><span>Search for another slot or register a walk-in when appropriate.</span></div></div>}
+      {bookedAppointment && !appointmentCancelled && <div className="arrival-success" role="status"><div><strong>Appointment confirmed</strong><span>Reference {bookedAppointment.id.slice(0,8)} · {bookedAppointment.status}</span></div><button type="button" onClick={onCheckIn} disabled={checkInLoading||!!queueEntry}>{checkInLoading?"Checking in…":queueEntry?"Checked in":"Check in patient"}</button></div>}
       {checkInError&&<p className="inline-error" role="alert">{checkInError}</p>}
       {queueEntry&&<div className="token-card" role="status"><small>QUEUE TOKEN</small><strong>{queueEntry.tokenNumber.toString().padStart(2,"0")}</strong><span>{queueEntry.status} · {queueEntry.queueDateLocal}</span></div>}
     </div>

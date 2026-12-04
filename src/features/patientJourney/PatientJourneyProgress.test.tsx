@@ -55,6 +55,22 @@ describe("PatientJourneyProgress", () => {
     expect(screen.getByText("Arrival and queue").closest("li")).toHaveAttribute("aria-current", "step");
   });
 
+  it("marks a cancelled appointment as stopped and not current", () => {
+    renderJourney({
+      activeStep: "visit",
+      patientStatus: "selected",
+      visitStatus: "cancelled",
+      helperText: "The appointment was cancelled. Choose another slot or a walk-in."
+    });
+
+    const visitStep = screen.getByText("Appointment or walk-in").closest("li");
+    expect(visitStep).toHaveClass("patient-journey-step-stopped");
+    expect(visitStep).not.toHaveAttribute("aria-current");
+    expect(visitStep).toHaveTextContent("Appointment cancelled");
+    expect(screen.getByText("Stopped")).toBeInTheDocument();
+    expect(screen.getByText("The appointment was cancelled. Choose another slot or a walk-in.")).toHaveAttribute("role", "status");
+  });
+
   it("describes direct walk-in without requiring an appointment", () => {
     renderJourney({
       activeStep: "queue",
