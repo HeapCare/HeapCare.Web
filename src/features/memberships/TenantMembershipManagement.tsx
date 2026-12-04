@@ -1074,13 +1074,6 @@ export function TenantMembershipManagement({
     }
   }, [isActive, baseUrl, accessToken, tenantId]);
 
-  useEffect(() => {
-    departmentCacheRef.current = {};
-    departmentLoadsRef.current.clear();
-    setDepartmentsByHospital({});
-    setDepartmentLoads([]);
-    setDepartmentErrorsByHospital({});
-  }, [tenantId]);
 
   useEffect(() => {
     if (!newScopes.length) {
