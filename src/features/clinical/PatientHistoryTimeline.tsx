@@ -6,6 +6,8 @@ interface PatientHistoryTimelineProps {
   loading: boolean;
   loadingMore: boolean;
   error: string;
+  canRetry?: boolean;
+  onRetry?: () => void;
   onLoadMore: () => void;
   canViewNotes?: boolean;
   openingNoteId?: string | null;
@@ -24,6 +26,8 @@ export function PatientHistoryTimeline({
   loading,
   loadingMore,
   error,
+  canRetry = false,
+  onRetry,
   onLoadMore,
   canViewNotes = false,
   openingNoteId = null,
@@ -53,6 +57,9 @@ export function PatientHistoryTimeline({
       )}
 
       {error && <p className="inline-error" role="alert">{error}</p>}
+      {error && canRetry && items.length === 0 && !loading && onRetry && (
+        <div className="clinical-history-more"><button type="button" onClick={onRetry}>Retry visit history</button></div>
+      )}
 
       {!loading && items.length === 0 && !error && (
         <p className="inline-status">No OPD visits are recorded for this patient in the selected department.</p>
