@@ -76,6 +76,26 @@ describe("AppointmentBookingWorkspace",()=>{
     expect(screen.getByRole("link", { name: "Register a walk-in instead" })).toHaveAttribute("href", "/queue#queue");
   });
 
+  it("keeps the selected patient visible while reviewing appointment availability", () => {
+    renderWorkspace({ availabilitySessions: [session] });
+
+    const patientContext = screen.getByRole("region", { name: "Selected patient for appointment booking" });
+    expect(patientContext).toHaveTextContent("BOOKING FOR");
+    expect(patientContext).toHaveTextContent("Asha Patil");
+    expect(screen.getByRole("button", { name: "Find available appointments" })).toBeEnabled();
+  });
+
+  it("does not render patient identity in booking when patient context is not authorized", () => {
+    renderWorkspace({
+      hasSelectedPatient: false,
+      canReturnToReception: false,
+      selectedPatientName: "Asha Patil"
+    });
+
+    expect(screen.queryByRole("region", { name: "Selected patient for appointment booking" })).not.toBeInTheDocument();
+    expect(screen.queryByText("Asha Patil")).not.toBeInTheDocument();
+  });
+
   it("keeps check-in disabled after the appointment has already been checked in",()=>{
     renderWorkspace({availabilitySessions:[session],selectedSessionId:session.id,slots:[slot],selectedSlotStart:slot.startsAtUtc,selectedSessionTimeZoneId:session.timeZoneId,bookedAppointment:appointment,queueEntry});
     expect(screen.getByRole("button",{name:"Checked in"})).toBeDisabled();
