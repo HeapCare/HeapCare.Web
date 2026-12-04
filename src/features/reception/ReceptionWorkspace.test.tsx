@@ -66,8 +66,9 @@ describe("ReceptionWorkspace", () => {
     });
 
     expect(screen.getByText("No matching patients were found.")).toBeInTheDocument();
-    expect(screen.getByText("Before saving a new record, the registration flow will ask you to review possible duplicate patients.")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Register a new patient" })).toHaveAttribute("href", "/patient-registration#patient-registration");
+    const noMatchNextStep = screen.getByText("Before saving a new record, the registration flow will ask you to review possible duplicate patients.").closest(".reception-no-match-next-step");
+    expect(noMatchNextStep).not.toBeNull();
+    expect(within(noMatchNextStep as HTMLElement).getByRole("link", { name: "Register a new patient" })).toHaveAttribute("href", "/patient-registration#patient-registration");
   });
 
   it("does not offer registration from empty results to a read-only patient-search user", () => {
