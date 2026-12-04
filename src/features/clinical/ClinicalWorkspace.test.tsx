@@ -1,4 +1,4 @@
-import { render,screen } from "@testing-library/react";
+import { fireEvent, render,screen } from "@testing-library/react";
 import type { ComponentProps } from "react";
 import { describe,expect,it,vi } from "vitest";
 import type { Department } from "../../api/heapcare";
@@ -11,6 +11,7 @@ const departments: Department[] = [
 
 function renderWorkspace(values: Partial<ComponentProps<typeof ClinicalWorkspace>> = {}) {
   const onDepartmentChange = vi.fn();
+  const onBusinessDateChange = vi.fn();
   const onBusyChange = vi.fn();
   const props: ComponentProps<typeof ClinicalWorkspace> = {
     baseUrl: "https://api.example.test",
@@ -22,11 +23,14 @@ function renderWorkspace(values: Partial<ComponentProps<typeof ClinicalWorkspace
     isActive: false,
     permissions: ["encounter.read"],
     preferredDepartmentId: "",
+    preferredBusinessDate: "2026-12-04",
+    timeZoneId: "Asia/Kolkata",
     onDepartmentChange,
+    onBusinessDateChange,
     onBusyChange,
     ...values
   };
-  return { ...render(<ClinicalWorkspace {...props} />), onDepartmentChange, onBusyChange };
+  return { ...render(<ClinicalWorkspace {...props} />), props, onDepartmentChange, onBusinessDateChange, onBusyChange };
 }
 
 describe("ClinicalWorkspace", () => {
@@ -52,6 +56,20 @@ describe("ClinicalWorkspace", () => {
     renderWorkspace({ permissions: ["encounter.read", "encounter.manage", "encounter.sign", "encounter.amend"] });
 
     expect(screen.getByText(/Signing and amendments additionally require a verified clinician identity, current professional credential and active hospital\/department clinical privilege/)).toBeInTheDocument();
+  });
+
+  it("keeps the clinical worklist date synchronized with shared workspace context", () => {
+    const { props, rerender } = renderWorkspace({ preferredBusinessDate: "2026-12-04" });
+    expect(screen.getByLabelText("Queue date")).toHaveValue("2026-12-04");
+
+    rerender(<ClinicalWorkspace {...props} preferredBusinessDate="2026-12-05" />);
+    expect(screen.getByLabelText("Queue date")).toHaveValue("2026-12-05");
+  });
+
+  it("publishes a clinical date selection to the shared workspace context", () => {
+    const { onBusinessDateChange } = renderWorkspace();
+    fireEvent.change(screen.getByLabelText("Queue date"), { target: { value: "2026-12-06" } });
+    expect(onBusinessDateChange).toHaveBeenCalledWith("2026-12-06");
   });
 
   it("uses the only available department as the initial selection", () => {
