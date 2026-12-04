@@ -24,7 +24,9 @@ describe("QueueWorkspace",()=>{
       canReadQueue: true,
       canReturnToReception: true
     });
-    expect(screen.getByText("Choose the department and date below to review the queue. A patient does not need to be selected for queue review.")).toBeInTheDocument();
+    const queueGuidance = screen.getByText("Choose the department and date below to review the queue. A patient does not need to be selected for queue review.");
+    expect(queueGuidance).toHaveAttribute("role", "status");
+    expect(screen.queryByRole("region", { name: "Outpatient patient journey" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Return to Reception" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Add to queue" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Refresh queue" })).toBeInTheDocument();
