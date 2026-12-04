@@ -77,6 +77,39 @@ describe("PatientPrescriptionHistory", () => {
     expect(onLoadMore).toHaveBeenCalledTimes(1);
   });
 
+  it("offers retry only when prescription history failed with a retryable read error", () => {
+    const onRetry = vi.fn();
+    const { rerender } = render(
+      <PatientPrescriptionHistory
+        items={[]}
+        totalCount={0}
+        loading={false}
+        loadingMore={false}
+        error="Temporary prescription history failure."
+        canRetry
+        onRetry={onRetry}
+        onLoadMore={vi.fn()}
+      />
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Retry prescription history" }));
+    expect(onRetry).toHaveBeenCalledTimes(1);
+
+    rerender(
+      <PatientPrescriptionHistory
+        items={[]}
+        totalCount={0}
+        loading={false}
+        loadingMore={false}
+        error="Access denied."
+        canRetry={false}
+        onRetry={onRetry}
+        onLoadMore={vi.fn()}
+      />
+    );
+    expect(screen.queryByRole("button", { name: "Retry prescription history" })).not.toBeInTheDocument();
+  });
+
   it("announces loading, empty and error states", () => {
     const { rerender } = render(
       <PatientPrescriptionHistory
