@@ -264,15 +264,16 @@ export function AppointmentManagement({
   }
 
   async function beginReschedule(appointment: Appointment) {
+    const rescheduleBusinessDate = getTodayBusinessDate(hospitalTimeZoneId);
     setRescheduling(appointment);
-    setRescheduleDate(date);
+    setRescheduleDate(rescheduleBusinessDate);
     setRescheduleError("");
     setRescheduleSessions([]);
     setRescheduleSlots([]);
     setRescheduleSessionId("");
     setRescheduleSlotStart("");
     try {
-      const result = await listAvailabilitySessions(baseUrl, accessToken, tenantId, hospitalId, date, appointment.departmentId);
+      const result = await listAvailabilitySessions(baseUrl, accessToken, tenantId, hospitalId, rescheduleBusinessDate, appointment.departmentId);
       setRescheduleSessions(result.items);
     } catch (cause) { setRescheduleError(errorMessage(cause)); }
   }
