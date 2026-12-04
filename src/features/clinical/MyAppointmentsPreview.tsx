@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import {
   ApiError,
   getCurrentUserStaffContext,
@@ -138,7 +139,7 @@ export function MyAppointmentsPreview({
       <section className="overview-work-card">
         <header>
           <h4 id="clinical-my-appointments-title">My booked appointments</h4>
-          <a href="#appointment-management">Open appointment schedule</a>
+          <Link to="/appointment-management#appointment-management">Open appointment schedule</Link>
         </header>
         <p className="overview-work-message">
           {departmentName || "Selected department"} · {businessDate || "Date not selected"}.
