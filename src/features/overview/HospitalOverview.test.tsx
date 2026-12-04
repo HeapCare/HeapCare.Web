@@ -38,7 +38,6 @@ const props = {
   timeZoneId: "Asia/Kolkata",
   primaryRole: "HospitalAdmin",
   canReadAppointments: true,
-  canManageAppointments: true,
   canPublishAvailability: false,
   canReadQueue: true,
   canRegisterPatients: true,
@@ -133,7 +132,6 @@ describe("hospital operations overview", () => {
     render(<HospitalOverview
       {...props}
       canReadAppointments={false}
-      canManageAppointments={false}
       canPublishAvailability
       canReadPatients={false}
       canRegisterPatients={false}
