@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   createBed,
@@ -117,6 +117,88 @@ describe("FacilityManagement", () => {
       "https://api.example.test", "test-token", "tenant-1", "North Hospital", null
     ));
     expect(onRefreshHospitals).toHaveBeenCalledWith("hospital-2");
+  });
+
+  it("guides first-time setup without implying that every department needs wards, rooms or beds", async () => {
+    vi.mocked(listWards).mockResolvedValue(page([]));
+
+    render(
+      <FacilityManagement
+        {...baseProps}
+        permissions={["facility.read", "facility.write"]}
+        scopes={[{ scopeType: "Hospital", hospitalId: hospital.id, departmentId: null }]}
+      />
+    );
+
+    const guide = screen.getByRole("region", { name: "Build the hospital structure" });
+    expect(within(guide).getByRole("listitem", {
+      name: /Step 1: Hospital\. Selected\./
+    })).toBeInTheDocument();
+    expect(await within(guide).findByRole("listitem", {
+      name: /Step 2: Department\. Selected\./
+    })).toBeInTheDocument();
+    expect(await within(guide).findByRole("listitem", {
+      name: /Step 3: Ward\. Optional\./
+    })).toHaveTextContent(/only when this department uses ward-based locations/);
+    expect(within(guide).getByRole("listitem", {
+      name: /Step 4: Room\. Waiting\./
+    })).toHaveTextContent(/Choose a ward first/);
+    expect(within(guide).getByRole("listitem", {
+      name: /Step 5: Bed records\. Waiting\./
+    })).toHaveTextContent(/Choose a room first/);
+    expect(within(guide).getByText(/Bed records are inventory identifiers only/)).toBeInTheDocument();
+    expect(within(guide).queryByText(/available beds/i)).not.toBeInTheDocument();
+  });
+
+  it("explains when no departments are visible without claiming the hospital has none", () => {
+    render(
+      <FacilityManagement
+        {...baseProps}
+        departments={[]}
+        permissions={["facility.read"]}
+        scopes={[{ scopeType: "Hospital", hospitalId: hospital.id, departmentId: null }]}
+      />
+    );
+
+    const guide = screen.getByRole("region", { name: "Build the hospital structure" });
+    expect(within(guide).getByRole("listitem", {
+      name: /Step 2: Department\. Waiting\./
+    })).toHaveTextContent(/No departments are visible in this scope/);
+    expect(within(guide).getByRole("listitem", {
+      name: /Step 3: Ward\. Waiting\./
+    })).toHaveTextContent(/Choose a department first/);
+  });
+
+  it("clears the previous room's bed records while the newly selected room is loading", async () => {
+    const secondRoom: Room = { id: "room-2", wardId: ward.id, name: "Room 102" };
+    const secondBed: Bed = { id: "bed-2", roomId: secondRoom.id, number: "B-102", isActive: true };
+    let resolveSecondRoomBeds: ((value: ReturnType<typeof page<Bed>>) => void) | undefined;
+
+    vi.mocked(listWards).mockResolvedValue(page([ward]));
+    vi.mocked(listRooms).mockResolvedValue(page([room, secondRoom]));
+    vi.mocked(listBeds)
+      .mockResolvedValueOnce(page([bed]))
+      .mockImplementationOnce(() => new Promise(resolve => { resolveSecondRoomBeds = resolve; }));
+
+    render(
+      <FacilityManagement
+        {...baseProps}
+        permissions={["facility.read", "facility.write"]}
+        scopes={[{ scopeType: "Hospital", hospitalId: hospital.id, departmentId: null }]}
+      />
+    );
+
+    const roomSelect = await screen.findByLabelText("Select room");
+    await screen.findByRole("option", { name: "Room 101" });
+    fireEvent.change(roomSelect, { target: { value: room.id } });
+    expect(await screen.findByText("B-101")).toBeInTheDocument();
+
+    fireEvent.change(roomSelect, { target: { value: secondRoom.id } });
+    expect(await screen.findByText("Loading beds…")).toBeInTheDocument();
+    expect(screen.queryByText("B-101")).not.toBeInTheDocument();
+
+    resolveSecondRoomBeds?.(page([secondBed]));
+    expect(await screen.findByText("B-102")).toBeInTheDocument();
   });
 
   it("loads the hierarchy by parent and creates a bed only when write permission exists", async () => {

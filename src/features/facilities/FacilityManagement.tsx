@@ -99,6 +99,75 @@ export function FacilityManagement({
   const ward = wards.find(item => item.id === wardId);
   const room = rooms.find(item => item.id === roomId);
 
+  const facilitySetupSteps = [
+    {
+      title: "Hospital",
+      state: hospital ? "selected" : "waiting",
+      status: hospital ? "Selected" : "Select hospital",
+      description: hospital
+        ? `${hospital.name} is the active hospital context for this structure.`
+        : canCreateHospital
+          ? "Select an accessible hospital above, or create the first hospital for this tenant."
+          : "Choose an accessible hospital in the shared workspace context. Ask a tenant-wide facility administrator if none is available."
+    },
+    {
+      title: "Department",
+      state: department ? "selected" : hospital && departments.length > 0 ? "next" : "waiting",
+      status: department ? "Selected" : departmentsLoading ? "Loading" : departments.length > 0 ? "Next step" : "Waiting",
+      description: departmentsLoading
+        ? "Loading departments for the active hospital."
+        : department
+          ? `Selected: ${department.name}. Wards are loaded within this department.`
+          : !hospital
+            ? "Select a hospital before choosing its departments."
+            : departments.length > 0
+              ? "Choose a department to load its wards and continue down the hierarchy."
+              : canManageHospital
+                ? "No departments are visible in this hospital context. Create one only if this hospital uses department-based services."
+                : "No departments are visible in this scope. Ask an authorized facility administrator to check the hospital setup or your access."
+    },
+    {
+      title: "Ward",
+      state: ward ? "selected" : department && wards.length > 0 ? "next" : "optional",
+      status: ward ? "Selected" : !department ? "Waiting" : wardsLoading ? "Loading" : wards.length > 0 ? "Next step" : "Optional",
+      description: !department
+        ? "Choose a department first to view its wards."
+        : wardsLoading
+          ? "Loading wards for the selected department."
+          : ward
+            ? `Selected: ${ward.name}. Rooms are loaded within this ward.`
+            : wards.length > 0
+              ? "Choose a ward to load its rooms."
+              : "No wards are visible for this department. Add a ward only when this department uses ward-based locations."
+    },
+    {
+      title: "Room",
+      state: room ? "selected" : ward && rooms.length > 0 ? "next" : "optional",
+      status: room ? "Selected" : !ward ? "Waiting" : roomsLoading ? "Loading" : rooms.length > 0 ? "Next step" : "Optional",
+      description: !ward
+        ? "Choose a ward first to view its rooms."
+        : roomsLoading
+          ? "Loading rooms for the selected ward."
+          : room
+            ? `Selected: ${room.name}. Bed records are loaded within this room.`
+            : rooms.length > 0
+              ? "Choose a room to view its bed records."
+              : "No rooms are visible for this ward. Add rooms only when the ward organizes locations this way."
+    },
+    {
+      title: "Bed records",
+      state: beds.length > 0 ? "selected" : "optional",
+      status: !room ? "Waiting" : bedsLoading ? "Loading" : beds.length > 0 ? `${beds.length} listed` : "Optional",
+      description: !room
+        ? "Choose a room first to view its bed records."
+        : bedsLoading
+          ? "Loading bed records for the selected room."
+          : beds.length > 0
+            ? `${beds.length} bed record(s) are listed for this room.`
+            : "No bed records are listed for this room. Add identifiers only when this room manages bed inventory."
+    }
+  ] as const;
+
   function setMutationBusy(value: boolean) {
     setBusy(value);
     onBusyChange(value);
@@ -167,6 +236,7 @@ export function FacilityManagement({
   useEffect(() => {
     if (!roomId) { setBeds([]); setBedsLoading(false); return; }
     let active = true;
+    setBeds([]);
     setBedsLoading(true);
     listBeds(baseUrl, accessToken, tenantId, roomId)
       .then(page => { if (active) setBeds(page.items); })
@@ -340,6 +410,35 @@ export function FacilityManagement({
     <div className="section-heading"><div><label>FACILITY ADMINISTRATION</label><h2>Facility hierarchy</h2><p className="helper-text">Manage the hospital structure from hospitals through departments, wards, rooms and beds. Every change is saved by the API and remains tenant- and membership-scoped.</p></div></div>
     {error && <p className="inline-error" role="alert">{error}</p>}
     {success && <p className="registration-success" role="status">{success}</p>}
+
+    <section className="search-panel facility-setup-guide" role="region" aria-labelledby="facility-setup-title">
+      <div className="facility-setup-heading">
+        <div>
+          <label>SETUP GUIDE</label>
+          <h3 id="facility-setup-title">Build the hospital structure</h3>
+          <p>Work from hospital to department, then add wards, rooms and bed records only where the hospital's operations need them.</p>
+        </div>
+      </div>
+      <ol className="facility-setup-steps" aria-label="Hospital structure setup steps">
+        {facilitySetupSteps.map((step,index)=>(
+          <li
+            className={`facility-setup-step facility-setup-step-${step.state}`}
+            key={step.title}
+            aria-label={`Step ${index+1}: ${step.title}. ${step.status}. ${step.description}`}
+          >
+            <div className="facility-setup-step-heading">
+              <span className="facility-setup-step-number" aria-hidden="true">{index+1}</span>
+              <strong>{step.title}</strong>
+            </div>
+            <span className="facility-setup-step-status">{step.status}</span>
+            <p>{step.description}</p>
+          </li>
+        ))}
+      </ol>
+      <p className="facility-setup-note">
+        Bed records are inventory identifiers only. They do not show current occupancy, reservation, cleanliness or clinical readiness.
+      </p>
+    </section>
 
     {hospital ? <div className="search-panel facility-hospital-card">
       <div className="facility-card-heading"><div><label>ACTIVE HOSPITAL</label><h3>{hospital.name}</h3><p>{hospital.code ? "Code · " + hospital.code : "No hospital code configured"}</p></div><span className="facility-count">{departments.length} departments</span></div>
