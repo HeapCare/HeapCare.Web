@@ -435,9 +435,25 @@ for (const roleCase of persistedRoleBrowserCases) {
       await expect(personalWorklist).not.toContainText(manifest.clinicalPatientId!);
       await expect(personalWorklist).not.toContainText(manifest.clinicalPatientFamilyName!);
 
+      // Ignore queue requests made by Overview so the next assertions describe
+      // the ClinicalWorkspace itself, not an earlier dashboard metric request.
+      queueRequests.length = 0;
+      queueResponses.length = 0;
       await (await ensureTaskNavigationLinkVisible(page, "Clinical workspace")).click();
-      await page.locator("#clinical-department").selectOption(manifest.departmentAId!);
-      await page.locator("#clinical-queue-date").fill(manifest.queueDateLocal!);
+
+      // The shell's shared Department A context is already selected in Overview.
+      // Do not re-select the same department: that would emit an unnecessary
+      // context change and remount the workspace.
+      const clinicalDepartment = page.locator("#clinical-department");
+      await expect(clinicalDepartment).toHaveValue(manifest.departmentAId!);
+
+      // ClinicalWorkspace auto-loads its current hospital-local date on entry.
+      // Its date onChange intentionally clears the queue; filling the same date
+      // would clear the just-loaded results without changing the effect dependency.
+      const clinicalQueueDate = page.locator("#clinical-queue-date");
+      if (await clinicalQueueDate.inputValue() !== manifest.queueDateLocal!) {
+        await clinicalQueueDate.fill(manifest.queueDateLocal!);
+      }
 
       // The active Clinical workspace must load its authorized worklist without
       // the clinician pressing Refresh. The request evidence contains only the
