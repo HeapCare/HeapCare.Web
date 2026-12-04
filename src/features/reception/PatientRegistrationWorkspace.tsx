@@ -2,9 +2,11 @@ import type { FormEvent } from "react";
 import { ActionPrerequisiteHint } from "../../components/ActionPrerequisiteHint";
 import { PatientJourneyProgress } from "../patientJourney/PatientJourneyProgress";
 import type { PatientDuplicateCheck } from "../../api/heapcare";
+import { getTodayBusinessDate } from "../../utils/businessDate";
 
 export interface PatientRegistrationWorkspaceProps {
   hospitalSelected: boolean;
+  hospitalTimeZoneId: string;
   canReturnToReception?: boolean;
   givenName: string;
   middleName: string;
@@ -28,6 +30,7 @@ export interface PatientRegistrationWorkspaceProps {
 
 export function PatientRegistrationWorkspace({
   hospitalSelected,
+  hospitalTimeZoneId,
   canReturnToReception = false,
   givenName,
   middleName,
@@ -86,7 +89,7 @@ export function PatientRegistrationWorkspace({
           <div><label htmlFor="registration-given-name">Given name *</label><input id="registration-given-name" value={givenName} maxLength={100} onChange={event => onGivenNameChange(event.target.value)} disabled={!hospitalSelected || registrationLoading} required /></div>
           <div><label htmlFor="registration-middle-name">Middle name</label><input id="registration-middle-name" value={middleName} maxLength={100} onChange={event => onMiddleNameChange(event.target.value)} disabled={!hospitalSelected || registrationLoading} /></div>
           <div><label htmlFor="registration-family-name">Family name</label><input id="registration-family-name" value={familyName} maxLength={100} onChange={event => onFamilyNameChange(event.target.value)} disabled={!hospitalSelected || registrationLoading} /></div>
-          <div><label htmlFor="registration-dob">Date of birth (if known)</label><input id="registration-dob" type="date" max={new Date().toISOString().slice(0,10)} value={dateOfBirth} onChange={event => onDateOfBirthChange(event.target.value)} disabled={!hospitalSelected || registrationLoading} /></div>
+          <div><label htmlFor="registration-dob">Date of birth (if known)</label><input id="registration-dob" type="date" max={getTodayBusinessDate(hospitalTimeZoneId)} value={dateOfBirth} onChange={event => onDateOfBirthChange(event.target.value)} disabled={!hospitalSelected || registrationLoading} /></div>
         </div>
         <div className="registration-actions">
           {duplicatePrerequisite && <ActionPrerequisiteHint id="patient-duplicate-prerequisite">{duplicatePrerequisite}</ActionPrerequisiteHint>}
