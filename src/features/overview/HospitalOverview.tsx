@@ -421,7 +421,7 @@ export function HospitalOverview({
       </div>
       {startActionGroups.length > 0
         ? <div className="overview-start-groups">
-            {startActionGroups.map((group, groupIndex) => (
+            {startActionGroups.map(group => (
               <section className="overview-start-group" aria-labelledby={`overview-start-group-${group.id}`} key={group.id}>
                 <div className="overview-start-group-heading">
                   <h4 id={`overview-start-group-${group.id}`}>{group.title}</h4>
@@ -429,7 +429,7 @@ export function HospitalOverview({
                 </div>
                 <div className="overview-start-grid">
                   {group.actions.map((action, index) => {
-                    const recommended = groupIndex === 0 && index === 0;
+                    const recommended = action.id === group.recommendedActionId;
                     return (
                       <article className={`overview-start-card${recommended ? " overview-start-card-primary" : ""}`} key={action.id}>
                         <div>{recommended && <span className="overview-start-recommended">RECOMMENDED FIRST STEP</span>}<strong>{action.title}</strong><p>{action.description}</p></div>
