@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import {
   ApiError,
@@ -25,6 +25,12 @@ import type { Bed, Department, Hospital, OrganizationScope, Room, Ward } from ".
 
 type DeleteKind = "hospital" | "department" | "ward" | "room" | "bed";
 type DeleteTarget = { kind: DeleteKind; id: string; label: string };
+const FACILITY_COLLECTION_PAGE_SIZE = 100;
+
+function appendUniqueById<T extends { id: string }>(current: T[], incoming: T[]): T[] {
+  const ids = new Set(current.map(item => item.id));
+  return [...current, ...incoming.filter(item => !ids.has(item.id))];
+}
 
 interface Props {
   baseUrl: string;
@@ -59,9 +65,21 @@ export function FacilityManagement({
   const [wards, setWards] = useState<Ward[]>([]);
   const [rooms, setRooms] = useState<Room[]>([]);
   const [beds, setBeds] = useState<Bed[]>([]);
+  const [wardsPage, setWardsPage] = useState(1);
+  const [roomsPage, setRoomsPage] = useState(1);
+  const [bedsPage, setBedsPage] = useState(1);
+  const [wardsTotalCount, setWardsTotalCount] = useState(0);
+  const [roomsTotalCount, setRoomsTotalCount] = useState(0);
+  const [bedsTotalCount, setBedsTotalCount] = useState(0);
   const [wardsLoading, setWardsLoading] = useState(false);
   const [roomsLoading, setRoomsLoading] = useState(false);
   const [bedsLoading, setBedsLoading] = useState(false);
+  const [wardsLoadingMore, setWardsLoadingMore] = useState(false);
+  const [roomsLoadingMore, setRoomsLoadingMore] = useState(false);
+  const [bedsLoadingMore, setBedsLoadingMore] = useState(false);
+  const wardsRequestVersion = useRef(0);
+  const roomsRequestVersion = useRef(0);
+  const bedsRequestVersion = useRef(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
@@ -181,6 +199,9 @@ export function FacilityManagement({
     setWards([]);
     setRooms([]);
     setBeds([]);
+    setWardsPage(1); setRoomsPage(1); setBedsPage(1);
+    setWardsTotalCount(0); setRoomsTotalCount(0); setBedsTotalCount(0);
+    setWardsLoadingMore(false); setRoomsLoadingMore(false); setBedsLoadingMore(false);
   }, [hospital?.id, departments]);
 
   useEffect(() => {
@@ -191,59 +212,136 @@ export function FacilityManagement({
 
   useEffect(() => {
     if (!departmentId) {
+      wardsRequestVersion.current++;
       setWards([]); setWardId(""); setRooms([]); setRoomId(""); setBeds([]);
-      setWardsLoading(false);
+      setWardsPage(1); setWardsTotalCount(0); setWardsLoading(false); setWardsLoadingMore(false);
       return;
     }
     let active = true;
+    const requestVersion = ++wardsRequestVersion.current;
     setError("");
     setWards([]); setWardId(""); setRooms([]); setRoomId(""); setBeds([]);
+    setWardsPage(1); setWardsTotalCount(0); setWardsLoadingMore(false);
     setWardsLoading(true);
-    listWards(baseUrl, accessToken, tenantId, departmentId)
+    listWards(baseUrl, accessToken, tenantId, departmentId, 1, FACILITY_COLLECTION_PAGE_SIZE)
       .then(page => {
-        if (!active) return;
+        if (!active || requestVersion !== wardsRequestVersion.current) return;
         setWards(page.items);
+        setWardsPage(page.page);
+        setWardsTotalCount(page.totalCount);
         setWardId(current => page.items.some(item => item.id === current)
-          ? current : page.items.length === 1 ? page.items[0].id : "");
+          ? current : page.totalCount === 1 ? page.items[0]?.id ?? "" : "");
       })
-      .catch(cause => { if (active) setError(getErrorMessage(cause)); })
-      .finally(() => { if (active) setWardsLoading(false); });
-    return () => { active = false; };
+      .catch(cause => { if (active && requestVersion === wardsRequestVersion.current) setError(getErrorMessage(cause)); })
+      .finally(() => { if (active && requestVersion === wardsRequestVersion.current) setWardsLoading(false); });
+    return () => { active = false; if (wardsRequestVersion.current === requestVersion) wardsRequestVersion.current++; };
   }, [baseUrl, accessToken, tenantId, departmentId]);
 
   useEffect(() => {
     if (!wardId) {
+      roomsRequestVersion.current++;
       setRooms([]); setRoomId(""); setBeds([]);
-      setRoomsLoading(false);
+      setRoomsPage(1); setRoomsTotalCount(0); setRoomsLoading(false); setRoomsLoadingMore(false);
       return;
     }
     let active = true;
+    const requestVersion = ++roomsRequestVersion.current;
     setError("");
     setRooms([]); setRoomId(""); setBeds([]);
+    setRoomsPage(1); setRoomsTotalCount(0); setRoomsLoadingMore(false);
     setRoomsLoading(true);
-    listRooms(baseUrl, accessToken, tenantId, wardId)
+    listRooms(baseUrl, accessToken, tenantId, wardId, 1, FACILITY_COLLECTION_PAGE_SIZE)
       .then(page => {
-        if (!active) return;
+        if (!active || requestVersion !== roomsRequestVersion.current) return;
         setRooms(page.items);
+        setRoomsPage(page.page);
+        setRoomsTotalCount(page.totalCount);
         setRoomId(current => page.items.some(item => item.id === current)
-          ? current : page.items.length === 1 ? page.items[0].id : "");
+          ? current : page.totalCount === 1 ? page.items[0]?.id ?? "" : "");
       })
-      .catch(cause => { if (active) setError(getErrorMessage(cause)); })
-      .finally(() => { if (active) setRoomsLoading(false); });
-    return () => { active = false; };
+      .catch(cause => { if (active && requestVersion === roomsRequestVersion.current) setError(getErrorMessage(cause)); })
+      .finally(() => { if (active && requestVersion === roomsRequestVersion.current) setRoomsLoading(false); });
+    return () => { active = false; if (roomsRequestVersion.current === requestVersion) roomsRequestVersion.current++; };
   }, [baseUrl, accessToken, tenantId, wardId]);
 
   useEffect(() => {
-    if (!roomId) { setBeds([]); setBedsLoading(false); return; }
+    if (!roomId) {
+      bedsRequestVersion.current++;
+      setBeds([]); setBedsPage(1); setBedsTotalCount(0); setBedsLoading(false); setBedsLoadingMore(false);
+      return;
+    }
     let active = true;
-    setBeds([]);
+    const requestVersion = ++bedsRequestVersion.current;
+    setBeds([]); setBedsPage(1); setBedsTotalCount(0); setBedsLoadingMore(false);
     setBedsLoading(true);
-    listBeds(baseUrl, accessToken, tenantId, roomId)
-      .then(page => { if (active) setBeds(page.items); })
-      .catch(cause => { if (active) setError(getErrorMessage(cause)); })
-      .finally(() => { if (active) setBedsLoading(false); });
-    return () => { active = false; };
+    listBeds(baseUrl, accessToken, tenantId, roomId, 1, FACILITY_COLLECTION_PAGE_SIZE)
+      .then(page => {
+        if (!active || requestVersion !== bedsRequestVersion.current) return;
+        setBeds(page.items);
+        setBedsPage(page.page);
+        setBedsTotalCount(page.totalCount);
+      })
+      .catch(cause => { if (active && requestVersion === bedsRequestVersion.current) setError(getErrorMessage(cause)); })
+      .finally(() => { if (active && requestVersion === bedsRequestVersion.current) setBedsLoading(false); });
+    return () => { active = false; if (bedsRequestVersion.current === requestVersion) bedsRequestVersion.current++; };
   }, [baseUrl, accessToken, tenantId, roomId]);
+
+  async function loadMoreWards() {
+    if (!departmentId || wardsLoadingMore || wards.length >= wardsTotalCount) return;
+    const parentId = departmentId;
+    const requestVersion = wardsRequestVersion.current;
+    const nextPage = wardsPage + 1;
+    setWardsLoadingMore(true);
+    try {
+      const page = await listWards(baseUrl, accessToken, tenantId, parentId, nextPage, FACILITY_COLLECTION_PAGE_SIZE);
+      if (requestVersion !== wardsRequestVersion.current) return;
+      setWards(current => appendUniqueById(current, page.items));
+      setWardsPage(page.page);
+      setWardsTotalCount(page.totalCount);
+    } catch (cause) {
+      if (requestVersion === wardsRequestVersion.current) setError(getErrorMessage(cause));
+    } finally {
+      if (requestVersion === wardsRequestVersion.current) setWardsLoadingMore(false);
+    }
+  }
+
+  async function loadMoreRooms() {
+    if (!wardId || roomsLoadingMore || rooms.length >= roomsTotalCount) return;
+    const parentId = wardId;
+    const requestVersion = roomsRequestVersion.current;
+    const nextPage = roomsPage + 1;
+    setRoomsLoadingMore(true);
+    try {
+      const page = await listRooms(baseUrl, accessToken, tenantId, parentId, nextPage, FACILITY_COLLECTION_PAGE_SIZE);
+      if (requestVersion !== roomsRequestVersion.current) return;
+      setRooms(current => appendUniqueById(current, page.items));
+      setRoomsPage(page.page);
+      setRoomsTotalCount(page.totalCount);
+    } catch (cause) {
+      if (requestVersion === roomsRequestVersion.current) setError(getErrorMessage(cause));
+    } finally {
+      if (requestVersion === roomsRequestVersion.current) setRoomsLoadingMore(false);
+    }
+  }
+
+  async function loadMoreBeds() {
+    if (!roomId || bedsLoadingMore || beds.length >= bedsTotalCount) return;
+    const parentId = roomId;
+    const requestVersion = bedsRequestVersion.current;
+    const nextPage = bedsPage + 1;
+    setBedsLoadingMore(true);
+    try {
+      const page = await listBeds(baseUrl, accessToken, tenantId, parentId, nextPage, FACILITY_COLLECTION_PAGE_SIZE);
+      if (requestVersion !== bedsRequestVersion.current) return;
+      setBeds(current => appendUniqueById(current, page.items));
+      setBedsPage(page.page);
+      setBedsTotalCount(page.totalCount);
+    } catch (cause) {
+      if (requestVersion === bedsRequestVersion.current) setError(getErrorMessage(cause));
+    } finally {
+      if (requestVersion === bedsRequestVersion.current) setBedsLoadingMore(false);
+    }
+  }
 
   async function mutate(action: () => Promise<void>, message: string) {
     setMutationBusy(true);
@@ -307,8 +405,9 @@ export function FacilityManagement({
     await mutate(async () => {
       const created = await createWard(baseUrl, accessToken, tenantId, department.id, newWardName.trim());
       setNewWardName("");
-      const page = await listWards(baseUrl, accessToken, tenantId, department.id);
-      setWards(page.items); setWardId(created.id);
+      setWards(items => appendUniqueById(items, [created]));
+      setWardsTotalCount(total => total + 1);
+      setWardId(created.id);
     }, "Ward created.");
   }
 
@@ -316,9 +415,9 @@ export function FacilityManagement({
     event.preventDefault();
     if (!department || !ward || !canWrite || !wardName.trim()) return;
     await mutate(async () => {
-      await updateWard(baseUrl, accessToken, tenantId, department.id, ward.id, wardName.trim());
-      const page = await listWards(baseUrl, accessToken, tenantId, department.id);
-      setWards(page.items); setEditingWard(false);
+      const updated = await updateWard(baseUrl, accessToken, tenantId, department.id, ward.id, wardName.trim());
+      setWards(items => items.map(item => item.id === updated.id ? updated : item));
+      setEditingWard(false);
     }, "Ward details updated.");
   }
 
@@ -328,8 +427,9 @@ export function FacilityManagement({
     await mutate(async () => {
       const created = await createRoom(baseUrl, accessToken, tenantId, ward.id, newRoomName.trim());
       setNewRoomName("");
-      const page = await listRooms(baseUrl, accessToken, tenantId, ward.id);
-      setRooms(page.items); setRoomId(created.id);
+      setRooms(items => appendUniqueById(items, [created]));
+      setRoomsTotalCount(total => total + 1);
+      setRoomId(created.id);
     }, "Room created.");
   }
 
@@ -337,9 +437,9 @@ export function FacilityManagement({
     event.preventDefault();
     if (!ward || !room || !canWrite || !roomName.trim()) return;
     await mutate(async () => {
-      await updateRoom(baseUrl, accessToken, tenantId, ward.id, room.id, roomName.trim());
-      const page = await listRooms(baseUrl, accessToken, tenantId, ward.id);
-      setRooms(page.items); setEditingRoom(false);
+      const updated = await updateRoom(baseUrl, accessToken, tenantId, ward.id, room.id, roomName.trim());
+      setRooms(items => items.map(item => item.id === updated.id ? updated : item));
+      setEditingRoom(false);
     }, "Room details updated.");
   }
 
@@ -347,10 +447,10 @@ export function FacilityManagement({
     event.preventDefault();
     if (!room || !canWrite || !newBedNumber.trim()) return;
     await mutate(async () => {
-      await createBed(baseUrl, accessToken, tenantId, room.id, { number: newBedNumber.trim(), isActive: newBedActive });
+      const created = await createBed(baseUrl, accessToken, tenantId, room.id, { number: newBedNumber.trim(), isActive: newBedActive });
       setNewBedNumber(""); setNewBedActive(true);
-      const page = await listBeds(baseUrl, accessToken, tenantId, room.id);
-      setBeds(page.items);
+      setBeds(items => appendUniqueById(items, [created]));
+      setBedsTotalCount(total => total + 1);
     }, "Bed created.");
   }
 
@@ -358,9 +458,9 @@ export function FacilityManagement({
     event.preventDefault();
     if (!room || !editingBedId || !canWrite || !bedNumber.trim()) return;
     await mutate(async () => {
-      await updateBed(baseUrl, accessToken, tenantId, room.id, editingBedId, { number: bedNumber.trim(), isActive: bedActive });
-      const page = await listBeds(baseUrl, accessToken, tenantId, room.id);
-      setBeds(page.items); setEditingBedId("");
+      const updated = await updateBed(baseUrl, accessToken, tenantId, room.id, editingBedId, { number: bedNumber.trim(), isActive: bedActive });
+      setBeds(items => items.map(item => item.id === updated.id ? updated : item));
+      setEditingBedId("");
     }, "Bed details updated.");
   }
 
@@ -382,19 +482,34 @@ export function FacilityManagement({
         case "ward":
           if (!department) return;
           await deleteWard(baseUrl, accessToken, tenantId, department.id, target.id);
-          setWards(items => items.filter(item => item.id !== target.id));
+          {
+            const refreshed = await listWards(baseUrl, accessToken, tenantId, department.id, 1, FACILITY_COLLECTION_PAGE_SIZE);
+            setWards(refreshed.items);
+            setWardsPage(refreshed.page);
+            setWardsTotalCount(refreshed.totalCount);
+          }
           setWardId("");
           break;
         case "room":
           if (!ward) return;
           await deleteRoom(baseUrl, accessToken, tenantId, ward.id, target.id);
-          setRooms(items => items.filter(item => item.id !== target.id));
+          {
+            const refreshed = await listRooms(baseUrl, accessToken, tenantId, ward.id, 1, FACILITY_COLLECTION_PAGE_SIZE);
+            setRooms(refreshed.items);
+            setRoomsPage(refreshed.page);
+            setRoomsTotalCount(refreshed.totalCount);
+          }
           setRoomId("");
           break;
         case "bed":
           if (!room) return;
           await deleteBed(baseUrl, accessToken, tenantId, room.id, target.id);
-          setBeds(items => items.filter(item => item.id !== target.id));
+          {
+            const refreshed = await listBeds(baseUrl, accessToken, tenantId, room.id, 1, FACILITY_COLLECTION_PAGE_SIZE);
+            setBeds(refreshed.items);
+            setBedsPage(refreshed.page);
+            setBedsTotalCount(refreshed.totalCount);
+          }
           setEditingBedId("");
           break;
       }
@@ -467,10 +582,11 @@ export function FacilityManagement({
       </section>
 
       <section className="search-panel facility-level">
-        <div className="facility-level-heading"><div><label>LEVEL 02</label><h3>Wards</h3></div><span>{wards.length}</span></div>
+        <div className="facility-level-heading"><div><label>LEVEL 02</label><h3>Wards</h3></div><span>{wardsTotalCount}</span></div>
         <label htmlFor="facility-ward-select">Select ward</label>
         <select id="facility-ward-select" value={wardId} onChange={event=>{setWardId(event.target.value);setRoomId("");}} disabled={!department||wardsLoading||wards.length===0||busy}><option value="">Choose ward</option>{wards.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select>
         {wardsLoading&&<p className="inline-status" role="status">Loading wards…</p>}
+        {wards.length < wardsTotalCount && <div className="facility-load-more" aria-live="polite"><span>Showing {wards.length} of {wardsTotalCount} wards</span><button type="button" className="clinical-secondary" onClick={()=>void loadMoreWards()} disabled={wardsLoadingMore||busy}>{wardsLoadingMore?"Loading more wards…":"Load more wards"}</button></div>}
         {ward&&<div className="facility-selected-item"><strong>{ward.name}</strong>{canWrite&&!editingWard&&<button type="button" className="clinical-secondary" onClick={()=>{setWardName(ward.name);setEditingWard(true);}}>Edit</button>}{canDelete&&<button type="button" className="queue-action-danger" onClick={()=>askDelete("ward",ward.id,ward.name)} disabled={busy}>Delete</button>}</div>}
         {editingWard&&ward&&<form className="facility-inline-form" onSubmit={submitWard}><div><label htmlFor="facility-ward-name">Ward name *</label><input id="facility-ward-name" value={wardName} maxLength={200} onChange={event=>setWardName(event.target.value)} required disabled={busy}/></div><div className="facility-form-actions"><button type="submit" disabled={busy||!wardName.trim()}>Save ward</button><button type="button" className="clinical-secondary" onClick={()=>setEditingWard(false)} disabled={busy}>Cancel</button></div></form>}
         {department&&canWrite&&<form className="facility-create-form" onSubmit={submitNewWard}><label htmlFor="facility-new-ward-name">Add ward</label><input id="facility-new-ward-name" value={newWardName} maxLength={200} onChange={event=>setNewWardName(event.target.value)} placeholder="e.g. General Ward" disabled={busy} required/><button type="submit" disabled={busy||!newWardName.trim()}>Create ward</button></form>}
@@ -478,10 +594,11 @@ export function FacilityManagement({
       </section>
 
       <section className="search-panel facility-level">
-        <div className="facility-level-heading"><div><label>LEVEL 03</label><h3>Rooms</h3></div><span>{rooms.length}</span></div>
+        <div className="facility-level-heading"><div><label>LEVEL 03</label><h3>Rooms</h3></div><span>{roomsTotalCount}</span></div>
         <label htmlFor="facility-room-select">Select room</label>
         <select id="facility-room-select" value={roomId} onChange={event=>setRoomId(event.target.value)} disabled={!ward||roomsLoading||rooms.length===0||busy}><option value="">Choose room</option>{rooms.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select>
         {roomsLoading&&<p className="inline-status" role="status">Loading rooms…</p>}
+        {rooms.length < roomsTotalCount && <div className="facility-load-more" aria-live="polite"><span>Showing {rooms.length} of {roomsTotalCount} rooms</span><button type="button" className="clinical-secondary" onClick={()=>void loadMoreRooms()} disabled={roomsLoadingMore||busy}>{roomsLoadingMore?"Loading more rooms…":"Load more rooms"}</button></div>}
         {room&&<div className="facility-selected-item"><strong>{room.name}</strong>{canWrite&&!editingRoom&&<button type="button" className="clinical-secondary" onClick={()=>{setRoomName(room.name);setEditingRoom(true);}}>Edit</button>}{canDelete&&<button type="button" className="queue-action-danger" onClick={()=>askDelete("room",room.id,room.name)} disabled={busy}>Delete</button>}</div>}
         {editingRoom&&room&&<form className="facility-inline-form" onSubmit={submitRoom}><div><label htmlFor="facility-room-name">Room name *</label><input id="facility-room-name" value={roomName} maxLength={200} onChange={event=>setRoomName(event.target.value)} required disabled={busy}/></div><div className="facility-form-actions"><button type="submit" disabled={busy||!roomName.trim()}>Save room</button><button type="button" className="clinical-secondary" onClick={()=>setEditingRoom(false)} disabled={busy}>Cancel</button></div></form>}
         {ward&&canWrite&&<form className="facility-create-form" onSubmit={submitNewRoom}><label htmlFor="facility-new-room-name">Add room</label><input id="facility-new-room-name" value={newRoomName} maxLength={200} onChange={event=>setNewRoomName(event.target.value)} placeholder="e.g. Room 101" disabled={busy} required/><button type="submit" disabled={busy||!newRoomName.trim()}>Create room</button></form>}
@@ -489,9 +606,10 @@ export function FacilityManagement({
       </section>
 
       <section className="search-panel facility-level">
-        <div className="facility-level-heading"><div><label>LEVEL 04</label><h3>Beds</h3></div><span>{beds.length}</span></div>
+        <div className="facility-level-heading"><div><label>LEVEL 04</label><h3>Beds</h3></div><span>{bedsTotalCount}</span></div>
         {room&&canWrite&&<form className="facility-create-form" onSubmit={submitNewBed}><label htmlFor="facility-new-bed-number">Add bed</label><input id="facility-new-bed-number" value={newBedNumber} maxLength={50} onChange={event=>setNewBedNumber(event.target.value)} placeholder="Bed number" disabled={busy} required/><label className="facility-checkbox"><input type="checkbox" checked={newBedActive} onChange={event=>setNewBedActive(event.target.checked)} disabled={busy}/> Active</label><button type="submit" disabled={busy||!newBedNumber.trim()}>Create bed</button></form>}
         {bedsLoading&&<p className="inline-status" role="status">Loading beds…</p>}
+        {beds.length < bedsTotalCount && <div className="facility-load-more" aria-live="polite"><span>Showing {beds.length} of {bedsTotalCount} bed records</span><button type="button" className="clinical-secondary" onClick={()=>void loadMoreBeds()} disabled={bedsLoadingMore||busy}>{bedsLoadingMore?"Loading more beds…":"Load more beds"}</button></div>}
         {room&&beds.length>0&&<div className="facility-bed-list">{beds.map(item=><article className="facility-bed-row" key={item.id}>
           {editingBedId===item.id?<form className="facility-bed-edit" onSubmit={submitBed}><label htmlFor={"facility-bed-number-"+item.id}>Bed number</label><input id={"facility-bed-number-"+item.id} value={bedNumber} maxLength={50} onChange={event=>setBedNumber(event.target.value)} required disabled={busy}/><label className="facility-checkbox"><input type="checkbox" checked={bedActive} onChange={event=>setBedActive(event.target.checked)} disabled={busy}/> Active</label><button type="submit" disabled={busy||!bedNumber.trim()}>Save</button><button type="button" className="clinical-secondary" onClick={()=>setEditingBedId("")} disabled={busy}>Cancel</button></form>
           :<><div><strong>{item.number}</strong><span className={item.isActive?"facility-bed-active":"facility-bed-inactive"}>{item.isActive?"Active":"Inactive"}</span></div>{canWrite&&<button type="button" className="clinical-secondary" onClick={()=>{setEditingBedId(item.id);setBedNumber(item.number);setBedActive(item.isActive);}}>Edit</button>}{canDelete&&<button type="button" className="queue-action-danger" onClick={()=>askDelete("bed",item.id,item.number)} disabled={busy}>Delete</button>}</>}
