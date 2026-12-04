@@ -375,10 +375,8 @@ for (const roleCase of persistedRoleBrowserCases) {
       // The Local harness grants appointment.read only through a synthetic
       // Department A role assignment; the built-in ClinicalUser grants remain
       // unchanged. Verify the API-resolved identity and exact provider filter.
-      const overviewLink = await ensureTaskNavigationLinkVisible(page, "Overview");
-      await overviewLink.click();
-      await expect(page.getByRole("heading", { name: "Today at a glance" })).toBeVisible();
-
+      // Register response waits before mounting Overview so a restored
+      // department selection cannot race the real API response listeners.
       const staffContextResponsePromise = page.waitForResponse(response => {
         const url = new URL(response.url());
         return url.origin === "http://localhost:8081" &&
@@ -392,6 +390,9 @@ for (const roleCase of persistedRoleBrowserCases) {
           response.request().method() === "GET" &&
           url.searchParams.get("providerStaffId") === manifest.clinicalStaffProfileId;
       });
+      const overviewLink = await ensureTaskNavigationLinkVisible(page, "Overview");
+      await overviewLink.click();
+      await expect(page.getByRole("heading", { name: "Today at a glance" })).toBeVisible();
       // Force a real department transition even if the shell restored a prior selection.
       await page.locator("#overview-department").selectOption("");
       await page.locator("#overview-department").selectOption(manifest.departmentAId!);
