@@ -2,7 +2,6 @@ export interface OverviewWorkspaceCapabilities {
   canReadPatients: boolean;
   canRegisterPatients: boolean;
   canReadAppointments: boolean;
-  canManageAppointments: boolean;
   canPublishAvailability: boolean;
   canReadQueue: boolean;
   canReadClinical: boolean;
