@@ -139,6 +139,16 @@ export function mergeDirectoryItems<T extends { id: string }>(
   return [...merged.values()];
 }
 
+/** Merges authenticated tenant-context pages by stable tenant identity. */
+export function mergeTenantContextPages<T extends { tenantId: string }>(
+  current: readonly T[],
+  incoming: readonly T[]
+): T[] {
+  const merged = new Map(current.map(item => [item.tenantId, item]));
+  for (const item of incoming) merged.set(item.tenantId, item);
+  return [...merged.values()];
+}
+
 export function resolveDepartmentSelection<T extends { id: string }>(
   departments: T[],
   currentDepartmentId: string,

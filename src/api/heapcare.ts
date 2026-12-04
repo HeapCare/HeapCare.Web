@@ -293,9 +293,11 @@ async function getJson<T>(
 
 export function getCurrentUserTenantContexts(
   baseUrl: string,
-  accessToken: string
+  accessToken: string,
+  page = 1
 ): Promise<Page<UserTenantContext>> {
-  return getJson(baseUrl, "/api/v1/me/tenant-contexts?page=1&pageSize=100", accessToken);
+  const parameters = new URLSearchParams({ page: String(page), pageSize: "100" });
+  return getJson(baseUrl, `/api/v1/me/tenant-contexts?${parameters.toString()}`, accessToken);
 }
 
 export function getCurrentUserStaffContext(

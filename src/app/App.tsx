@@ -24,7 +24,7 @@ import { PlatformTenantManagement } from "../features/platform/PlatformTenantMan
 import { PlatformOnboarding } from "../features/platform/PlatformOnboarding";
 import { DepartmentContextSelector } from "./DepartmentContextSelector";
 import { ContextDirectoryPagination } from "./ContextDirectoryPagination";
-import { mergeDirectoryItems, readWorkspaceSelection, resolveDefaultWorkspaceSection, resolveDepartmentSelection, resolveHospitalSelection, resolveTenantSelection, resolveTenantContextPermissions, writeWorkspaceSelection, WORKSPACE_TENANT_SELECTION_KEY, workspaceDepartmentSelectionKey, workspaceHospitalSelectionKey } from "./workspaceSelection";
+import { mergeDirectoryItems, mergeTenantContextPages, readWorkspaceSelection, resolveDefaultWorkspaceSection, resolveDepartmentSelection, resolveHospitalSelection, resolveTenantSelection, resolveTenantContextPermissions, writeWorkspaceSelection, WORKSPACE_TENANT_SELECTION_KEY, workspaceDepartmentSelectionKey, workspaceHospitalSelectionKey } from "./workspaceSelection";
 import { getCanonicalWorkspaceLocation, getRequestedWorkspaceSection, isWorkspaceModuleSection, isWorkspaceNavigationGroupActive, resolveAuthorizedWorkspaceSection } from "./workspaceRoutes";
 import type { WorkspaceNavigationGroup } from "./workspaceRoutes";
 import {
@@ -114,6 +114,13 @@ function Workspace() {
   const [contextsLoading,setContextsLoading] = useState(false);
   const [contextsResolved,setContextsResolved] = useState(false);
   const [contextsError,setContextsError] = useState("");
+  const [contextsLoadingMore,setContextsLoadingMore] = useState(false);
+  const [tenantPage,setTenantPage] = useState(1);
+  const [tenantTotalPages,setTenantTotalPages] = useState(0);
+  const [tenantTotalCount,setTenantTotalCount] = useState(0);
+  const [tenantPageError,setTenantPageError] = useState("");
+  const [tenantSelectionError,setTenantSelectionError] = useState("");
+  const tenantDirectoryRequestId = useRef(0);
   const [isPlatformOperator,setIsPlatformOperator] = useState(false);
   const [platformOperatorLoading,setPlatformOperatorLoading] = useState(false);
   const [platformOperatorResolved,setPlatformOperatorResolved] = useState(false);
@@ -317,10 +324,18 @@ function Workspace() {
   }, [user?.access_token]);
 
   useEffect(() => {
+    const requestId = ++tenantDirectoryRequestId.current;
     if (!user) {
       setContexts([]);
       setContextsResolved(false);
       setSelectedTenantId("");
+      setTenantPage(1);
+      setTenantTotalPages(0);
+      setTenantTotalCount(0);
+      setContextsLoading(false);
+      setContextsLoadingMore(false);
+      setTenantPageError("");
+      setTenantSelectionError("");
       setHospitals([]);
       setSelectedHospitalId("");
       clearRegistrationDraft();
@@ -333,25 +348,41 @@ function Workspace() {
     }
     let active = true;
     setContextsLoading(true);
+    setContextsLoadingMore(false);
     setContextsResolved(false);
     setContextsError("");
-    getCurrentUserTenantContexts(apiBaseUrl,user.access_token)
+    setTenantPageError("");
+    setTenantSelectionError("");
+    getCurrentUserTenantContexts(apiBaseUrl,user.access_token,1)
       .then(page => {
-        if (!active) return;
+        if (!active || requestId !== tenantDirectoryRequestId.current) return;
         setContexts(page.items);
+        setTenantPage(page.page);
+        setTenantTotalPages(page.totalPages);
+        setTenantTotalCount(page.totalCount);
         const storedTenantId = readWorkspaceSelection(WORKSPACE_TENANT_SELECTION_KEY);
         const nextTenantId = resolveTenantSelection(page.items, selectedTenantId, storedTenantId);
         setSelectedTenantId(nextTenantId);
-        writeWorkspaceSelection(WORKSPACE_TENANT_SELECTION_KEY, nextTenantId);
+        if (nextTenantId) {
+          writeWorkspaceSelection(WORKSPACE_TENANT_SELECTION_KEY, nextTenantId);
+        } else if (storedTenantId && page.page < page.totalPages) {
+          // Keep the saved tenant preference until its page is loaded.
+          setTenantSelectionError("Your saved organization is on a later page. Load more tenants to restore it.");
+        } else if (storedTenantId) {
+          writeWorkspaceSelection(WORKSPACE_TENANT_SELECTION_KEY, "");
+          setTenantSelectionError("Your previously selected organization is no longer an active membership. Choose another organization.");
+        }
         setContextsResolved(true);
       })
       .catch(error => {
-        if (active) {
+        if (active && requestId === tenantDirectoryRequestId.current) {
           setContextsError(getErrorMessage(error));
           setContextsResolved(true);
         }
       })
-      .finally(() => { if (active) setContextsLoading(false); });
+      .finally(() => {
+        if (active && requestId === tenantDirectoryRequestId.current) setContextsLoading(false);
+      });
     return () => { active = false; };
   },[user]);
 
@@ -916,6 +947,7 @@ function Workspace() {
 
   function changeTenant(tenantId: string) {
     if (tenantId === selectedTenantId) return;
+    setTenantSelectionError("");
     hospitalDirectoryRequestId.current += 1;
     departmentDirectoryRequestId.current += 1;
     writeWorkspaceSelection(WORKSPACE_TENANT_SELECTION_KEY, tenantId);
@@ -939,6 +971,43 @@ function Workspace() {
     setHasSearched(false);
     setSearchError("");
     clearRegistrationDraft();
+  }
+
+  async function loadMoreTenants() {
+    if (!user || !apiBaseUrl || contextsLoadingMore || tenantPage >= tenantTotalPages) return;
+    const requestId = tenantDirectoryRequestId.current;
+    const nextPage = tenantPage + 1;
+    setContextsLoadingMore(true);
+    setTenantPageError("");
+    try {
+      const page = await getCurrentUserTenantContexts(apiBaseUrl,user.access_token,nextPage);
+      if (requestId !== tenantDirectoryRequestId.current) return;
+
+      const merged = mergeTenantContextPages(contexts,page.items);
+      setContexts(merged);
+      setTenantPage(page.page);
+      setTenantTotalPages(page.totalPages);
+      setTenantTotalCount(page.totalCount);
+
+      const storedTenantId = readWorkspaceSelection(WORKSPACE_TENANT_SELECTION_KEY);
+      const selectedIsAvailable = selectedTenantId && merged.some(item => item.tenantId === selectedTenantId);
+      const savedTenantIsAvailable = storedTenantId && merged.some(item => item.tenantId === storedTenantId);
+
+      if (!selectedIsAvailable && savedTenantIsAvailable) {
+        // Restore the exact saved context only after its membership is returned
+        // by the authenticated current-user endpoint.
+        changeTenant(storedTenantId);
+      } else if (!selectedIsAvailable && storedTenantId && page.page >= page.totalPages) {
+        writeWorkspaceSelection(WORKSPACE_TENANT_SELECTION_KEY, "");
+        setTenantSelectionError("Your previously selected organization is no longer an active membership. Choose another organization.");
+      } else if (!selectedIsAvailable && storedTenantId) {
+        setTenantSelectionError("Your saved organization has not loaded yet. Load the next tenant page to restore it.");
+      }
+    } catch (error) {
+      if (requestId === tenantDirectoryRequestId.current) setTenantPageError(getErrorMessage(error));
+    } finally {
+      if (requestId === tenantDirectoryRequestId.current) setContextsLoadingMore(false);
+    }
   }
 
   function changeHospital(hospitalId: string) {
@@ -1144,10 +1213,20 @@ function Workspace() {
           </div>
           <div className="context-controls">
             <label htmlFor="tenant-select">Tenant</label>
-            <select id="tenant-select" value={selectedTenantId} onChange={event => changeTenant(event.target.value)} disabled={contextsLoading || contexts.length === 0 || isWorkflowBusy}>
+            <select id="tenant-select" value={selectedTenantId} onChange={event => changeTenant(event.target.value)} disabled={contextsLoading || contextsLoadingMore || contexts.length === 0 || isWorkflowBusy}>
               <option value="">Select a tenant</option>
               {contexts.map(context => <option key={context.tenantId} value={context.tenantId}>{context.tenantName} · {context.role}</option>)}
             </select>
+            <ContextDirectoryPagination
+              page={tenantPage}
+              totalPages={tenantTotalPages}
+              totalCount={tenantTotalCount}
+              itemLabel="tenants"
+              loading={contextsLoadingMore}
+              disabled={contextsLoading || isWorkflowBusy}
+              error={tenantPageError}
+              onLoadMore={() => void loadMoreTenants()}
+            />
             <label htmlFor="hospital-select">Hospital</label>
             <select id="hospital-select" value={selectedHospitalId} onChange={event => changeHospital(event.target.value)} disabled={!selectedTenantId || hospitalsLoading || hospitals.length === 0 || isWorkflowBusy}>
               <option value="">Select a hospital</option>
@@ -1184,6 +1263,7 @@ function Workspace() {
           </div>
           {contextsLoading && <p className="inline-status" role="status">Loading your active tenant memberships…</p>}
           {contextsError && <p className="inline-error" role="alert">{contextsError}</p>}
+          {tenantSelectionError && <p className="inline-status" role="status">{tenantSelectionError}</p>}
           {!contextsLoading && !contextsError && contexts.length === 0 && !platformOperatorLoading && !isPlatformOperator && !localPlatformBootstrapEnabled && <p className="inline-status">No active tenant membership was found for this identity. Contact your HeapCare administrator.</p>}
           {!contextsLoading && !contextsError && contexts.length === 0 && !platformOperatorLoading && isPlatformOperator && <p className="inline-status">Platform operator access is active. Use Platform tenants to provision and manage customer tenants.</p>}
           {!contextsLoading && !contextsError && contexts.length === 0 && localPlatformBootstrapEnabled && !platformOperatorLoading && !platformOperatorError && !isPlatformOperator && <p className="inline-status">If this is your first local installation, use the guided setup below to provision the first platform operator, tenant, hospital and department.</p>}

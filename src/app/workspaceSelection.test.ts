@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import {
-  mergeDirectoryItems, readWorkspaceSelection, resolveDefaultWorkspaceSection, resolveDepartmentSelection, resolveHospitalSelection, resolveTenantSelection,
+  mergeDirectoryItems, mergeTenantContextPages, readWorkspaceSelection, resolveDefaultWorkspaceSection, resolveDepartmentSelection, resolveHospitalSelection, resolveTenantSelection,
   resolveTenantContextPermissions, writeWorkspaceSelection, WORKSPACE_TENANT_SELECTION_KEY,
   workspaceDepartmentSelectionKey, workspaceHospitalSelectionKey
 } from "./workspaceSelection";
@@ -41,6 +41,23 @@ describe("workspace context selection", () => {
       { id: "hospital-a", name: "Hospital A" },
       { id: "hospital-b", name: "Hospital B (updated)" },
       { id: "hospital-c", name: "Hospital C" }
+    ]);
+  });
+
+  it("merges tenant context pages by tenant ID without duplicating memberships", () => {
+    const firstPage = [
+      { tenantId: "tenant-a", tenantName: "Hospital A" },
+      { tenantId: "tenant-b", tenantName: "Hospital B" }
+    ];
+    const secondPage = [
+      { tenantId: "tenant-b", tenantName: "Hospital B updated" },
+      { tenantId: "tenant-c", tenantName: "Hospital C" }
+    ];
+
+    expect(mergeTenantContextPages(firstPage, secondPage)).toEqual([
+      { tenantId: "tenant-a", tenantName: "Hospital A" },
+      { tenantId: "tenant-b", tenantName: "Hospital B updated" },
+      { tenantId: "tenant-c", tenantName: "Hospital C" }
     ]);
   });
 
