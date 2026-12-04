@@ -1298,6 +1298,7 @@ function Workspace() {
           onDepartmentChange={changeDepartment}
           timeZoneId={hospitalTimeZone}
           canReadAppointments={canReadAppointments}
+          canPublishAvailability={canPublishAvailability}
           canReadQueue={canReadQueue}
           canReadCollection={canReadDailyCollection}
           canReadBilling={canReadBilling}
@@ -1306,7 +1307,6 @@ function Workspace() {
           canReadClinical={isClinicalWorkspace}
           canOpenAdmissions={canReadInpatientRequests}
           primaryRole={selectedContext?.role ?? ""}
-          canManageAppointments={canManageAppointments}
           canReadStaff={canReadStaff}
           canReadFacilities={canReadFacilities}
           canReadIdentifierPolicy={canReadIdentifierPolicy}

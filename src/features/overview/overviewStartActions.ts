@@ -2,7 +2,7 @@ export interface OverviewWorkspaceCapabilities {
   canReadPatients: boolean;
   canRegisterPatients: boolean;
   canReadAppointments: boolean;
-  canManageAppointments: boolean;
+  canPublishAvailability: boolean;
   canReadQueue: boolean;
   canReadClinical: boolean;
   canOpenAdmissions: boolean;
@@ -114,7 +114,7 @@ export function getOverviewStartActions(
   const allowed: Record<string, boolean> = {
     patientSearch: capabilities.canReadPatients,
     patientRegistration: capabilities.canRegisterPatients,
-    appointments: capabilities.canReadAppointments || capabilities.canManageAppointments,
+    appointments: capabilities.canReadAppointments || capabilities.canPublishAvailability,
     queue: capabilities.canReadQueue,
     clinical: capabilities.canReadClinical,
     admissions: capabilities.canOpenAdmissions,
@@ -136,4 +136,52 @@ export function getOverviewStartActions(
     .filter(key => allowed[key])
     .slice(0, Math.max(0, maximum))
     .map(key => ACTIONS[key]);
+}
+
+
+export interface OverviewStartActionGroup {
+  id: "daily-work" | "administration";
+  title: string;
+  description: string;
+  actions: OverviewStartAction[];
+  recommendedActionId?: string;
+}
+
+const ADMINISTRATION_ACTION_IDS = new Set(["facilities", "staff", "memberships", "setup"]);
+
+/**
+ * Separates operational tasks from configuration and access administration.
+ * It reuses the same permission-filtered actions and role ordering as the
+ * original helper; grouping never creates or expands a workspace permission.
+ */
+export function getOverviewStartActionGroups(
+  primaryRole: string,
+  capabilities: OverviewWorkspaceCapabilities,
+  maximumPerGroup = 4
+): OverviewStartActionGroup[] {
+  const available = getOverviewStartActions(primaryRole, capabilities, Number.MAX_SAFE_INTEGER);
+  const dailyWork = available
+    .filter(action => !ADMINISTRATION_ACTION_IDS.has(action.id))
+    .slice(0, Math.max(0, maximumPerGroup));
+  const administration = available
+    .filter(action => ADMINISTRATION_ACTION_IDS.has(action.id))
+    .slice(0, Math.max(0, maximumPerGroup));
+  const recommendedActionId = available[0]?.id;
+
+  return [
+    ...(dailyWork.length > 0 ? [{
+      id: "daily-work" as const,
+      title: "Daily work",
+      description: "Patient care, visits, queues and payments available in this selected scope.",
+      actions: dailyWork,
+      recommendedActionId: dailyWork.some(action => action.id === recommendedActionId) ? recommendedActionId : undefined
+    }] : []),
+    ...(administration.length > 0 ? [{
+      id: "administration" as const,
+      title: "Hospital setup and access",
+      description: "Review or manage hospital structure, staff and team-access areas where your permissions allow.",
+      actions: administration,
+      recommendedActionId: administration.some(action => action.id === recommendedActionId) ? recommendedActionId : undefined
+    }] : [])
+  ];
 }

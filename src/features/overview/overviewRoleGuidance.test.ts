@@ -50,7 +50,7 @@ describe("getOverviewRoleGuidance", () => {
   it("summarizes multiple work areas for a custom role without using the primary role as access", () => {
     const guidance = getOverviewRoleGuidance("CustomRole", {
       canReadPatients: true,
-      canManageAppointments: true,
+      canPublishAvailability: true,
       canReadQueue: true,
       canReadBilling: true
     });
