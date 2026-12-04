@@ -39,6 +39,7 @@ const props = {
   primaryRole: "HospitalAdmin",
   canReadAppointments: true,
   canManageAppointments: true,
+  canPublishAvailability: false,
   canReadQueue: true,
   canRegisterPatients: true,
   canReadClinical: true,
@@ -126,6 +127,25 @@ describe("hospital operations overview", () => {
 
     expect(screen.getByRole("region", { name: "Daily work" })).toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "Hospital setup and access" })).not.toBeInTheDocument();
+  });
+
+  it("shows the appointment workspace for availability publishers without appointment-list access", () => {
+    render(<HospitalOverview
+      {...props}
+      canReadAppointments={false}
+      canManageAppointments={false}
+      canPublishAvailability
+      canReadPatients={false}
+      canRegisterPatients={false}
+      canReadQueue={false}
+      canReadClinical={false}
+      canOpenAdmissions={false}
+      canReadBilling={false}
+      canReadFacilities={false}
+      canReadStaff={false}
+      canManageMemberships={false}
+    />);
+    expect(screen.getByRole("link", { name: "Open Appointments" })).toHaveAttribute("href", "#appointment-management");
   });
 
   it("does not show a shortcut for a workspace the membership cannot access", () => {
