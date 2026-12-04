@@ -23,6 +23,7 @@ const duplicateCheck: PatientDuplicateCheck = {
 function renderWorkspace(overrides: Partial<ComponentProps<typeof PatientRegistrationWorkspace>> = {}) {
   const props: ComponentProps<typeof PatientRegistrationWorkspace> = {
     hospitalSelected: true,
+    hospitalTimeZoneId: "Asia/Kolkata",
     canReturnToReception: false,
     givenName: "Asha",
     middleName: "R.",
@@ -89,6 +90,17 @@ describe("PatientRegistrationWorkspace", () => {
     expect(props.onDuplicateAcknowledgedChange).toHaveBeenCalledWith(true);
     rerender(<MemoryRouter><PatientRegistrationWorkspace {...props} duplicateAcknowledged={true} /></MemoryRouter>);
     expect(screen.getByRole("button", { name: "Register patient" })).toBeEnabled();
+  });
+
+  it("uses the selected hospital's local date as the latest permitted date of birth", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-02T19:00:00.000Z"));
+    try {
+      renderWorkspace({ hospitalTimeZoneId: "Asia/Kolkata" });
+      expect(screen.getByLabelText("Date of birth (if known)")).toHaveAttribute("max", "2026-12-03");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("disables identity operations when no hospital is selected", () => {
