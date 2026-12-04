@@ -1828,3 +1828,29 @@ button:not(:disabled):active{transform:translateY(1px)}
 @media (max-width: 1100px) { .facility-setup-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 720px) { .facility-setup-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 460px) { .facility-setup-steps { grid-template-columns: 1fr; } }
+
+
+/* Explicit, permission-scoped patient context during appointment booking */
+.appointment-patient-context {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 14px;
+  padding: 11px 14px;
+  border: 1px solid #dce8ec;
+  border-radius: 10px;
+  background: #f5faf9;
+}
+.appointment-patient-context span {
+  flex: 0 0 auto;
+  color: #587181;
+  font-size: 9px;
+  font-weight: 850;
+  letter-spacing: 1px;
+}
+.appointment-patient-context strong {
+  min-width: 0;
+  color: #193247;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}

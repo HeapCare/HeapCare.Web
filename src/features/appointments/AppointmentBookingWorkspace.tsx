@@ -34,6 +34,12 @@ export function AppointmentBookingWorkspace(props:AppointmentBookingWorkspacePro
 
   return <section className="section appointment-section" id="appointments">
     <div className="section-heading"><div><label>APPOINTMENTS</label><h2>Book a consultation</h2><p className="helper-text">Select a patient from Reception, then choose a published provider slot.</p></div></div>
+    {hasSelectedPatient && selectedPatientName.trim() && (
+      <section className="appointment-patient-context" aria-label="Selected patient for appointment booking">
+        <span>BOOKING FOR</span>
+        <strong>{selectedPatientName}</strong>
+      </section>
+    )}
     <PatientJourneyProgress
       activeStep={!hasSelectedPatient ? "patient" : queueEntry || activeBookedAppointment ? "queue" : "visit"}
       patientStatus={hasSelectedPatient ? "selected" : "needed"}
