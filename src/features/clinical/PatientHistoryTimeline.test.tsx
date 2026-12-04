@@ -76,6 +76,39 @@ describe("PatientHistoryTimeline", () => {
     expect(screen.getByText("No OPD visits are recorded for this patient in the selected department.")).toBeInTheDocument();
   });
 
+  it("offers retry only for a retryable first-page history error", () => {
+    const onRetry = vi.fn();
+    const { rerender } = render(
+      <PatientHistoryTimeline
+        items={[]}
+        totalCount={0}
+        loading={false}
+        loadingMore={false}
+        error="Temporary history service failure."
+        canRetry
+        onRetry={onRetry}
+        onLoadMore={vi.fn()}
+      />
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Retry visit history" }));
+    expect(onRetry).toHaveBeenCalledTimes(1);
+
+    rerender(
+      <PatientHistoryTimeline
+        items={[]}
+        totalCount={0}
+        loading={false}
+        loadingMore={false}
+        error="Access denied."
+        canRetry={false}
+        onRetry={onRetry}
+        onLoadMore={vi.fn()}
+      />
+    );
+    expect(screen.queryByRole("button", { name: "Retry visit history" })).not.toBeInTheDocument();
+  });
+
   it("loads older visits only when a next page is available", () => {
     const onLoadMore = vi.fn();
     render(
