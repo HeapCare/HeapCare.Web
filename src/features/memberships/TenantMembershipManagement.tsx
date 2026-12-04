@@ -175,19 +175,16 @@ function toAssignmentScopeInputs(value: OrganizationScope[]): TenantMembershipSc
 }
 
 export function getAssignmentScopeValidationError(value: OrganizationScope[]): string | null {
-  if (value.length === 0) return "Add at least one organization scope.";
-  if (value.length > 25) return "No more than 25 organization scopes can be assigned.";
   if (value.some(scope => scope.scopeType === "Tenant")) {
     return value.length === 1
       ? null
       : "Tenant-wide scope cannot be combined with hospital or department scopes.";
   }
 
-  if (value.some(scope => scope.scopeType === "Hospital"
-    ? !scope.hospitalId
-    : !scope.hospitalId || !scope.departmentId)) {
-    return "Choose a hospital for every scope and a department for each Department scope.";
-  }
+  // Required-field validation is handled by isValidAssignmentScopes. Do not
+  // show a duplicate-scope conflict while a Department directory is loading.
+  if (value.some(scope => !scope.hospitalId ||
+    (scope.scopeType === "Department" && !scope.departmentId))) return null;
 
   const scopeKeys = value.map(scope => scope.scopeType === "Hospital"
     ? "Hospital:" + scope.hospitalId
@@ -207,7 +204,12 @@ export function getAssignmentScopeValidationError(value: OrganizationScope[]): s
 }
 
 function isValidAssignmentScopes(value: OrganizationScope[]): boolean {
-  return getAssignmentScopeValidationError(value) === null;
+  if (value.length === 0 || value.length > 25) return false;
+  if (value.some(scope => scope.scopeType === "Tenant")) return value.length === 1;
+  const requiredFieldsPresent = value.every(scope => scope.scopeType === "Hospital"
+    ? !!scope.hospitalId
+    : !!scope.hospitalId && !!scope.departmentId);
+  return requiredFieldsPresent && getAssignmentScopeValidationError(value) === null;
 }
 
 function formatAssignmentDate(value: string | null): string {
