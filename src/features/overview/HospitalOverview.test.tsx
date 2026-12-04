@@ -345,6 +345,29 @@ describe("hospital operations overview", () => {
     }
   });
 
+  it("uses a hospital-wide staff assignment for the selected department", async () => {
+    currentStaffContext.mockResolvedValue({
+      staffProfileId: "staff-self",
+      assignments: [{
+        hospitalId: "hospital-1",
+        departmentId: null,
+        effectiveFrom: "2026-01-01",
+        effectiveTo: null
+      }]
+    });
+    appointments.mockResolvedValue({
+      items: [], page: 1, pageSize: 25, totalCount: 0, totalPages: 0
+    });
+    render(<HospitalOverview {...props} />);
+
+    const worklist = await screen.findByRole("region", { name: "My appointments" });
+    expect(await within(worklist).findByText(/No appointments are assigned to you/)).toBeInTheDocument();
+    expect(appointments).toHaveBeenCalledWith(
+      props.baseUrl, props.accessToken, props.tenantId, props.hospitalId,
+      "department-1", expect.any(String), expect.any(String), undefined, "staff-self"
+    );
+  });
+
   it("does not query provider appointments when the linked staff assignment is outside the selected department", async () => {
     currentStaffContext.mockResolvedValue({
       staffProfileId: "staff-self",
