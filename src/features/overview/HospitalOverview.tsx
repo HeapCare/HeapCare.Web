@@ -5,7 +5,7 @@ import {
 } from "../../api/heapcare";
 import type { Appointment, DailyCollectionReport, Department, QueueEntry } from "../../api/heapcare";
 import { getTodayBusinessDate } from "../../utils/businessDate";
-import { getOverviewStartActions } from "./overviewStartActions";
+import { getOverviewStartActionGroups } from "./overviewStartActions";
 import { getOverviewRoleGuidance } from "./overviewRoleGuidance";
 import { getOverviewSetupRecommendation, type SetupCheck, type SetupCheckState } from "./overviewSetupRecommendation";
 import "./overview.css";
@@ -374,7 +374,7 @@ export function HospitalOverview({
     .sort((left, right) => Date.parse(left.checkedInAtUtc) - Date.parse(right.checkedInAtUtc))
     .slice(0, 5);
 
-  const startActions = getOverviewStartActions(primaryRole, {
+  const startActionGroups = getOverviewStartActionGroups(primaryRole, {
     canReadPatients,
     canRegisterPatients,
     canReadAppointments,
@@ -419,13 +419,26 @@ export function HospitalOverview({
           <p>{roleGuidance}</p>
         </div>
       </div>
-      {startActions.length > 0
-        ? <div className="overview-start-grid">
-            {startActions.map((action, index) => (
-              <article className={`overview-start-card${index === 0 ? " overview-start-card-primary" : ""}`} key={action.id}>
-                <div>{index === 0 && <span className="overview-start-recommended">RECOMMENDED FIRST STEP</span>}<strong>{action.title}</strong><p>{action.description}</p></div>
-                <a href={action.href} aria-label={`Open ${action.title}`}>Open workspace</a>
-              </article>
+      {startActionGroups.length > 0
+        ? <div className="overview-start-groups">
+            {startActionGroups.map((group, groupIndex) => (
+              <section className="overview-start-group" aria-labelledby={`overview-start-group-${group.id}`} key={group.id}>
+                <div className="overview-start-group-heading">
+                  <h4 id={`overview-start-group-${group.id}`}>{group.title}</h4>
+                  <p>{group.description}</p>
+                </div>
+                <div className="overview-start-grid">
+                  {group.actions.map((action, index) => {
+                    const recommended = groupIndex === 0 && index === 0;
+                    return (
+                      <article className={`overview-start-card${recommended ? " overview-start-card-primary" : ""}`} key={action.id}>
+                        <div>{recommended && <span className="overview-start-recommended">RECOMMENDED FIRST STEP</span>}<strong>{action.title}</strong><p>{action.description}</p></div>
+                        <a href={action.href} aria-label={`Open ${action.title}`}>Open workspace</a>
+                      </article>
+                    );
+                  })}
+                </div>
+              </section>
             ))}
           </div>
         : <p className="overview-setup-loading">No additional workspace shortcuts are available for this membership. Contact a tenant administrator if you believe access is missing.</p>}
