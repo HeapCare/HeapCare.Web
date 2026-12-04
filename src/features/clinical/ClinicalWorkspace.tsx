@@ -41,10 +41,10 @@ interface ClinicalWorkspaceProps {
   permissions: string[];
   isActive?: boolean;
   preferredDepartmentId: string;
-  preferredBusinessDate: string;
-  timeZoneId: string;
+  preferredBusinessDate?: string;
+  timeZoneId?: string;
   onDepartmentChange: (departmentId: string) => void;
-  onBusinessDateChange: (businessDate: string) => void;
+  onBusinessDateChange?: (businessDate: string) => void;
   onBusyChange: (busy: boolean) => void;
   onAdmissionRequestEncounterChange?: (encounter: Pick<OpdEncounter, "id" | "status"> | null) => void;
 }
@@ -68,7 +68,7 @@ const localDateToday = () => {
   ].join("-");
 };
 
-export function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,departments,departmentsLoading,permissions,isActive=true,preferredDepartmentId,preferredBusinessDate,timeZoneId,onDepartmentChange,onBusinessDateChange,onBusyChange,onAdmissionRequestEncounterChange}:ClinicalWorkspaceProps) {
+export function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,departments,departmentsLoading,permissions,isActive=true,preferredDepartmentId,preferredBusinessDate="",timeZoneId="Asia/Kolkata",onDepartmentChange,onBusinessDateChange=()=>{},onBusyChange,onAdmissionRequestEncounterChange}:ClinicalWorkspaceProps) {
   const [departmentId,setDepartmentId]=useState("");
   const [queueDate,setQueueDate]=useState(preferredBusinessDate || localDateToday());
   const [queue,setQueue]=useState<QueueEntry[]>([]);
