@@ -447,7 +447,8 @@ for (const roleCase of persistedRoleBrowserCases) {
           url.pathname === "/api/v1/hospitals/" + manifest.hospitalAId + "/appointments" &&
           response.request().method() === "GET" &&
           url.searchParams.get("providerStaffId") === manifest.clinicalStaffProfileId &&
-          url.searchParams.get("status") === "Booked";
+          url.searchParams.get("status") === "Booked" &&
+          url.searchParams.get("fromDate") === manifest.appointmentDateLocal;
       });
       await (await ensureTaskNavigationLinkVisible(page, "Clinical workspace")).click();
 
@@ -465,6 +466,24 @@ for (const roleCase of persistedRoleBrowserCases) {
         await clinicalQueueDate.fill(manifest.queueDateLocal!);
       }
 
+      // The active Clinical workspace must load its authorized worklist without
+      // the clinician pressing Refresh. The request evidence contains only the
+      // tenant header and whether a bearer token was present, never the token.
+      await expect.poll(
+        () => queueRequests.some(item => item.tenantId === tenantAId && item.hasBearerToken)
+      ).toBe(true);
+      await expect.poll(() => queueResponses.includes(200)).toBe(true);
+      await expect(page.getByRole("article", {
+        name: "Clinical queue token " + manifest.queueTokenNumber
+      })).toBeVisible();
+
+      // The appointment date can roll into the next hospital-local day near
+      // midnight. Reuse the shared date control so both Queue and the assigned
+      // appointment worklist request the same business date.
+      if (await clinicalQueueDate.inputValue() !== manifest.appointmentDateLocal!) {
+        await clinicalQueueDate.fill(manifest.appointmentDateLocal!);
+      }
+
       // The Clinical landing page must load the provider's booked appointments
       // using the same hospital/department/date context as its queue. The server
       // filter is the verified staff profile; the UI must not reveal patient data.
@@ -472,8 +491,8 @@ for (const roleCase of persistedRoleBrowserCases) {
       expect(clinicalAssignedAppointmentsResponse.status()).toBe(200);
       const clinicalAppointmentsUrl = new URL(clinicalAssignedAppointmentsResponse.url());
       expect(clinicalAppointmentsUrl.searchParams.get("departmentId")).toBe(manifest.departmentAId);
-      expect(clinicalAppointmentsUrl.searchParams.get("fromDate")).toBe(await clinicalQueueDate.inputValue());
-      expect(clinicalAppointmentsUrl.searchParams.get("toDate")).toBe(await clinicalQueueDate.inputValue());
+      expect(clinicalAppointmentsUrl.searchParams.get("fromDate")).toBe(manifest.appointmentDateLocal);
+      expect(clinicalAppointmentsUrl.searchParams.get("toDate")).toBe(manifest.appointmentDateLocal);
       const clinicalAppointmentsPage = await clinicalAssignedAppointmentsResponse.json() as {
         items: Array<{ patientId: string; providerStaffId: string; status: string }>;
         totalCount: number;
@@ -499,17 +518,6 @@ for (const roleCase of persistedRoleBrowserCases) {
         item.tenantId === tenantAId &&
         item.hasBearerToken
       )).toBe(true);
-
-      // The active Clinical workspace must load its authorized worklist without
-      // the clinician pressing Refresh. The request evidence contains only the
-      // tenant header and whether a bearer token was present, never the token.
-      await expect.poll(
-        () => queueRequests.some(item => item.tenantId === tenantAId && item.hasBearerToken)
-      ).toBe(true);
-      await expect.poll(() => queueResponses.includes(200)).toBe(true);
-      await expect(page.getByRole("article", {
-        name: "Clinical queue token " + manifest.queueTokenNumber
-      })).toBeVisible();
 
       // Keep the explicit Refresh action covered as a recovery path for a later
       // date/context reload; the first seeded worklist above was auto-loaded.
