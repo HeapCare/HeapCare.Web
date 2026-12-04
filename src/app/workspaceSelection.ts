@@ -129,6 +129,16 @@ export function resolveHospitalSelection<T extends { id: string }>(
   return hospitals.length === 1 ? hospitals[0].id : "";
 }
 
+/** Appends a directory page without duplicating an item that was pinned to restore a saved selection. */
+export function mergeDirectoryItems<T extends { id: string }>(
+  current: readonly T[],
+  incoming: readonly T[]
+): T[] {
+  const merged = new Map(current.map(item => [item.id, item]));
+  for (const item of incoming) merged.set(item.id, item);
+  return [...merged.values()];
+}
+
 export function resolveDepartmentSelection<T extends { id: string }>(
   departments: T[],
   currentDepartmentId: string,
