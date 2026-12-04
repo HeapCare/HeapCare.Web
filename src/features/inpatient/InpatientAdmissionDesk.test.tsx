@@ -245,7 +245,7 @@ describe("InpatientAdmissionDesk", () => {
     })).toBeInTheDocument();
     expect(within(guide).getByText("No admission requests match this status filter. Change the filter or refresh before reviewing.")).toBeInTheDocument();
     expect(within(guide).getByRole("listitem", {
-      name: /Step 2: Record a reasoned decision\. No pending requests/
+      name: /Step 2: Record a reasoned decision\. Access required/
     })).toBeInTheDocument();
   });
   it("guides read-only members through the admission boundary without exposing bed actions", async () => {
