@@ -144,6 +144,7 @@ export interface OverviewStartActionGroup {
   title: string;
   description: string;
   actions: OverviewStartAction[];
+  recommendedActionId?: string;
 }
 
 const ADMINISTRATION_ACTION_IDS = new Set(["facilities", "staff", "memberships", "setup"]);
@@ -165,19 +166,22 @@ export function getOverviewStartActionGroups(
   const administration = available
     .filter(action => ADMINISTRATION_ACTION_IDS.has(action.id))
     .slice(0, Math.max(0, maximumPerGroup));
+  const recommendedActionId = available[0]?.id;
 
   return [
     ...(dailyWork.length > 0 ? [{
       id: "daily-work" as const,
       title: "Daily work",
       description: "Patient care, visits, queues and payments available in this selected scope.",
-      actions: dailyWork
+      actions: dailyWork,
+      recommendedActionId: dailyWork.some(action => action.id === recommendedActionId) ? recommendedActionId : undefined
     }] : []),
     ...(administration.length > 0 ? [{
       id: "administration" as const,
       title: "Setup and administration",
       description: "Hospital configuration and team-access tasks available to your membership.",
-      actions: administration
+      actions: administration,
+      recommendedActionId: administration.some(action => action.id === recommendedActionId) ? recommendedActionId : undefined
     }] : [])
   ];
 }
