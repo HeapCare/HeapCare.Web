@@ -424,9 +424,9 @@ for (const roleCase of persistedRoleBrowserCases) {
       expect(personalAppointmentResponse.status()).toBe(200);
       const personalWorklist = page.getByRole("region", { name: "My appointments" });
       await expect(personalWorklist).toBeVisible();
-      await expect(personalWorklist).toContainText(
-        "No appointments are assigned to you for this department and date."
-      );
+      await expect(personalWorklist).toContainText("Booked");
+      await expect(personalWorklist).not.toContainText(manifest.clinicalAppointmentPatientId!);
+      await expect(personalWorklist).not.toContainText(manifest.clinicalAppointmentPatientFamilyName!);
       expect(appointmentRequests.some(item =>
         item.path.endsWith("/appointments") &&
         item.method === "GET" &&
