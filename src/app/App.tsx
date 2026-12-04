@@ -1523,6 +1523,7 @@ function Workspace() {
         {canRegisterPatients && <div className="workspace-route" hidden={activeSection !== "patient-registration"}>
           <PatientRegistrationWorkspace
             hospitalSelected={!!selectedHospitalId}
+            hospitalTimeZoneId={hospitalTimeZone}
             canReturnToReception={canReadPatients}
             givenName={registrationGivenName}
             middleName={registrationMiddleName}
