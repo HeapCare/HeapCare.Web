@@ -125,6 +125,77 @@ describe("workspace context selection", () => {
     expect(resolveDefaultWorkspaceSection("FacilityViewer", allowed, ["facility.read"])).toBe("overview");
   });
 
+  it("chooses a task-aware landing workspace for custom roles from effective permissions", () => {
+    const allWorkspaces = [
+      "clinical",
+      "admissions",
+      "reception",
+      "patient-registration",
+      "overview",
+      "appointment-management",
+      "staff-management",
+      "queue",
+      "billing",
+      "facilities"
+    ];
+
+    expect(resolveDefaultWorkspaceSection(
+      "CustomRole",
+      allWorkspaces,
+      ["encounter.read", "inpatient.read", "patient.register"]
+    )).toBe("clinical");
+
+    expect(resolveDefaultWorkspaceSection(
+      "AdmissionCoordinator",
+      allWorkspaces,
+      ["inpatient.read", "patient.register"]
+    )).toBe("admissions");
+
+    // A registration-only custom role does not have patient lookup/reception
+    // access; the landing destination remains the narrower registration task.
+    expect(resolveDefaultWorkspaceSection(
+      "RegistrationOnly",
+      ["overview", "patient-registration"],
+      ["patient.register"]
+    )).toBe("patient-registration");
+
+    expect(resolveDefaultWorkspaceSection(
+      "AppointmentCoordinator",
+      ["overview", "appointment-management"],
+      ["appointment.read"]
+    )).toBe("appointment-management");
+
+    expect(resolveDefaultWorkspaceSection(
+      "QueueCoordinator",
+      ["overview", "queue"],
+      ["queue.manage"]
+    )).toBe("queue");
+
+    expect(resolveDefaultWorkspaceSection(
+      "BillingOfficer",
+      ["overview", "billing"],
+      ["billing.invoice.read"]
+    )).toBe("billing");
+
+    expect(resolveDefaultWorkspaceSection(
+      "StaffCoordinator",
+      ["overview", "staff-management"],
+      ["staff.manage"]
+    )).toBe("staff-management");
+
+    expect(resolveDefaultWorkspaceSection(
+      "FacilityCoordinator",
+      ["overview", "facilities"],
+      ["facility.write"]
+    )).toBe("facilities");
+
+    expect(resolveDefaultWorkspaceSection(
+      "ReadOnlyFacilityUser",
+      ["overview", "facilities"],
+      ["facility.read"]
+    )).toBe("overview");
+  });
+
   it("falls back only to an allowed workspace when a role preference is unavailable", () => {
     expect(resolveDefaultWorkspaceSection("PatientRegistrar", ["overview", "billing"], ["patient.register"])).toBe("overview");
     expect(resolveDefaultWorkspaceSection("ClinicalUser", ["overview"], ["encounter.read"], ["clinical", "overview"])).toBe("overview");
