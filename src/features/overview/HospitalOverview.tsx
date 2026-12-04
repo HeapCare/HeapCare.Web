@@ -428,7 +428,7 @@ export function HospitalOverview({
                   <p>{group.description}</p>
                 </div>
                 <div className="overview-start-grid">
-                  {group.actions.map((action, index) => {
+                  {group.actions.map(action => {
                     const recommended = action.id === group.recommendedActionId;
                     return (
                       <article className={`overview-start-card${recommended ? " overview-start-card-primary" : ""}`} key={action.id}>
