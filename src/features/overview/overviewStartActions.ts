@@ -137,3 +137,47 @@ export function getOverviewStartActions(
     .slice(0, Math.max(0, maximum))
     .map(key => ACTIONS[key]);
 }
+
+
+export interface OverviewStartActionGroup {
+  id: "daily-work" | "administration";
+  title: string;
+  description: string;
+  actions: OverviewStartAction[];
+}
+
+const ADMINISTRATION_ACTION_IDS = new Set(["facilities", "staff", "memberships", "setup"]);
+
+/**
+ * Separates operational tasks from configuration and access administration.
+ * It reuses the same permission-filtered actions and role ordering as the
+ * original helper; grouping never creates or expands a workspace permission.
+ */
+export function getOverviewStartActionGroups(
+  primaryRole: string,
+  capabilities: OverviewWorkspaceCapabilities,
+  maximumPerGroup = 4
+): OverviewStartActionGroup[] {
+  const available = getOverviewStartActions(primaryRole, capabilities, Number.MAX_SAFE_INTEGER);
+  const dailyWork = available
+    .filter(action => !ADMINISTRATION_ACTION_IDS.has(action.id))
+    .slice(0, Math.max(0, maximumPerGroup));
+  const administration = available
+    .filter(action => ADMINISTRATION_ACTION_IDS.has(action.id))
+    .slice(0, Math.max(0, maximumPerGroup));
+
+  return [
+    ...(dailyWork.length > 0 ? [{
+      id: "daily-work" as const,
+      title: "Daily work",
+      description: "Patient care, visits, queues and payments available in this selected scope.",
+      actions: dailyWork
+    }] : []),
+    ...(administration.length > 0 ? [{
+      id: "administration" as const,
+      title: "Setup and administration",
+      description: "Hospital configuration and team-access tasks available to your membership.",
+      actions: administration
+    }] : [])
+  ];
+}
