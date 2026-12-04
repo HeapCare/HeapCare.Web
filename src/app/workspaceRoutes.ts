@@ -47,6 +47,37 @@ export function getWorkspaceNavigationGroupForSection(
     .find(group => WORKSPACE_NAVIGATION_GROUP_SECTIONS[group].includes(activeSection)) ?? null;
 }
 
+const WORKSPACE_SECTION_TITLES: Record<string, string> = {
+  overview: "Hospital workspace",
+  "staff-management": "Staff and providers",
+  "appointment-management": "Appointments",
+  appointments: "Appointment booking",
+  queue: "Queue operations",
+  billing: "Billing",
+  facilities: "Facility management",
+  "mrn-policy": "MRN policy administration",
+  memberships: "Membership administration",
+  roles: "Roles and permissions",
+  "platform-tenants": "Platform tenant administration",
+  "patient-registration": "Patient registration",
+  admissions: "IPD admission requests",
+  clinical: "Clinical workspace"
+};
+
+/**
+ * Names the page currently selected in the shell. Capabilities determine which
+ * routes may be shown, but must not override the title of the active route.
+ */
+export function getActiveWorkspaceTitle(
+  activeSection: string,
+  canReadPatients: boolean,
+  isAuthenticated: boolean
+): string {
+  if (WORKSPACE_SECTION_TITLES[activeSection]) return WORKSPACE_SECTION_TITLES[activeSection];
+  if (activeSection === "reception" || canReadPatients || !isAuthenticated) return "Reception workspace";
+  return "Hospital workspace";
+}
+
 export function isWorkspaceModuleSection(value: string): value is WorkspaceModuleSection {
   return (WORKSPACE_MODULE_SECTIONS as readonly string[]).includes(value);
 }
