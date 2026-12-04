@@ -24,7 +24,7 @@ import { PlatformTenantManagement } from "../features/platform/PlatformTenantMan
 import { PlatformOnboarding } from "../features/platform/PlatformOnboarding";
 import { DepartmentContextSelector } from "./DepartmentContextSelector";
 import { ContextDirectoryPagination } from "./ContextDirectoryPagination";
-import { mergeDirectoryItems, readWorkspaceSelection, resolveDefaultWorkspaceSection, resolveDepartmentSelection, resolveHospitalSelection, resolveTenantSelection, resolveTenantContextPermissions, writeWorkspaceSelection, WORKSPACE_TENANT_SELECTION_KEY, workspaceDepartmentSelectionKey, workspaceHospitalSelectionKey } from "./workspaceSelection";
+import { mergeDirectoryItems, mergeTenantContextPages, readWorkspaceSelection, resolveDefaultWorkspaceSection, resolveDepartmentSelection, resolveHospitalSelection, resolveTenantSelection, resolveTenantContextPermissions, writeWorkspaceSelection, WORKSPACE_TENANT_SELECTION_KEY, workspaceDepartmentSelectionKey, workspaceHospitalSelectionKey } from "./workspaceSelection";
 import { getCanonicalWorkspaceLocation, getRequestedWorkspaceSection, isWorkspaceModuleSection, isWorkspaceNavigationGroupActive, resolveAuthorizedWorkspaceSection } from "./workspaceRoutes";
 import type { WorkspaceNavigationGroup } from "./workspaceRoutes";
 import {
@@ -983,12 +983,7 @@ function Workspace() {
       const page = await getCurrentUserTenantContexts(apiBaseUrl,user.access_token,nextPage);
       if (requestId !== tenantDirectoryRequestId.current) return;
 
-      const merged = [...contexts];
-      for (const context of page.items) {
-        const index = merged.findIndex(item => item.tenantId === context.tenantId);
-        if (index >= 0) merged[index] = context;
-        else merged.push(context);
-      }
+      const merged = mergeTenantContextPages(contexts,page.items);
       setContexts(merged);
       setTenantPage(page.page);
       setTenantTotalPages(page.totalPages);
