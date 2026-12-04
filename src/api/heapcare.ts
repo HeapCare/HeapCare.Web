@@ -959,8 +959,9 @@ export function deleteDepartment(baseUrl:string,accessToken:string,tenantId:stri
   return deleteJson(baseUrl,`/api/v1/hospitals/${encodeURIComponent(hospitalId)}/departments/${encodeURIComponent(departmentId)}`,accessToken,tenantId);
 }
 
-export function listWards(baseUrl:string,accessToken:string,tenantId:string,departmentId:string):Promise<Page<Ward>> {
-  return getJson(baseUrl,`/api/v1/departments/${encodeURIComponent(departmentId)}/wards?page=1&pageSize=100`,accessToken,tenantId);
+export function listWards(baseUrl:string,accessToken:string,tenantId:string,departmentId:string,page=1,pageSize=100):Promise<Page<Ward>> {
+  const parameters=new URLSearchParams({page:String(page),pageSize:String(pageSize)});
+  return getJson(baseUrl,`/api/v1/departments/${encodeURIComponent(departmentId)}/wards?${parameters.toString()}`,accessToken,tenantId);
 }
 export function createWard(baseUrl:string,accessToken:string,tenantId:string,departmentId:string,name:string):Promise<Ward> {
   return postJson(baseUrl,`/api/v1/departments/${encodeURIComponent(departmentId)}/wards`,accessToken,tenantId,{name});
@@ -972,8 +973,9 @@ export function deleteWard(baseUrl:string,accessToken:string,tenantId:string,dep
   return deleteJson(baseUrl,`/api/v1/departments/${encodeURIComponent(departmentId)}/wards/${encodeURIComponent(wardId)}`,accessToken,tenantId);
 }
 
-export function listRooms(baseUrl:string,accessToken:string,tenantId:string,wardId:string):Promise<Page<Room>> {
-  return getJson(baseUrl,`/api/v1/wards/${encodeURIComponent(wardId)}/rooms?page=1&pageSize=100`,accessToken,tenantId);
+export function listRooms(baseUrl:string,accessToken:string,tenantId:string,wardId:string,page=1,pageSize=100):Promise<Page<Room>> {
+  const parameters=new URLSearchParams({page:String(page),pageSize:String(pageSize)});
+  return getJson(baseUrl,`/api/v1/wards/${encodeURIComponent(wardId)}/rooms?${parameters.toString()}`,accessToken,tenantId);
 }
 export function createRoom(baseUrl:string,accessToken:string,tenantId:string,wardId:string,name:string):Promise<Room> {
   return postJson(baseUrl,`/api/v1/wards/${encodeURIComponent(wardId)}/rooms`,accessToken,tenantId,{name});
@@ -985,8 +987,9 @@ export function deleteRoom(baseUrl:string,accessToken:string,tenantId:string,war
   return deleteJson(baseUrl,`/api/v1/wards/${encodeURIComponent(wardId)}/rooms/${encodeURIComponent(roomId)}`,accessToken,tenantId);
 }
 
-export function listBeds(baseUrl:string,accessToken:string,tenantId:string,roomId:string):Promise<Page<Bed>> {
-  return getJson(baseUrl,`/api/v1/rooms/${encodeURIComponent(roomId)}/beds?page=1&pageSize=100`,accessToken,tenantId);
+export function listBeds(baseUrl:string,accessToken:string,tenantId:string,roomId:string,page=1,pageSize=100):Promise<Page<Bed>> {
+  const parameters=new URLSearchParams({page:String(page),pageSize:String(pageSize)});
+  return getJson(baseUrl,`/api/v1/rooms/${encodeURIComponent(roomId)}/beds?${parameters.toString()}`,accessToken,tenantId);
 }
 export function createBed(baseUrl:string,accessToken:string,tenantId:string,roomId:string,input:{number:string;isActive:boolean}):Promise<Bed> {
   return postJson(baseUrl,`/api/v1/rooms/${encodeURIComponent(roomId)}/beds`,accessToken,tenantId,input);
