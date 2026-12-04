@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { ApiError, getDailyCollectionReport, getPatientIdentifierPolicy, listAppointments, listBillingServiceItems, listQueue, listStaffProfiles, listTenantMemberships } from "../../api/heapcare";
+import { ApiError, getCurrentUserStaffContext, getDailyCollectionReport, getPatientIdentifierPolicy, listAppointments, listBillingServiceItems, listQueue, listStaffProfiles, listTenantMemberships } from "../../api/heapcare";
 import { HospitalOverview } from "./HospitalOverview";
 import { getBusinessDate } from "../../utils/businessDate";
 
@@ -8,6 +8,7 @@ vi.mock("../../api/heapcare", () => ({
   ApiError: class ApiError extends Error {
     constructor(readonly status: number) { super(`API ${status}`); }
   },
+  getCurrentUserStaffContext: vi.fn(),
   getDailyCollectionReport: vi.fn(),
   getPatientIdentifierPolicy: vi.fn(),
   listAppointments: vi.fn(),
@@ -17,6 +18,7 @@ vi.mock("../../api/heapcare", () => ({
   listTenantMemberships: vi.fn()
 }));
 
+const currentStaffContext = vi.mocked(getCurrentUserStaffContext);
 const appointments = vi.mocked(listAppointments);
 const queue = vi.mocked(listQueue);
 const collection = vi.mocked(getDailyCollectionReport);
@@ -54,6 +56,7 @@ describe("hospital operations overview", () => {
   beforeEach(() => {
     vi.resetAllMocks();
     appointments.mockResolvedValue({ items: [], page: 1, pageSize: 25, totalCount: 14, totalPages: 1 });
+    currentStaffContext.mockResolvedValue({ staffProfileId: "staff-self", assignments: [] });
     queue.mockResolvedValue({ items: [], page: 1, pageSize: 50, totalCount: 7, totalPages: 1 });
     collection.mockResolvedValue({ businessDate: "2026-11-26", timeZoneId: "Asia/Kolkata", totalCollected: 2500, byMethod: { Cash: 1500, UPI: 1000 }, paymentCount: 5 });
     mrnPolicy.mockResolvedValue({ hospitalId: "hospital-1", prefix: "AKL", numberLength: 6 });
@@ -293,6 +296,89 @@ describe("hospital operations overview", () => {
     ]) {
       expect(screen.queryByText(privateValue)).not.toBeInTheDocument();
     }
+  });
+
+  it("shows a separate status-only appointment preview for the signed-in clinician's linked staff profile", async () => {
+    currentStaffContext.mockResolvedValue({
+      staffProfileId: "staff-self",
+      assignments: [{
+        hospitalId: "hospital-1",
+        departmentId: "department-1",
+        effectiveFrom: "2026-01-01",
+        effectiveTo: null
+      }]
+    });
+    appointments.mockImplementation((_baseUrl, _accessToken, _tenantId, _hospitalId, _departmentId, _fromDate, _toDate, _status, providerStaffId) =>
+      Promise.resolve(providerStaffId === "staff-self"
+        ? {
+            items: [{
+              id: "my-appointment-id",
+              hospitalId: "hospital-1",
+              departmentId: "department-1",
+              patientId: "private-patient-id",
+              providerStaffId: "staff-self",
+              availabilitySessionId: "private-session-id",
+              slotStartsAtUtc: "2026-12-04T03:00:00Z",
+              slotEndsAtUtc: "2026-12-04T03:30:00Z",
+              status: "Booked",
+              reason: "private reason",
+              createdAtUtc: "2026-12-03T00:00:00Z",
+              rescheduledFromAppointmentId: null,
+              timeZoneId: "Asia/Kolkata"
+            }],
+            page: 1, pageSize: 25, totalCount: 1, totalPages: 1
+          }
+        : { items: [], page: 1, pageSize: 25, totalCount: 14, totalPages: 1 }));
+    render(<HospitalOverview {...props} />);
+
+    const worklist = await screen.findByRole("region", { name: "My appointments" });
+    expect(within(worklist).getByText("Booked")).toBeInTheDocument();
+    expect(within(worklist).getByText("8:30 am")).toBeInTheDocument();
+    expect(within(worklist).getByText(/1 total/)).toBeInTheDocument();
+    expect(currentStaffContext).toHaveBeenCalledWith(props.baseUrl, props.accessToken, props.tenantId);
+    expect(appointments).toHaveBeenCalledWith(
+      props.baseUrl, props.accessToken, props.tenantId, props.hospitalId,
+      "department-1", expect.any(String), expect.any(String), undefined, "staff-self"
+    );
+    for (const privateValue of ["private-patient-id", "my-appointment-id", "private-session-id", "private reason", "staff-self"]) {
+      expect(within(worklist).queryByText(privateValue)).not.toBeInTheDocument();
+    }
+  });
+
+  it("does not query provider appointments when the linked staff assignment is outside the selected department or date", async () => {
+    currentStaffContext.mockResolvedValue({
+      staffProfileId: "staff-self",
+      assignments: [{
+        hospitalId: "hospital-1",
+        departmentId: "department-2",
+        effectiveFrom: "2026-01-01",
+        effectiveTo: null
+      }]
+    });
+    render(<HospitalOverview {...props} />);
+
+    const worklist = await screen.findByRole("region", { name: "My appointments" });
+    expect(await within(worklist).findByText(/No active staff assignment matches/)).toBeInTheDocument();
+    expect(appointments).toHaveBeenCalledTimes(1);
+    expect(appointments).not.toHaveBeenCalledWith(
+      expect.anything(), expect.anything(), expect.anything(), expect.anything(),
+      expect.anything(), expect.anything(), expect.anything(), expect.anything(), "staff-self"
+    );
+  });
+
+  it("does not call the self staff-context endpoint without clinical workspace access", () => {
+    render(<HospitalOverview {...props} canReadClinical={false} />);
+    expect(currentStaffContext).not.toHaveBeenCalled();
+    expect(screen.queryByRole("region", { name: "My appointments" })).not.toBeInTheDocument();
+  });
+
+  it("explains missing staff identity linkage without showing other staff information", async () => {
+    currentStaffContext.mockRejectedValue(new ApiError(404));
+    render(<HospitalOverview {...props} />);
+
+    const worklist = await screen.findByRole("region", { name: "My appointments" });
+    expect(await within(worklist).findByText(/Your staff profile is not linked to this account yet/)).toBeInTheDocument();
+    expect(within(worklist).queryByText("staff-self")).not.toBeInTheDocument();
   });
 
   it("does not render department activity without appointment or queue read access", () => {
