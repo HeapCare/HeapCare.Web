@@ -1307,7 +1307,6 @@ function Workspace() {
           canReadClinical={isClinicalWorkspace}
           canOpenAdmissions={canReadInpatientRequests}
           primaryRole={selectedContext?.role ?? ""}
-          canManageAppointments={canManageAppointments}
           canReadStaff={canReadStaff}
           canReadFacilities={canReadFacilities}
           canReadIdentifierPolicy={canReadIdentifierPolicy}
