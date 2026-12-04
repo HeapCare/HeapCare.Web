@@ -519,6 +519,22 @@ for (const roleCase of persistedRoleBrowserCases) {
         item.hasBearerToken
       )).toBe(true);
 
+      // Restore the original queue date before resuming the consultation journey.
+      // The appointment can fall on the next hospital-local day when the fixture
+      // is created near midnight; the subsequent encounter steps use queueDateLocal.
+      if (await clinicalQueueDate.inputValue() !== manifest.queueDateLocal!) {
+        const restoredQueueResponse = page.waitForResponse(response =>
+          new URL(response.url()).origin === "http://localhost:8081" &&
+          new URL(response.url()).pathname === "/api/v1/hospitals/" + manifest.hospitalAId + "/queue" &&
+          response.request().method() === "GET"
+        );
+        await clinicalQueueDate.fill(manifest.queueDateLocal!);
+        expect((await restoredQueueResponse).status()).toBe(200);
+        await expect(page.getByRole("article", {
+          name: "Clinical queue token " + manifest.queueTokenNumber
+        })).toBeVisible();
+      }
+
       // Keep the explicit Refresh action covered as a recovery path for a later
       // date/context reload; the first seeded worklist above was auto-loaded.
       const refreshClinicalQueue = page.getByRole("button", { name: "Refresh clinical queue" });
