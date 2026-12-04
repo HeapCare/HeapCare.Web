@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -126,6 +126,36 @@ describe("MyAppointmentsPreview", () => {
     expect(appointmentsMock).not.toHaveBeenCalled();
   });
 
+  it("allows a transient assigned-appointment request failure to be retried", async () => {
+    appointmentsMock
+      .mockRejectedValueOnce(new Error("Temporary network failure."))
+      .mockResolvedValueOnce({
+        items: [appointment],
+        page: 1,
+        pageSize: 25,
+        totalCount: 1,
+        totalPages: 1
+      });
+
+    renderPreview();
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Temporary network failure.");
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+
+    expect(await screen.findByText(/10:00/)).toBeInTheDocument();
+    await waitFor(() => expect(appointmentsMock).toHaveBeenCalledTimes(2));
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Try again" })).not.toBeInTheDocument();
+  });
+
+  it("does not offer retry for an explicit appointment authorization denial", async () => {
+    appointmentsMock.mockRejectedValueOnce(new ApiError(403));
+
+    renderPreview();
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(/cannot read assigned appointments/);
+    expect(screen.queryByRole("button", { name: "Try again" })).not.toBeInTheDocument();
+  });
   it("distinguishes an empty schedule from a loading schedule", async () => {
     appointmentsMock.mockResolvedValue({
       items: [],
