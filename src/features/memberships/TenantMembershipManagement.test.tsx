@@ -210,6 +210,40 @@ describe("TenantMembershipManagement", () => {
     vi.mocked(reactivateTenantMembership).mockResolvedValue(membership);
   });
 
+  it("shows a department-load error in the scope editor and retries that hospital on demand", async () => {
+    vi.mocked(listDepartments).mockRejectedValueOnce(new Error("Department directory is temporarily unavailable."));
+
+    render(<TenantMembershipManagement {...props} />);
+    fireEvent.change(await screen.findByLabelText("Role 1"), { target: { value: "FacilityViewer" } });
+    fireEvent.change(screen.getByLabelText("Scope type"), { target: { value: "Department" } });
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Departments for City Hospital could not be loaded. Department directory is temporarily unavailable."
+    );
+    expect(screen.getByLabelText("Department")).toBeDisabled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Retry departments for City Hospital" }));
+    await waitFor(() => expect(listDepartments).toHaveBeenCalledTimes(2));
+    expect(await screen.findByRole("option", { name: "Medicine · MED" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Department")).toBeEnabled();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("explains when a hospital has no departments to assign", async () => {
+    vi.mocked(listDepartments).mockResolvedValueOnce({
+      items: [], page: 1, pageSize: 100, totalCount: 0, totalPages: 0
+    });
+
+    render(<TenantMembershipManagement {...props} />);
+    fireEvent.change(await screen.findByLabelText("Role 1"), { target: { value: "FacilityViewer" } });
+    fireEvent.change(screen.getByLabelText("Scope type"), { target: { value: "Department" } });
+
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      "No departments are available in City Hospital."
+    );
+    expect(screen.getByLabelText("Department")).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "Retry departments for City Hospital" })).not.toBeInTheDocument();
+  });
   it("loads and adds a separately scoped role assignment without replacing the legacy role", async () => {
     render(<TenantMembershipManagement {...props} />);
 
