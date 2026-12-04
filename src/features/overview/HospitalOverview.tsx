@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import {
-  ApiError, getDailyCollectionReport, getPatientIdentifierPolicy, listAppointments,
+  ApiError, getCurrentUserStaffContext, getDailyCollectionReport, getPatientIdentifierPolicy, listAppointments,
   listBillingServiceItems, listQueue, listStaffProfiles, listTenantMemberships
 } from "../../api/heapcare";
 import type { Appointment, DailyCollectionReport, Department, QueueEntry } from "../../api/heapcare";
@@ -84,6 +84,11 @@ export function HospitalOverview({
   const dateContext = useRef({ hospitalId, timeZoneId });
   const [appointmentCount, setAppointmentCount] = useState<number | null>(null);
   const [appointments, setAppointments] = useState<Appointment[]>([]);
+  const [myAppointments, setMyAppointments] = useState<Appointment[]>([]);
+  const [myAppointmentCount, setMyAppointmentCount] = useState<number | null>(null);
+  const [myAppointmentError, setMyAppointmentError] = useState("");
+  const [myAppointmentMessage, setMyAppointmentMessage] = useState("");
+  const [myAppointmentsLoading, setMyAppointmentsLoading] = useState(false);
   const [queueCount, setQueueCount] = useState<number | null>(null);
   const [queueEntries, setQueueEntries] = useState<QueueEntry[]>([]);
   const [collection, setCollection] = useState<DailyCollectionReport | null>(null);
@@ -124,6 +129,60 @@ export function HospitalOverview({
         .then(result => { if (sequence === requestSequence.current) { setAppointmentCount(result.totalCount); setAppointments(result.items); } })
         .catch(error => { if (sequence === requestSequence.current) { setAppointmentCount(null); setAppointments([]); setAppointmentError(failure(error)); } }));
     } else { setAppointmentCount(null); setAppointments([]); }
+
+    // The department schedule remains unchanged. This separate preview is
+    // loaded only for users who can read appointments and clinical workspace,
+    // and only when their own approved staff link has an effective assignment
+    // in the selected hospital/department on this business date.
+    if (canReadAppointments && canReadClinical && departmentId) {
+      setMyAppointmentsLoading(true);
+      setMyAppointmentError("");
+      setMyAppointmentMessage("");
+      setMyAppointmentCount(null);
+      setMyAppointments([]);
+      tasks.push(getCurrentUserStaffContext(baseUrl, accessToken, tenantId)
+        .then(context => {
+          const hasEffectiveAssignment = context.assignments.some(assignment =>
+            assignment.hospitalId === hospitalId &&
+            (assignment.departmentId === null || assignment.departmentId === departmentId) &&
+            assignment.effectiveFrom <= date &&
+            (!assignment.effectiveTo || assignment.effectiveTo >= date)
+          );
+          if (!hasEffectiveAssignment) {
+            if (sequence === requestSequence.current) {
+              setMyAppointmentMessage("No active staff assignment matches the selected hospital, department and business date.");
+            }
+            return;
+          }
+          return listAppointments(
+            baseUrl, accessToken, tenantId, hospitalId, departmentId, date, date,
+            undefined, context.staffProfileId
+          ).then(result => {
+            if (sequence === requestSequence.current) {
+              setMyAppointmentCount(result.totalCount);
+              setMyAppointments(result.items);
+            }
+          });
+        })
+        .catch(error => {
+          if (sequence !== requestSequence.current) return;
+          setMyAppointments([]);
+          setMyAppointmentCount(null);
+          setMyAppointmentError(error instanceof ApiError && error.status === 404
+            ? "Your staff profile is not linked to this account yet. Ask an authorized hospital administrator to complete the identity-link process."
+            : failure(error));
+        })
+        .finally(() => {
+          if (sequence === requestSequence.current) setMyAppointmentsLoading(false);
+        }));
+    } else {
+      setMyAppointments([]);
+      setMyAppointmentCount(null);
+      setMyAppointmentError("");
+      setMyAppointmentMessage("");
+      setMyAppointmentsLoading(false);
+    }
+
     if (canReadQueue && departmentId) {
       tasks.push(listQueue(baseUrl, accessToken, tenantId, hospitalId, departmentId, date)
         .then(result => { if (sequence === requestSequence.current) { setQueueCount(result.totalCount); setQueueEntries(result.items); } })
@@ -141,7 +200,7 @@ export function HospitalOverview({
   useEffect(() => {
     void refresh();
     return () => { requestSequence.current++; };
-  }, [baseUrl, accessToken, tenantId, hospitalId, departmentId, date, timeZoneId, canReadAppointments, canReadQueue, canReadCollection]);
+  }, [baseUrl, accessToken, tenantId, hospitalId, departmentId, date, timeZoneId, canReadAppointments, canReadClinical, canReadQueue, canReadCollection]);
 
   useEffect(() => {
     if (isActive && !wasActive.current) void refresh();
@@ -417,6 +476,33 @@ export function HospitalOverview({
                   : <p className="overview-work-message">No appointments were returned for this department and date.</p>}
           {departmentId && !loading && !appointmentError && appointmentCount !== null &&
             <small>Up to 5 from the first 25 results · {appointmentCount.toLocaleString("en-IN")} total</small>}
+        </section>}
+        {canReadClinical && canReadAppointments && <section className="overview-work-card" aria-labelledby="overview-my-appointments-title">
+          <header>
+            <h4 id="overview-my-appointments-title">My appointments</h4>
+            <a href="#clinical">Open clinical workspace</a>
+          </header>
+          {!departmentId
+            ? <p className="overview-work-message">Select a department to view your appointments.</p>
+            : myAppointmentsLoading
+              ? <p className="overview-work-message" role="status">Loading your appointments…</p>
+              : myAppointmentError
+                ? <p className="overview-work-message" role="status">{myAppointmentError}</p>
+                : myAppointmentMessage
+                  ? <p className="overview-work-message">{myAppointmentMessage}</p>
+                  : myAppointments.length > 0
+                    ? <ul>{myAppointments.slice(0, 5).map(item => (
+                        <li key={item.id}>
+                          <strong>{formatTime(item.slotStartsAtUtc, timeZoneId)}</strong>
+                          <span>{displayStatus(item.status)}</span>
+                        </li>
+                      ))}</ul>
+                    : myAppointmentCount === 0
+                      ? <p className="overview-work-message">No appointments are assigned to you for this department and date.</p>
+                      : <p className="overview-work-message">Your appointment preview is not available.</p>}
+          {!myAppointmentsLoading && !myAppointmentError && !myAppointmentMessage && myAppointmentCount !== null &&
+            <small>Up to 5 from your first 25 assigned appointments · {myAppointmentCount.toLocaleString("en-IN")} total</small>}
+          <small>Patient names, identifiers and clinical details are not shown.</small>
         </section>}
         {canReadQueue && <section className="overview-work-card" aria-labelledby="overview-queue-title">
           <header>

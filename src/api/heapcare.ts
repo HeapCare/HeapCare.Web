@@ -33,6 +33,18 @@ export interface UserTenantContext {
   roleAssignments?: UserTenantRoleAssignment[];
 }
 
+export interface CurrentStaffAssignment {
+  hospitalId: string;
+  departmentId: string | null;
+  effectiveFrom: string;
+  effectiveTo: string | null;
+}
+
+export interface CurrentStaffContext {
+  staffProfileId: string;
+  assignments: CurrentStaffAssignment[];
+}
+
 export interface TenantMembership {
   id: string;
   issuer: string;
@@ -284,6 +296,14 @@ export function getCurrentUserTenantContexts(
   accessToken: string
 ): Promise<Page<UserTenantContext>> {
   return getJson(baseUrl, "/api/v1/me/tenant-contexts?page=1&pageSize=100", accessToken);
+}
+
+export function getCurrentUserStaffContext(
+  baseUrl: string,
+  accessToken: string,
+  tenantId: string
+): Promise<CurrentStaffContext> {
+  return getJson(baseUrl, "/api/v1/me/staff-context", accessToken, tenantId);
 }
 
 export function getHospitals(
