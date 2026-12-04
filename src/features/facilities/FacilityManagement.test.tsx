@@ -41,7 +41,9 @@ const department: Department = { id: "department-1", hospitalId: hospital.id, na
 const ward: Ward = { id: "ward-1", departmentId: department.id, name: "General Ward" };
 const room: Room = { id: "room-1", wardId: ward.id, name: "Room 101" };
 const bed: Bed = { id: "bed-1", roomId: room.id, number: "B-101", isActive: true };
-const page = <T,>(items: T[]) => ({ items, page: 1, pageSize: 100, totalCount: items.length, totalPages: items.length ? 1 : 0 });
+const page = <T,>(items: T[], currentPage = 1, totalCount = items.length) => ({
+  items, page: currentPage, pageSize: 100, totalCount, totalPages: totalCount ? Math.ceil(totalCount / 100) : 0
+});
 
 const baseProps = {
   baseUrl: "https://api.example.test",
@@ -199,6 +201,63 @@ describe("FacilityManagement", () => {
 
     resolveSecondRoomBeds?.(page([secondBed]));
     expect(await screen.findByText("B-102")).toBeInTheDocument();
+  });
+
+  it("loads more than one API page for wards, rooms and bed records", async () => {
+    const firstWards: Ward[] = Array.from({ length: 100 }, (_, index) => ({
+      id: `ward-page-one-${index+1}`,
+      departmentId: department.id,
+      name: `Ward ${index+1}`
+    }));
+    const firstRooms: Room[] = Array.from({ length: 100 }, (_, index) => ({
+      id: `room-page-one-${index+1}`,
+      wardId: ward.id,
+      name: `Room ${index+1}`
+    }));
+    const firstBeds: Bed[] = Array.from({ length: 100 }, (_, index) => ({
+      id: `bed-page-one-${index+1}`,
+      roomId: room.id,
+      number: `B-${String(index+1).padStart(3,"0")}`,
+      isActive: true
+    }));
+    vi.mocked(listWards)
+      .mockResolvedValueOnce(page(firstWards,1,101))
+      .mockResolvedValueOnce(page([ward],2,101));
+    vi.mocked(listRooms)
+      .mockResolvedValueOnce(page(firstRooms,1,101))
+      .mockResolvedValueOnce(page([room],2,101));
+    vi.mocked(listBeds)
+      .mockResolvedValueOnce(page(firstBeds,1,101))
+      .mockResolvedValueOnce(page([bed],2,101));
+
+    render(
+      <FacilityManagement
+        {...baseProps}
+        permissions={["facility.read", "facility.write"]}
+        scopes={[{ scopeType: "Hospital", hospitalId: hospital.id, departmentId: null }]}
+      />
+    );
+
+    fireEvent.click(await screen.findByRole("button", { name: "Load more wards" }));
+    expect(await screen.findByRole("option", { name: "General Ward" })).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Select ward"), { target: { value: ward.id } });
+
+    fireEvent.click(await screen.findByRole("button", { name: "Load more rooms" }));
+    expect(await screen.findByRole("option", { name: "Room 101" })).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Select room"), { target: { value: room.id } });
+
+    fireEvent.click(await screen.findByRole("button", { name: "Load more beds" }));
+    expect(await screen.findByText("B-101")).toBeInTheDocument();
+
+    expect(vi.mocked(listWards)).toHaveBeenNthCalledWith(2,
+      baseProps.baseUrl,baseProps.accessToken,baseProps.tenantId,department.id,2,100
+    );
+    expect(vi.mocked(listRooms)).toHaveBeenNthCalledWith(2,
+      baseProps.baseUrl,baseProps.accessToken,baseProps.tenantId,ward.id,2,100
+    );
+    expect(vi.mocked(listBeds)).toHaveBeenNthCalledWith(2,
+      baseProps.baseUrl,baseProps.accessToken,baseProps.tenantId,room.id,2,100
+    );
   });
 
   it("loads the hierarchy by parent and creates a bed only when write permission exists", async () => {
