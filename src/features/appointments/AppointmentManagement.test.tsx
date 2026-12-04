@@ -82,7 +82,7 @@ describe("appointment management workspace", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-12-02T19:00:00.000Z"));
     try {
-      render(<AppointmentManagement {...baseProps} canPublishAvailability />);
+      render(<AppointmentManagement {...baseProps} canPublishAvailability preferredDepartmentId="department-1" />);
       fireEvent.change(screen.getByLabelText("Local date"), { target: { value: "2026-11-01" } });
       fireEvent.click(await screen.findByRole("button", { name: "Load appointments" }));
       fireEvent.click(await screen.findByRole("button", { name: "Reschedule" }));
