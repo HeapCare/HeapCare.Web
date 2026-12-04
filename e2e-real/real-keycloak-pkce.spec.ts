@@ -392,6 +392,8 @@ for (const roleCase of persistedRoleBrowserCases) {
           response.request().method() === "GET" &&
           url.searchParams.get("providerStaffId") === manifest.clinicalStaffProfileId;
       });
+      // Force a real department transition even if the shell restored a prior selection.
+      await page.locator("#overview-department").selectOption("");
       await page.locator("#overview-department").selectOption(manifest.departmentAId!);
 
       const staffContextResponse = await staffContextResponsePromise;
