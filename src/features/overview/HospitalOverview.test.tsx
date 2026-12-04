@@ -107,8 +107,10 @@ describe("hospital operations overview", () => {
     expect(within(dailyWork).getByRole("link", { name: "Open Find a patient" })).toHaveAttribute("href", "#reception");
     expect(within(dailyWork).getByRole("link", { name: "Open Appointments" })).toHaveAttribute("href", "#appointment-management");
     expect(within(dailyWork).queryByRole("link", { name: "Open Hospital structure" })).not.toBeInTheDocument();
+    expect(within(dailyWork).queryByText("RECOMMENDED FIRST STEP")).not.toBeInTheDocument();
 
     const administration = screen.getByRole("region", { name: "Setup and administration" });
+    expect(within(administration).getByText("RECOMMENDED FIRST STEP")).toBeInTheDocument();
     expect(within(administration).getByRole("link", { name: "Open Hospital structure" })).toHaveAttribute("href", "#facilities");
     expect(within(administration).getByRole("link", { name: "Open Team access" })).toHaveAttribute("href", "#memberships");
   });
