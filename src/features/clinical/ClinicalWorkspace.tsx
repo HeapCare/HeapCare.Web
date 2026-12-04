@@ -49,6 +49,10 @@ interface ClinicalWorkspaceProps {
   onAdmissionRequestEncounterChange?: (encounter: Pick<OpdEncounter, "id" | "status"> | null) => void;
 }
 
+function isRetryableClinicalReadError(error: unknown): boolean {
+  return !(error instanceof ApiError) || error.status === 429 || error.status >= 500;
+}
+
 function getErrorMessage(error: unknown): string {
   if (error instanceof ApiError) return error.message;
   if (error instanceof Error) return error.message;
@@ -87,6 +91,8 @@ export function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,depar
   const [patientHistoryLoading,setPatientHistoryLoading]=useState(false);
   const [patientHistoryLoadingMore,setPatientHistoryLoadingMore]=useState(false);
   const [patientHistoryError,setPatientHistoryError]=useState("");
+  const [patientHistoryRetryableError,setPatientHistoryRetryableError]=useState(false);
+  const [patientHistoryRetryVersion,setPatientHistoryRetryVersion]=useState(0);
   const patientHistoryRequestVersion=useRef(0);
   const [historicalEncounter,setHistoricalEncounter]=useState<OpdEncounterHistoryNote|null>(null);
   const [historicalEncounterLoadingId,setHistoricalEncounterLoadingId]=useState<string|null>(null);
@@ -98,6 +104,8 @@ export function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,depar
   const [prescriptionHistoryLoading,setPrescriptionHistoryLoading]=useState(false);
   const [prescriptionHistoryLoadingMore,setPrescriptionHistoryLoadingMore]=useState(false);
   const [prescriptionHistoryError,setPrescriptionHistoryError]=useState("");
+  const [prescriptionHistoryRetryableError,setPrescriptionHistoryRetryableError]=useState(false);
+  const [prescriptionHistoryRetryVersion,setPrescriptionHistoryRetryVersion]=useState(0);
   const prescriptionHistoryRequestVersion=useRef(0);
   const canViewHistoricalPrescriptions=permissions.includes("prescription.read")&&permissions.includes("patient.identity.read");
   const [openingId,setOpeningId]=useState("");
@@ -129,6 +137,7 @@ export function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,depar
       setPatientHistoryLoading(false);
       setPatientHistoryLoadingMore(false);
       setPatientHistoryError("");
+      setPatientHistoryRetryableError(false);
       return;
     }
 
@@ -139,6 +148,7 @@ export function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,depar
     setPatientHistoryPage(1);
     setPatientHistoryLoading(true);
     setPatientHistoryError("");
+    setPatientHistoryRetryableError(false);
 
     listOpdPatientClinicalHistory(
       baseUrl,accessToken,tenantId,hospitalId,encounter.patientId,encounter.departmentId,1,25
@@ -148,7 +158,10 @@ export function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,depar
       setPatientHistoryTotalCount(page.totalCount);
       setPatientHistoryPage(page.page);
     }).catch(error=>{
-      if(!cancelled&&requestVersion===patientHistoryRequestVersion.current)setPatientHistoryError(getErrorMessage(error));
+      if(!cancelled&&requestVersion===patientHistoryRequestVersion.current){
+        setPatientHistoryError(getErrorMessage(error));
+        setPatientHistoryRetryableError(isRetryableClinicalReadError(error));
+      }
     }).finally(()=>{
       if(!cancelled&&requestVersion===patientHistoryRequestVersion.current)setPatientHistoryLoading(false);
     });
@@ -158,7 +171,7 @@ export function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,depar
     baseUrl,accessToken,tenantId,hospitalId,
     encounter?.id,encounter?.patientId,encounter?.departmentId,
     encounter?.status,encounter?.amendments.length,
-    clinicalPatient?.id,identityConfirmed
+    clinicalPatient?.id,identityConfirmed,patientHistoryRetryVersion
   ]);
   useEffect(()=>{
     if(!isActive||!encounter||encounter.hospitalId!==hospitalId||!identityConfirmed||
@@ -171,6 +184,7 @@ export function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,depar
       setPrescriptionHistoryLoading(false);
       setPrescriptionHistoryLoadingMore(false);
       setPrescriptionHistoryError("");
+      setPrescriptionHistoryRetryableError(false);
       return;
     }
 
@@ -181,6 +195,7 @@ export function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,depar
     setPrescriptionHistoryPage(1);
     setPrescriptionHistoryLoading(true);
     setPrescriptionHistoryError("");
+    setPrescriptionHistoryRetryableError(false);
 
     listOpdPatientPrescriptionHistory(
       baseUrl,accessToken,tenantId,hospitalId,encounter.patientId,encounter.departmentId,1,25
@@ -192,6 +207,7 @@ export function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,depar
     }).catch(error=>{
       if(!cancelled&&requestVersion===prescriptionHistoryRequestVersion.current){
         setPrescriptionHistoryError(getErrorMessage(error));
+        setPrescriptionHistoryRetryableError(isRetryableClinicalReadError(error));
       }
     }).finally(()=>{
       if(!cancelled&&requestVersion===prescriptionHistoryRequestVersion.current){
@@ -203,7 +219,7 @@ export function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,depar
   },[
     baseUrl,accessToken,tenantId,hospitalId,
     encounter?.id,encounter?.patientId,encounter?.departmentId,
-    isActive,clinicalPatient?.id,clinicalPatient?.hospitalId,identityConfirmed,canViewHistoricalPrescriptions
+    isActive,clinicalPatient?.id,clinicalPatient?.hospitalId,identityConfirmed,canViewHistoricalPrescriptions,prescriptionHistoryRetryVersion
   ]);
   const clinicalQueue=queue.filter(x=>x.status==="InProgress"||x.status==="Completed");
   const canReadClinicalQueue=permissions.includes("encounter.read");
@@ -289,6 +305,7 @@ export function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,depar
     const requestVersion=patientHistoryRequestVersion.current;
     setPatientHistoryLoadingMore(true);
     setPatientHistoryError("");
+    setPatientHistoryRetryableError(false);
     try{
       const result=await listOpdPatientClinicalHistory(
         baseUrl,accessToken,tenantId,hospitalId,encounter.patientId,encounter.departmentId,nextPage,25
@@ -300,7 +317,7 @@ export function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,depar
       });
       setPatientHistoryTotalCount(result.totalCount);
       setPatientHistoryPage(result.page);
-    }catch(error){if(requestVersion===patientHistoryRequestVersion.current)setPatientHistoryError(getErrorMessage(error));}
+    }catch(error){if(requestVersion===patientHistoryRequestVersion.current){setPatientHistoryError(getErrorMessage(error));setPatientHistoryRetryableError(isRetryableClinicalReadError(error));}}
     finally{if(requestVersion===patientHistoryRequestVersion.current)setPatientHistoryLoadingMore(false);}
   }
 
@@ -312,6 +329,7 @@ export function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,depar
     setPrescriptionHistoryLoading(false);
     setPrescriptionHistoryLoadingMore(false);
     setPrescriptionHistoryError("");
+    setPrescriptionHistoryRetryableError(false);
   }
   async function loadMorePrescriptionHistory(){
     if(!isActive||!encounter||encounter.hospitalId!==hospitalId||!clinicalPatient||
@@ -323,6 +341,7 @@ export function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,depar
     const requestVersion=prescriptionHistoryRequestVersion.current;
     setPrescriptionHistoryLoadingMore(true);
     setPrescriptionHistoryError("");
+    setPrescriptionHistoryRetryableError(false);
     try{
       const result=await listOpdPatientPrescriptionHistory(
         baseUrl,accessToken,tenantId,hospitalId,encounter.patientId,encounter.departmentId,nextPage,25
@@ -550,6 +569,8 @@ export function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,depar
         loading={patientHistoryLoading}
         loadingMore={patientHistoryLoadingMore}
         error={patientHistoryError}
+        canRetry={patientHistoryRetryableError && patientHistoryItems.length === 0}
+        onRetry={() => setPatientHistoryRetryVersion(current => current + 1)}
         onLoadMore={loadMorePatientHistory}
         canViewNotes={canViewHistoricalNotes}
         openingNoteId={historicalEncounterLoadingId}
@@ -562,6 +583,8 @@ export function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,depar
         loading={prescriptionHistoryLoading}
         loadingMore={prescriptionHistoryLoadingMore}
         error={prescriptionHistoryError}
+        canRetry={prescriptionHistoryRetryableError && prescriptionHistoryItems.length === 0}
+        onRetry={() => setPrescriptionHistoryRetryVersion(current => current + 1)}
         onLoadMore={loadMorePrescriptionHistory}
       />}
       {historicalEncounterError&&<p className="inline-error" role="alert">{historicalEncounterError}</p>}

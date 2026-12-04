@@ -6,6 +6,8 @@ interface PatientPrescriptionHistoryProps {
   loading: boolean;
   loadingMore: boolean;
   error: string;
+  canRetry?: boolean;
+  onRetry?: () => void;
   onLoadMore: () => void;
 }
 
@@ -25,6 +27,8 @@ export function PatientPrescriptionHistory({
   loading,
   loadingMore,
   error,
+  canRetry = false,
+  onRetry,
   onLoadMore
 }: PatientPrescriptionHistoryProps) {
   const hasMore = items.length < totalCount;
@@ -47,6 +51,9 @@ export function PatientPrescriptionHistory({
         <p className="inline-status" role="status">Loading authorized prescription history…</p>
       )}
       {error && <p className="inline-error" role="alert">{error}</p>}
+      {error && canRetry && items.length === 0 && !loading && onRetry && (
+        <div className="clinical-history-more"><button type="button" onClick={onRetry}>Retry prescription history</button></div>
+      )}
       {!loading && items.length === 0 && !error && (
         <p className="inline-status">No signed or cancelled prescriptions are recorded for this patient in the selected department.</p>
       )}
