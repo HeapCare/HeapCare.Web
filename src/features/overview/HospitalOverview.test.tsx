@@ -109,7 +109,7 @@ describe("hospital operations overview", () => {
     expect(within(dailyWork).queryByRole("link", { name: "Open Hospital structure" })).not.toBeInTheDocument();
     expect(within(dailyWork).queryByText("RECOMMENDED FIRST STEP")).not.toBeInTheDocument();
 
-    const administration = screen.getByRole("region", { name: "Setup and administration" });
+    const administration = screen.getByRole("region", { name: "Hospital setup and access" });
     expect(within(administration).getByText("RECOMMENDED FIRST STEP")).toBeInTheDocument();
     expect(within(administration).getByRole("link", { name: "Open Hospital structure" })).toHaveAttribute("href", "#facilities");
     expect(within(administration).getByRole("link", { name: "Open Team access" })).toHaveAttribute("href", "#memberships");
@@ -125,7 +125,7 @@ describe("hospital operations overview", () => {
     />);
 
     expect(screen.getByRole("region", { name: "Daily work" })).toBeInTheDocument();
-    expect(screen.queryByRole("region", { name: "Setup and administration" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Hospital setup and access" })).not.toBeInTheDocument();
   });
 
   it("does not show a shortcut for a workspace the membership cannot access", () => {
