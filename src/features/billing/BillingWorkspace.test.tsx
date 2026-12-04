@@ -372,13 +372,13 @@ describe("BillingWorkspace automatic visit loading", () => {
 
     await waitFor(() => expect(getInvoiceMock).toHaveBeenCalled());
     expect(within(journey).getByRole("listitem", {
-      name: /Step 3: Review or issue the invoice\\. Checking/
+      name: /Step 3: Review or issue the invoice\. Checking/
     })).toBeInTheDocument();
 
     completeLookup?.(operationalInvoice);
     expect(await screen.findByRole("heading", { name: operationalInvoice.invoiceNumber })).toBeInTheDocument();
     await waitFor(() => expect(within(journey).getByRole("listitem", {
-      name: /Step 3: Review or issue the invoice\\. Complete/
+      name: /Step 3: Review or issue the invoice\. Complete/
     })).toBeInTheDocument());
   });
 
