@@ -50,7 +50,12 @@ export function QueueWorkspace(props:QueueWorkspaceProps) {
     onLoadQueue();
   },[isActive,canReadQueue,selectedDepartmentId,queueDate,onLoadQueue]);
   return <>
-    {(canManageQueue || canReadQueue) && <PatientJourneyProgress
+    {canReadQueue && !canManageQueue && !hasSelectedPatient && (
+      <p className="helper-text queue-review-guidance" role="status">
+        Choose the department and date below to review the queue. A patient does not need to be selected for queue review.
+      </p>
+    )}
+    {(canManageQueue || (canReadQueue && hasSelectedPatient)) && <PatientJourneyProgress
       activeStep={!hasSelectedPatient ? "patient" : "queue"}
       patientStatus={hasSelectedPatient ? "selected" : "needed"}
       visitStatus={appointmentCancelled ? "cancelled" : bookedAppointment ? "appointment-booked" : queueEntry && !bookedAppointment ? "walk-in" : "not-started"}
