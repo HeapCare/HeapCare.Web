@@ -28,6 +28,7 @@ interface Props {
   canReadPatients: boolean;
   canRegisterPatients: boolean;
   canReadClinical: boolean;
+  canOpenAdmissions: boolean;
   canReadStaff: boolean;
   primaryRole: string;
   canReadFacilities: boolean;
@@ -380,6 +381,7 @@ export function HospitalOverview({
     canManageAppointments,
     canReadQueue,
     canReadClinical,
+    canOpenAdmissions,
     canReadBilling,
     canReadFacilities,
     canReadStaff,
