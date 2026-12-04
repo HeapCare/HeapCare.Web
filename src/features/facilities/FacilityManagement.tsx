@@ -482,27 +482,34 @@ export function FacilityManagement({
         case "ward":
           if (!department) return;
           await deleteWard(baseUrl, accessToken, tenantId, department.id, target.id);
-          setWards(items => items.filter(item => item.id !== target.id));
-          setWardsTotalCount(total => Math.max(0, total - 1));
-          setWardId("");
-          setWardsPage(1);
-          setWardsTotalCount(0);
+          {
+            const refreshed = await listWards(baseUrl, accessToken, tenantId, department.id, 1, FACILITY_COLLECTION_PAGE_SIZE);
+            setWards(refreshed.items);
+            setWardsPage(refreshed.page);
+            setWardsTotalCount(refreshed.totalCount);
+          }
           setWardId("");
           break;
         case "room":
           if (!ward) return;
           await deleteRoom(baseUrl, accessToken, tenantId, ward.id, target.id);
-          setRooms(items => items.filter(item => item.id !== target.id));
-          setRoomsTotalCount(total => Math.max(0, total - 1));
+          {
+            const refreshed = await listRooms(baseUrl, accessToken, tenantId, ward.id, 1, FACILITY_COLLECTION_PAGE_SIZE);
+            setRooms(refreshed.items);
+            setRoomsPage(refreshed.page);
+            setRoomsTotalCount(refreshed.totalCount);
+          }
           setRoomId("");
-          setRoomsPage(1);
-          setRoomsTotalCount(0);
           break;
         case "bed":
           if (!room) return;
           await deleteBed(baseUrl, accessToken, tenantId, room.id, target.id);
-          setBeds(items => items.filter(item => item.id !== target.id));
-          setBedsTotalCount(total => Math.max(0, total - 1));
+          {
+            const refreshed = await listBeds(baseUrl, accessToken, tenantId, room.id, 1, FACILITY_COLLECTION_PAGE_SIZE);
+            setBeds(refreshed.items);
+            setBedsPage(refreshed.page);
+            setBedsTotalCount(refreshed.totalCount);
+          }
           setEditingBedId("");
           break;
       }
