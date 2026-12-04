@@ -15,6 +15,7 @@ type BrowserUserManifest = {
   hospitalAId?: string;
   hospitalBId?: string;
   departmentAId?: string;
+  clinicalStaffProfileId?: string;
   queueEntryId?: string;
   queueTokenNumber?: number;
   queueDateLocal?: string;
@@ -267,8 +268,8 @@ const persistedRoleBrowserCases = [
   {
     name: "ClinicalUser",
     key: "clinical-user",
-    visible: ["Clinical workspace", "Facilities"],
-    hidden: ["Patient registration", "Reception", "Appointments", "Queue", "Billing"]
+    visible: ["Clinical workspace", "Facilities", "Appointments"],
+    hidden: ["Patient registration", "Reception", "Queue", "Billing"]
   }
 ] as const;
 
@@ -278,7 +279,7 @@ for (const roleCase of persistedRoleBrowserCases) {
     const hospitalRequests: Array<{ path: string; tenantId: string; hasBearerToken: boolean }> = [];
     const patientRequests: Array<{ method: string; path: string; tenantId: string; hasBearerToken: boolean }> = [];
     const queueRequests: Array<{ path: string; tenantId: string; hasBearerToken: boolean }> = [];
-    const appointmentRequests: Array<{ method: string; path: string; tenantId: string; hasBearerToken: boolean }> = [];
+    const appointmentRequests: Array<{ method: string; path: string; tenantId: string; hasBearerToken: boolean; providerStaffId: string | null }> = [];
     const queueResponses: number[] = [];
 
     // Record only request metadata. Never retain tokens, credentials, or patient data.
@@ -304,7 +305,8 @@ for (const roleCase of persistedRoleBrowserCases) {
         appointmentRequests.push({
           method: request.method(),
           path: url.pathname,
-          ...evidence
+          ...evidence,
+          providerStaffId: url.searchParams.get("providerStaffId")
         });
       }
     });
@@ -367,6 +369,60 @@ for (const roleCase of persistedRoleBrowserCases) {
       expect(manifest.clinicalPatientFamilyName).toBeTruthy();
       expect(manifest.clinicalPatientId).toBeTruthy();
       expect(manifest.clinicalHistoryEncounterId).toBeTruthy();
+      expect(manifest.clinicalStaffProfileId).toBeTruthy();
+
+      // The provider appointment preview is a separate read-only worklist.
+      // The Local harness grants appointment.read only through a synthetic
+      // Department A role assignment; the built-in ClinicalUser grants remain
+      // unchanged. Verify the API-resolved identity and exact provider filter.
+      const overviewLink = await ensureTaskNavigationLinkVisible(page, "Overview");
+      await overviewLink.click();
+      await expect(page.getByRole("heading", { name: "Today at a glance" })).toBeVisible();
+
+      const staffContextResponsePromise = page.waitForResponse(response => {
+        const url = new URL(response.url());
+        return url.origin === "http://localhost:8081" &&
+          url.pathname === "/api/v1/me/staff-context" &&
+          response.request().method() === "GET";
+      });
+      const providerAppointmentsResponsePromise = page.waitForResponse(response => {
+        const url = new URL(response.url());
+        return url.origin === "http://localhost:8081" &&
+          url.pathname === "/api/v1/hospitals/" + manifest.hospitalAId + "/appointments" &&
+          response.request().method() === "GET" &&
+          url.searchParams.get("providerStaffId") === manifest.clinicalStaffProfileId;
+      });
+      await page.locator("#overview-department").selectOption(manifest.departmentAId!);
+
+      const staffContextResponse = await staffContextResponsePromise;
+      expect(staffContextResponse.status()).toBe(200);
+      const staffContext = await staffContextResponse.json() as {
+        staffProfileId: string;
+        assignments: Array<{ hospitalId: string; departmentId: string | null }>;
+      };
+      expect(staffContext.staffProfileId).toBe(manifest.clinicalStaffProfileId);
+      expect(staffContext.assignments).toHaveLength(1);
+      expect(staffContext.assignments[0]).toMatchObject({
+        hospitalId: manifest.hospitalAId,
+        departmentId: manifest.departmentAId
+      });
+
+      const personalAppointmentResponse = await providerAppointmentsResponsePromise;
+      expect(personalAppointmentResponse.status()).toBe(200);
+      const personalWorklist = page.getByRole("region", { name: "My appointments" });
+      await expect(personalWorklist).toBeVisible();
+      await expect(personalWorklist).toContainText(
+        "No appointments are assigned to you for this department and date."
+      );
+      expect(appointmentRequests.some(item =>
+        item.path.endsWith("/appointments") &&
+        item.method === "GET" &&
+        item.providerStaffId === manifest.clinicalStaffProfileId &&
+        item.tenantId === tenantAId &&
+        item.hasBearerToken
+      )).toBe(true);
+      await expect(personalWorklist).not.toContainText(manifest.clinicalPatientId!);
+      await expect(personalWorklist).not.toContainText(manifest.clinicalPatientFamilyName!);
 
       await (await ensureTaskNavigationLinkVisible(page, "Clinical workspace")).click();
       await page.locator("#clinical-department").selectOption(manifest.departmentAId!);
