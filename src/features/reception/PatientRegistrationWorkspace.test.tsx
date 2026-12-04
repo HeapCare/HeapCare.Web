@@ -48,10 +48,13 @@ function renderWorkspace(overrides: Partial<ComponentProps<typeof PatientRegistr
 }
 
 describe("PatientRegistrationWorkspace", () => {
-  it("guides a newly registered patient back to Reception for the next step", () => {
+  it("explains that the newly registered patient is already selected before returning to Reception", () => {
     renderWorkspace({ registrationSuccess: "Patient Asha Patil was registered successfully.", canReturnToReception: true });
     expect(screen.getByText("New patient registered")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Return to Reception and find this patient" })).toHaveAttribute("href", "/reception#reception");
+    expect(screen.getByText(/already selected in this session/)).toBeInTheDocument();
+    expect(screen.getByText(/do not need to search again/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Return to Reception and continue" })).toHaveAttribute("href", "/reception#reception");
+    expect(screen.queryByRole("link", { name: "Return to Reception and find this patient" })).not.toBeInTheDocument();
   });
 
   it("does not offer an inaccessible Reception handoff after registration", () => {
