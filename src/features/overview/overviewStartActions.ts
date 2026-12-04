@@ -3,6 +3,7 @@ export interface OverviewWorkspaceCapabilities {
   canRegisterPatients: boolean;
   canReadAppointments: boolean;
   canManageAppointments: boolean;
+  canPublishAvailability: boolean;
   canReadQueue: boolean;
   canReadClinical: boolean;
   canOpenAdmissions: boolean;
@@ -114,7 +115,7 @@ export function getOverviewStartActions(
   const allowed: Record<string, boolean> = {
     patientSearch: capabilities.canReadPatients,
     patientRegistration: capabilities.canRegisterPatients,
-    appointments: capabilities.canReadAppointments || capabilities.canManageAppointments,
+    appointments: capabilities.canReadAppointments || capabilities.canPublishAvailability,
     queue: capabilities.canReadQueue,
     clinical: capabilities.canReadClinical,
     admissions: capabilities.canOpenAdmissions,
