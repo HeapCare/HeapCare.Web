@@ -35,6 +35,34 @@ describe("HeapCare API client",()=>{
   expect(options.credentials).toBe("omit");
  });
 
+ it("loads a later hospital directory page with the selected tenant scope",async()=>{
+  fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({
+   items:[{id:"hospital-101",name:"North Campus",code:"NORTH"}],
+   page:2,pageSize:100,totalCount:145,totalPages:2
+  }),{status:200}));
+  const page=await getHospitals("https://api.example.test","access-token","tenant-123",2);
+  expect(page.items[0].id).toBe("hospital-101");
+  expect(page.totalPages).toBe(2);
+  const [url,options]=fetchMock.mock.calls[0] as [string,RequestInit];
+  expect(url).toBe("https://api.example.test/api/v1/hospitals?page=2&pageSize=100");
+  expect(new Headers(options.headers).get("Authorization")).toBe("Bearer access-token");
+  expect(new Headers(options.headers).get("X-Tenant-ID")).toBe("tenant-123");
+ });
+
+ it("loads a later department directory page under the selected hospital and tenant",async()=>{
+  fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({
+   items:[{id:"department-101",hospitalId:"hospital-456",name:"Neurology",code:"NEU"}],
+   page:2,pageSize:100,totalCount:120,totalPages:2
+  }),{status:200}));
+  const page=await listDepartments("https://api.example.test","access-token","tenant-123","hospital-456",2);
+  expect(page.items[0].name).toBe("Neurology");
+  expect(page.page).toBe(2);
+  const [url,options]=fetchMock.mock.calls[0] as [string,RequestInit];
+  expect(url).toBe("https://api.example.test/api/v1/hospitals/hospital-456/departments?page=2&pageSize=100");
+  expect(new Headers(options.headers).get("Authorization")).toBe("Bearer access-token");
+  expect(new Headers(options.headers).get("X-Tenant-ID")).toBe("tenant-123");
+ });
+
  it("loads an existing invoice by OPD visit without exposing patient identity",async()=>{
   fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({id:"invoice-1",hospitalId:"hospital-456",queueEntryId:"visit-1",patientId:"patient-1",invoiceNumber:"INV-0001",issuedAtUtc:"2026-11-25T00:00:00Z",status:"PartiallyPaid",subtotal:500,amountPaid:200,balanceDue:300,lines:[]}),{status:200}));
   const invoice=await getInvoiceForVisit("https://api.example.test","access-token","tenant-123","hospital-456","visit-1");
