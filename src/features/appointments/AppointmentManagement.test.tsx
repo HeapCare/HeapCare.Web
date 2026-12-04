@@ -111,6 +111,34 @@ describe("appointment management workspace", () => {
     }
   });
 
+  it("starts a reschedule on the current hospital business date rather than the historical availability date", async () => {
+    listStaff.mockResolvedValue({ items: [], page: 1, pageSize: 100, totalCount: 0, totalPages: 0 });
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-02T19:00:00.000Z"));
+    try {
+      render(
+        <AppointmentManagement
+          {...baseProps}
+          canPublishAvailability
+          preferredDepartmentId="department-1"
+        />
+      );
+      fireEvent.change(screen.getByLabelText("Local date"), { target: { value: "2026-11-01" } });
+      fireEvent.click(await screen.findByRole("button", { name: "Load appointments" }));
+      fireEvent.click(await screen.findByRole("button", { name: "Reschedule" }));
+
+      const rescheduleDate = screen.getByLabelText("New local date");
+      expect(rescheduleDate).toHaveValue("2026-12-03");
+      expect(rescheduleDate).toHaveAttribute("min", "2026-12-03");
+      await waitFor(() => expect(listAvailability).toHaveBeenCalledWith(
+        baseProps.baseUrl, baseProps.accessToken, baseProps.tenantId, baseProps.hospitalId,
+        "2026-12-03", "department-1"
+      ));
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("lists appointments for the selected department and supports confirmed cancellation", async () => {
     const cancelledAppointment = { ...page.items[0], status: "Cancelled" };
     const onAppointmentUpdated = vi.fn();
