@@ -16,6 +16,8 @@ type BrowserUserManifest = {
   hospitalBId?: string;
   departmentAId?: string;
   clinicalStaffProfileId?: string;
+  clinicalAppointmentPatientId?: string;
+  clinicalAppointmentPatientFamilyName?: string;
   queueEntryId?: string;
   queueTokenNumber?: number;
   queueDateLocal?: string;
@@ -439,6 +441,15 @@ for (const roleCase of persistedRoleBrowserCases) {
       // the ClinicalWorkspace itself, not an earlier dashboard metric request.
       queueRequests.length = 0;
       queueResponses.length = 0;
+      const clinicalAssignedAppointmentsResponsePromise = page.waitForResponse(response => {
+        const url = new URL(response.url());
+        return url.origin === "http://localhost:8081" &&
+          url.pathname === "/api/v1/hospitals/" + manifest.hospitalAId + "/appointments" &&
+          response.request().method() === "GET" &&
+          url.searchParams.get("providerStaffId") === manifest.clinicalStaffProfileId &&
+          url.searchParams.get("status") === "Booked" &&
+          url.searchParams.get("fromDate") === manifest.appointmentDateLocal;
+      });
       await (await ensureTaskNavigationLinkVisible(page, "Clinical workspace")).click();
 
       // The shell's shared Department A context is already selected in Overview.
@@ -465,6 +476,48 @@ for (const roleCase of persistedRoleBrowserCases) {
       await expect(page.getByRole("article", {
         name: "Clinical queue token " + manifest.queueTokenNumber
       })).toBeVisible();
+
+      // The appointment date can roll into the next hospital-local day near
+      // midnight. Reuse the shared date control so both Queue and the assigned
+      // appointment worklist request the same business date.
+      if (await clinicalQueueDate.inputValue() !== manifest.appointmentDateLocal!) {
+        await clinicalQueueDate.fill(manifest.appointmentDateLocal!);
+      }
+
+      // The Clinical landing page must load the provider's booked appointments
+      // using the same hospital/department/date context as its queue. The server
+      // filter is the verified staff profile; the UI must not reveal patient data.
+      const clinicalAssignedAppointmentsResponse = await clinicalAssignedAppointmentsResponsePromise;
+      expect(clinicalAssignedAppointmentsResponse.status()).toBe(200);
+      const clinicalAppointmentsUrl = new URL(clinicalAssignedAppointmentsResponse.url());
+      expect(clinicalAppointmentsUrl.searchParams.get("departmentId")).toBe(manifest.departmentAId);
+      expect(clinicalAppointmentsUrl.searchParams.get("fromDate")).toBe(manifest.appointmentDateLocal);
+      expect(clinicalAppointmentsUrl.searchParams.get("toDate")).toBe(manifest.appointmentDateLocal);
+      const clinicalAppointmentsPage = await clinicalAssignedAppointmentsResponse.json() as {
+        items: Array<{ patientId: string; providerStaffId: string; status: string }>;
+        totalCount: number;
+      };
+      expect(clinicalAppointmentsPage.totalCount).toBeGreaterThan(0);
+      expect(clinicalAppointmentsPage.items.some(item =>
+        item.patientId === manifest.clinicalAppointmentPatientId &&
+        item.providerStaffId === manifest.clinicalStaffProfileId &&
+        item.status === "Booked"
+      )).toBe(true);
+
+      const clinicalAppointmentWorklist = page.getByRole("region", { name: "My booked appointments" });
+      await expect(clinicalAppointmentWorklist).toBeVisible();
+      await expect(clinicalAppointmentWorklist).toContainText("Booked");
+      await expect(clinicalAppointmentWorklist).not.toContainText(manifest.clinicalAppointmentPatientId!);
+      await expect(clinicalAppointmentWorklist).not.toContainText(manifest.clinicalAppointmentPatientFamilyName!);
+      await expect(clinicalAppointmentWorklist).not.toContainText(manifest.clinicalPatientId!);
+      await expect(clinicalAppointmentWorklist).not.toContainText(manifest.clinicalPatientFamilyName!);
+      expect(appointmentRequests.some(item =>
+        item.path.endsWith("/appointments") &&
+        item.method === "GET" &&
+        item.providerStaffId === manifest.clinicalStaffProfileId &&
+        item.tenantId === tenantAId &&
+        item.hasBearerToken
+      )).toBe(true);
 
       // Keep the explicit Refresh action covered as a recovery path for a later
       // date/context reload; the first seeded worklist above was auto-loaded.
