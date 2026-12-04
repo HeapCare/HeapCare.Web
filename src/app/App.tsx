@@ -1298,6 +1298,7 @@ function Workspace() {
           onDepartmentChange={changeDepartment}
           timeZoneId={hospitalTimeZone}
           canReadAppointments={canReadAppointments}
+          canPublishAvailability={canPublishAvailability}
           canReadQueue={canReadQueue}
           canReadCollection={canReadDailyCollection}
           canReadBilling={canReadBilling}
