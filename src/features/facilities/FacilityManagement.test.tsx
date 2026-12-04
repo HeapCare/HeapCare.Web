@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   createBed,
   createHospital,
+  deleteWard,
   listBeds,
   listRooms,
   listWards
