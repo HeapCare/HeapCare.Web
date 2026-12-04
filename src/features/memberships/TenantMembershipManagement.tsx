@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import type { OrganizationScope, Hospital, Department, TenantMembership, TenantMembershipScopeInput, TenantRole, TenantRoleAssignment, TenantRoleAssignmentAudit, Page, TenantInvitation, TenantInvitationCreateInput } from "../../api/heapcare";
 import {
@@ -30,6 +30,8 @@ interface ScopeEditorProps {
   allowedScopeTypes: OrganizationScope["scopeType"][];
   hospitals: Hospital[];
   departmentsByHospital: Record<string, Department[]>;
+  departmentLoads: string[];
+  departmentErrorsByHospital: Record<string, string>;
   onLoadDepartments: (hospitalId: string) => void;
   disabled: boolean;
   idPrefix: string;
@@ -48,7 +50,7 @@ function createScope(type: OrganizationScope["scopeType"], hospitalId: string | 
 }
 
 function ScopeEditor({
-  value, onChange, allowedScopeTypes, hospitals, departmentsByHospital, onLoadDepartments, disabled, idPrefix
+  value, onChange, allowedScopeTypes, hospitals, departmentsByHospital, departmentLoads, departmentErrorsByHospital, onLoadDepartments, disabled, idPrefix
 }: ScopeEditorProps) {
   useEffect(() => {
     value.filter(scope => scope.scopeType === "Department" && scope.hospitalId)
@@ -78,7 +80,12 @@ function ScopeEditor({
   return <div className="membership-scope-editor">
     {value.map((scope, index) => {
       const hospitalId = scope.hospitalId ?? "";
+      const hospital = hospitals.find(item => item.id === hospitalId);
+      const departmentsLoaded = !!hospitalId && Object.prototype.hasOwnProperty.call(departmentsByHospital, hospitalId);
       const departments = hospitalId ? departmentsByHospital[hospitalId] ?? [] : [];
+      const departmentsLoading = !!hospitalId && departmentLoads.includes(hospitalId);
+      const departmentLoadError = hospitalId ? departmentErrorsByHospital[hospitalId] : undefined;
+      const departmentStatusId = idPrefix + "-scope-department-status-" + index;
       return <div className="membership-scope-row" key={index}>
         <div>
           <label htmlFor={`${idPrefix}-scope-type-${index}`}>Scope type</label>
@@ -101,11 +108,19 @@ function ScopeEditor({
         {scope.scopeType === "Department" && <div>
           <label htmlFor={`${idPrefix}-scope-department-${index}`}>Department</label>
           <select id={`${idPrefix}-scope-department-${index}`} value={scope.departmentId ?? ""}
-            disabled={disabled || !hospitalId || !departmentsByHospital[hospitalId]}
+            disabled={disabled || !hospitalId || !departmentsLoaded || departmentsLoading || !!departmentLoadError || departments.length === 0}
+            aria-describedby={departmentsLoading || departmentLoadError || (departmentsLoaded && departments.length === 0) ? departmentStatusId : undefined}
             onChange={event => changeScope(index, { departmentId: event.target.value || null })}>
             <option value="">Choose department</option>
             {departments.map(department => <option key={department.id} value={department.id}>{department.name}{department.code ? ` · ${department.code}` : ""}</option>)}
           </select>
+          {departmentsLoading && <p id={departmentStatusId} className="inline-status" role="status">Loading departments for {hospital?.name ?? "the selected hospital"}…</p>}
+          {departmentLoadError && <div id={departmentStatusId}>
+            <p className="inline-error" role="alert">Departments for {hospital?.name ?? "the selected hospital"} could not be loaded. {departmentLoadError}</p>
+            <button type="button" className="clinical-secondary" onClick={() => onLoadDepartments(hospitalId)} disabled={disabled || departmentsLoading}>Retry departments for {hospital?.name ?? "selected hospital"}</button>
+          </div>}
+          {departmentsLoaded && departments.length === 0 && !departmentsLoading && !departmentLoadError &&
+            <p id={departmentStatusId} className="inline-status" role="status">No departments are available in {hospital?.name ?? "the selected hospital"}.</p>}
         </div>}
         {value.length > 1 && <button type="button" className="queue-action-danger membership-remove-scope"
           onClick={() => onChange(value.filter((_, position) => position !== index))} disabled={disabled}>Remove scope</button>}
@@ -181,6 +196,8 @@ interface AssignmentManagerProps {
   adminScopes: OrganizationScope[];
   hospitals: Hospital[];
   departmentsByHospital: Record<string, Department[]>;
+  departmentLoads: string[];
+  departmentErrorsByHospital: Record<string, string>;
   onLoadDepartments: (hospitalId: string) => void;
   onBusyChange: (busy: boolean) => void;
   onMembershipChanged: () => Promise<void>;
@@ -189,7 +206,7 @@ interface AssignmentManagerProps {
 
 function TenantRoleAssignmentManagement({
   baseUrl, accessToken, tenantId, membership, roleOptions, adminScopes, hospitals,
-  departmentsByHospital, onLoadDepartments, onBusyChange, onMembershipChanged,
+  departmentsByHospital, departmentLoads, departmentErrorsByHospital, onLoadDepartments, onBusyChange, onMembershipChanged,
   onMultipleAssignmentsChange
 }: AssignmentManagerProps) {
   const [expanded, setExpanded] = useState(false);
@@ -510,7 +527,7 @@ function TenantRoleAssignmentManagement({
                   <strong>New assignment scopes</strong>
                   <ScopeEditor value={editingScopes} onChange={setEditingScopes} allowedScopeTypes={allowedScopeTypes}
                     hospitals={hospitals} departmentsByHospital={departmentsByHospital}
-                    onLoadDepartments={onLoadDepartments} disabled={saving} idPrefix={`assignment-edit-${assignment.id}`}/>
+                    departmentLoads={departmentLoads} departmentErrorsByHospital={departmentErrorsByHospital} onLoadDepartments={onLoadDepartments} disabled={saving} idPrefix={`assignment-edit-${assignment.id}`}/>
                 </div>
                 <div>
                   <label htmlFor={`assignment-edit-reason-${assignment.id}`}>Reason for scope change *</label>
@@ -556,7 +573,7 @@ function TenantRoleAssignmentManagement({
           <strong>Role scope</strong>
           <ScopeEditor value={newScopes} onChange={setNewScopes} allowedScopeTypes={allowedScopeTypes}
             hospitals={hospitals} departmentsByHospital={departmentsByHospital}
-            onLoadDepartments={onLoadDepartments} disabled={saving} idPrefix={`assignment-create-${membership.id}`}/>
+            departmentLoads={departmentLoads} departmentErrorsByHospital={departmentErrorsByHospital} onLoadDepartments={onLoadDepartments} disabled={saving} idPrefix={`assignment-create-${membership.id}`}/>
         </div>
         <div className="tenant-role-fields">
           <div>
@@ -603,6 +620,8 @@ interface InvitationManagerProps {
   adminScopes: OrganizationScope[];
   hospitals: Hospital[];
   departmentsByHospital: Record<string, Department[]>;
+  departmentLoads: string[];
+  departmentErrorsByHospital: Record<string, string>;
   onLoadDepartments: (hospitalId: string) => void;
   onBusyChange: (busy: boolean) => void;
 }
@@ -648,7 +667,7 @@ function localDateTimeToIso(value: string): string | null {
 
 function TenantInvitationManagement({
   isActive, baseUrl, accessToken, tenantId, roleOptions, allowedScopeTypes, adminScopes,
-  hospitals, departmentsByHospital, onLoadDepartments, onBusyChange
+  hospitals, departmentsByHospital, departmentLoads, departmentErrorsByHospital, onLoadDepartments, onBusyChange
 }: InvitationManagerProps) {
   const [invitations, setInvitations] = useState<TenantInvitation[]>([]);
   const [email, setEmail] = useState("");
@@ -911,7 +930,7 @@ function TenantInvitationManagement({
                 allowedScopeTypes={allowedScopeTypes}
                 hospitals={hospitals}
                 departmentsByHospital={departmentsByHospital}
-                onLoadDepartments={onLoadDepartments}
+                departmentLoads={departmentLoads} departmentErrorsByHospital={departmentErrorsByHospital} onLoadDepartments={onLoadDepartments}
                 disabled={busy}
                 idPrefix={`invitation-role-${index}`}/>
             </div>
@@ -1008,6 +1027,9 @@ export function TenantMembershipManagement({
   const [success, setSuccess] = useState("");
   const [departmentsByHospital, setDepartmentsByHospital] = useState<Record<string, Department[]>>({});
   const [departmentLoads, setDepartmentLoads] = useState<string[]>([]);
+  const [departmentErrorsByHospital, setDepartmentErrorsByHospital] = useState<Record<string, string>>({});
+  const departmentCacheRef = useRef<Record<string, Department[]>>({});
+  const departmentLoadsRef = useRef(new Set<string>());
 
   const [newSubject, setNewSubject] = useState("");
   const [newRole, setNewRole] = useState("");
@@ -1027,18 +1049,38 @@ export function TenantMembershipManagement({
     .sort()
     .join("|");
 
-  async function loadDepartmentsForHospital(hospitalId: string) {
-    if (!isActive || !hospitalId || departmentsByHospital[hospitalId] || departmentLoads.includes(hospitalId)) return;
-    setDepartmentLoads(current => [...current, hospitalId]);
+  const loadDepartmentsForHospital = useCallback(async (hospitalId: string) => {
+    if (!isActive || !hospitalId ||
+        Object.prototype.hasOwnProperty.call(departmentCacheRef.current, hospitalId) ||
+        departmentLoadsRef.current.has(hospitalId)) return;
+
+    departmentLoadsRef.current.add(hospitalId);
+    setDepartmentLoads(current => current.includes(hospitalId) ? current : [...current, hospitalId]);
+    setDepartmentErrorsByHospital(current => {
+      const next = { ...current };
+      delete next[hospitalId];
+      return next;
+    });
+
     try {
       const result = await listDepartments(baseUrl, accessToken, tenantId, hospitalId);
+      departmentCacheRef.current = { ...departmentCacheRef.current, [hospitalId]: result.items };
       setDepartmentsByHospital(current => ({ ...current, [hospitalId]: result.items }));
     } catch (cause) {
-      setError(getErrorMessage(cause));
+      setDepartmentErrorsByHospital(current => ({ ...current, [hospitalId]: getErrorMessage(cause) }));
     } finally {
+      departmentLoadsRef.current.delete(hospitalId);
       setDepartmentLoads(current => current.filter(id => id !== hospitalId));
     }
-  }
+  }, [isActive, baseUrl, accessToken, tenantId]);
+
+  useEffect(() => {
+    departmentCacheRef.current = {};
+    departmentLoadsRef.current.clear();
+    setDepartmentsByHospital({});
+    setDepartmentLoads([]);
+    setDepartmentErrorsByHospital({});
+  }, [tenantId]);
 
   useEffect(() => {
     if (!newScopes.length) {
@@ -1227,7 +1269,7 @@ export function TenantMembershipManagement({
       adminScopes={scopes}
       hospitals={hospitals}
       departmentsByHospital={departmentsByHospital}
-      onLoadDepartments={loadDepartmentsForHospital}
+      departmentLoads={departmentLoads} departmentErrorsByHospital={departmentErrorsByHospital} onLoadDepartments={loadDepartmentsForHospital}
       onBusyChange={onBusyChange}
     />
     <details className="membership-advanced-create">
@@ -1239,7 +1281,7 @@ export function TenantMembershipManagement({
             <div><label htmlFor="membership-issuer">Identity issuer</label><input id="membership-issuer" value={currentIssuer} readOnly disabled/></div>
             <div><label htmlFor="membership-subject">OIDC subject *</label><input id="membership-subject" value={newSubject} onChange={event=>setNewSubject(event.target.value)} maxLength={255} required disabled={busy}/></div>
             <div><label htmlFor="membership-role">Tenant role</label><select id="membership-role" value={newRole} onChange={event=>setNewRole(event.target.value)} disabled={busy || roleOptions.filter(role => role.isActive).length === 0}><option value="">Choose an available role</option>{roleOptions.filter(role => role.isActive).map(role=><option key={role.code} value={role.code}>{role.name}</option>)}</select></div>
-            <div className="membership-scope-section"><strong>Organization scope</strong><ScopeEditor value={newScopes} onChange={setNewScopes} allowedScopeTypes={allowedScopeTypes} hospitals={hospitals} departmentsByHospital={departmentsByHospital} onLoadDepartments={loadDepartmentsForHospital} disabled={busy} idPrefix="membership-create"/></div>
+            <div className="membership-scope-section"><strong>Organization scope</strong><ScopeEditor value={newScopes} onChange={setNewScopes} allowedScopeTypes={allowedScopeTypes} hospitals={hospitals} departmentsByHospital={departmentsByHospital} departmentLoads={departmentLoads} departmentErrorsByHospital={departmentErrorsByHospital} onLoadDepartments={loadDepartmentsForHospital} disabled={busy} idPrefix="membership-create"/></div>
             <div className="membership-form-actions"><button type="submit" disabled={busy || !currentIssuer || !newSubject.trim() || !newRole || !validScopes(newScopes)}>{busy ? "Saving…" : "Create membership"}</button></div>
           </form>
         </div>
@@ -1269,7 +1311,7 @@ export function TenantMembershipManagement({
               adminScopes={scopes}
               hospitals={hospitals}
               departmentsByHospital={departmentsByHospital}
-              onLoadDepartments={loadDepartmentsForHospital}
+              departmentLoads={departmentLoads} departmentErrorsByHospital={departmentErrorsByHospital} onLoadDepartments={loadDepartmentsForHospital}
               onBusyChange={onBusyChange}
               onMembershipChanged={refreshMemberships}
               onMultipleAssignmentsChange={(membershipId, multiple) => {
@@ -1286,7 +1328,7 @@ export function TenantMembershipManagement({
                 {!roleOptions.some(role => role.code === editingRole && role.isActive) && <option value={editingRole} disabled>{editingRole} · current assignment (not delegable)</option>}
                 {roleOptions.filter(role => role.isActive).map(role=><option key={role.code} value={role.code}>{role.name}</option>)}
               </select></div>
-              <div className="membership-scope-section"><strong>Organization scopes</strong><ScopeEditor value={editingScopes} onChange={setEditingScopes} allowedScopeTypes={allowedScopeTypes} hospitals={hospitals} departmentsByHospital={departmentsByHospital} onLoadDepartments={loadDepartmentsForHospital} disabled={busy} idPrefix={`membership-edit-${membership.id}`}/></div>
+              <div className="membership-scope-section"><strong>Organization scopes</strong><ScopeEditor value={editingScopes} onChange={setEditingScopes} allowedScopeTypes={allowedScopeTypes} hospitals={hospitals} departmentsByHospital={departmentsByHospital} departmentLoads={departmentLoads} departmentErrorsByHospital={departmentErrorsByHospital} onLoadDepartments={loadDepartmentsForHospital} disabled={busy} idPrefix={`membership-edit-${membership.id}`}/></div>
               <div className="membership-form-actions"><button type="submit" disabled={busy || isSelf || !validScopes(editingScopes)}>Save access</button><button type="button" className="clinical-secondary" onClick={()=>setEditingId("")} disabled={busy}>Cancel</button></div>
             </form> : <div className="membership-actions">
               <button type="button" className="clinical-secondary" onClick={()=>beginEdit(membership)}
