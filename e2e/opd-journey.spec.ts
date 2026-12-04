@@ -609,6 +609,7 @@ test("staff-assisted OPD journey connects patient registration, walk-in, clinica
 });
 
 test("cancelling a booked appointment updates the selected patient journey and enables a replacement", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
   await installSession(page);
   await installApi(page, true, "Waiting", true);
 
