@@ -25,6 +25,30 @@
   font-size: 11px;
   line-height: 1.55;
 }
+.overview-start-groups {
+  display: grid;
+  gap: 16px;
+}
+.overview-start-group {
+  display: grid;
+  gap: 8px;
+}
+.overview-start-group-heading {
+  display: grid;
+  gap: 3px;
+}
+.overview-start-group-heading h4 {
+  margin: 0;
+  color: #24465b;
+  font-size: 12px;
+  line-height: 1.4;
+}
+.overview-start-group-heading p {
+  margin: 0;
+  color: #617b8a;
+  font-size: 10px;
+  line-height: 1.45;
+}
 .overview-start-grid {
   display: grid;
   grid-template-columns: repeat(2,minmax(0,1fr));

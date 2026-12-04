@@ -38,7 +38,7 @@ const props = {
   timeZoneId: "Asia/Kolkata",
   primaryRole: "HospitalAdmin",
   canReadAppointments: true,
-  canManageAppointments: true,
+  canPublishAvailability: false,
   canReadQueue: true,
   canRegisterPatients: true,
   canReadClinical: true,
@@ -100,13 +100,58 @@ describe("hospital operations overview", () => {
     expect(screen.getByRole("link", { name: "Open Department queue" })).toHaveAttribute("href", "#queue");
   });
 
+  it("separates everyday tasks from setup and administration for multi-capability users", () => {
+    render(<HospitalOverview {...props} primaryRole="HospitalAdmin" />);
+
+    const dailyWork = screen.getByRole("region", { name: "Daily work" });
+    expect(within(dailyWork).getByRole("link", { name: "Open Find a patient" })).toHaveAttribute("href", "#reception");
+    expect(within(dailyWork).getByRole("link", { name: "Open Appointments" })).toHaveAttribute("href", "#appointment-management");
+    expect(within(dailyWork).queryByRole("link", { name: "Open Hospital structure" })).not.toBeInTheDocument();
+    expect(within(dailyWork).queryByText("RECOMMENDED FIRST STEP")).not.toBeInTheDocument();
+
+    const administration = screen.getByRole("region", { name: "Hospital setup and access" });
+    expect(within(administration).getByText("RECOMMENDED FIRST STEP")).toBeInTheDocument();
+    expect(within(administration).getByRole("link", { name: "Open Hospital structure" })).toHaveAttribute("href", "#facilities");
+    expect(within(administration).getByRole("link", { name: "Open Team access" })).toHaveAttribute("href", "#memberships");
+  });
+
+  it("does not show the setup-and-administration group when no administrative workspace is permitted", () => {
+    render(<HospitalOverview
+      {...props}
+      primaryRole="PatientRegistrar"
+      canReadFacilities={false}
+      canReadStaff={false}
+      canManageMemberships={false}
+    />);
+
+    expect(screen.getByRole("region", { name: "Daily work" })).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Hospital setup and access" })).not.toBeInTheDocument();
+  });
+
+  it("shows the appointment workspace for availability publishers without appointment-list access", () => {
+    render(<HospitalOverview
+      {...props}
+      canReadAppointments={false}
+      canPublishAvailability
+      canReadPatients={false}
+      canRegisterPatients={false}
+      canReadQueue={false}
+      canReadClinical={false}
+      canOpenAdmissions={false}
+      canReadBilling={false}
+      canReadFacilities={false}
+      canReadStaff={false}
+      canManageMemberships={false}
+    />);
+    expect(screen.getByRole("link", { name: "Open Appointments" })).toHaveAttribute("href", "#appointment-management");
+  });
+
   it("does not show a shortcut for a workspace the membership cannot access", () => {
     render(<HospitalOverview
       {...props}
       primaryRole="CustomRole"
       canReadPatients={false}
       canRegisterPatients={false}
-      canManageAppointments={false}
       canReadAppointments={false}
       canReadQueue={false}
       canReadClinical={false}
@@ -125,7 +170,6 @@ describe("hospital operations overview", () => {
       canReadPatients={false}
       canRegisterPatients={false}
       canReadAppointments={false}
-      canManageAppointments={false}
       canReadQueue={false}
       canReadClinical={false}
       canOpenAdmissions

@@ -2,7 +2,7 @@ export interface OverviewRoleGuidanceCapabilities {
   canReadPatients?: boolean;
   canRegisterPatients?: boolean;
   canReadAppointments?: boolean;
-  canManageAppointments?: boolean;
+  canPublishAvailability?: boolean;
   canReadQueue?: boolean;
   canReadClinical?: boolean;
   canOpenAdmissions?: boolean;
@@ -28,7 +28,7 @@ const ROLE_GUIDANCE: Record<string, string> = {
 function availableWorkAreas(capabilities: OverviewRoleGuidanceCapabilities): string[] {
   const areas: string[] = [];
   if (capabilities.canReadPatients || capabilities.canRegisterPatients) areas.push("Patient desk");
-  if (capabilities.canReadAppointments || capabilities.canManageAppointments) areas.push("appointment coordination");
+  if (capabilities.canReadAppointments || capabilities.canPublishAvailability) areas.push("appointment coordination");
   if (capabilities.canReadClinical) areas.push("clinical care");
   if (capabilities.canOpenAdmissions) areas.push("IPD admission requests");
   if (capabilities.canReadQueue) areas.push("queue operations");
