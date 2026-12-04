@@ -347,6 +347,41 @@ describe("BillingWorkspace automatic visit loading", () => {
     expect(listQueueMock).not.toHaveBeenCalled();
   });
 
+  it("shows the invoice step as checking while the existing invoice lookup is pending", async () => {
+    let completeLookup: ((invoice: BillingInvoice) => void) | undefined;
+    getInvoiceMock.mockImplementation(() => new Promise<BillingInvoice>(resolve => {
+      completeLookup = resolve;
+    }));
+    listQueueMock.mockResolvedValue({
+      items: [billableVisit],
+      page: 1,
+      pageSize: 50,
+      totalCount: 1,
+      totalPages: 1
+    });
+
+    renderBilling({
+      preferredDepartmentId: departmentA.id,
+      permissions: ["billing.invoice.read", "billing.invoice.manage"],
+      isActive: false
+    });
+    const journey = screen.getByRole("region", { name: "Your billing workflow" });
+    fireEvent.click(screen.getByRole("button", { name: "Load billable visits" }));
+    const visitSelect = await screen.findByLabelText("In-progress or completed visit");
+    fireEvent.change(visitSelect, { target: { value: billableVisit.id } });
+
+    await waitFor(() => expect(getInvoiceMock).toHaveBeenCalled());
+    expect(within(journey).getByRole("listitem", {
+      name: /Step 3: Review or issue the invoice\\. Checking/
+    })).toBeInTheDocument();
+
+    completeLookup?.(operationalInvoice);
+    expect(await screen.findByRole("heading", { name: operationalInvoice.invoiceNumber })).toBeInTheDocument();
+    await waitFor(() => expect(within(journey).getByRole("listitem", {
+      name: /Step 3: Review or issue the invoice\\. Complete/
+    })).toBeInTheDocument());
+  });
+
   it("guides a cashier through visit, invoice and payment without exposing patient identity", async () => {
     listQueueMock.mockResolvedValue({
       items: [billableVisit],
