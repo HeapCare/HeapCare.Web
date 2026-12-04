@@ -159,8 +159,11 @@ export function resolveDefaultWorkspaceSection(
   if (allowedSections.length === 0) return "";
 
   const has = (permission: string) => effectivePermissions.includes(permission);
+  const hasAny = (...permissions: string[]) => permissions.some(has);
   const canOpen = (section: string) => allowedSections.includes(section);
 
+  // Retain the explicit defaults for the built-in roles. A base role can have
+  // several workspaces, but the first destination should still match its daily job.
   if (primaryRoleCode === "PatientRegistrar" && canOpen("reception")) {
     return "reception";
   }
@@ -191,6 +194,62 @@ export function resolveDefaultWorkspaceSection(
   }
 
   if (primaryRoleCode === "FacilityViewer" && canOpen("overview")) {
+    return "overview";
+  }
+
+  // Custom and multi-role memberships use the effective permissions for the
+  // selected hospital/department. Prefer a concrete daily task over the static
+  // module order in App.tsx. This only chooses a starting page; it never adds an
+  // allowed section or replaces server-side authorization.
+  if (has("encounter.read") && canOpen("clinical")) {
+    return "clinical";
+  }
+
+  if (
+    hasAny("inpatient.read", "inpatient.admission.approve", "inpatient.admission.request") &&
+    canOpen("admissions")
+  ) {
+    return "admissions";
+  }
+
+  if (has("patient.read") && canOpen("reception")) {
+    return "reception";
+  }
+
+  if (has("patient.register") && canOpen("patient-registration")) {
+    return "patient-registration";
+  }
+
+  if (
+    hasAny("appointment.read", "appointment.manage", "availability.manage") &&
+    canOpen("appointment-management")
+  ) {
+    return "appointment-management";
+  }
+
+  if (hasAny("queue.read", "queue.manage") && canOpen("queue")) {
+    return "queue";
+  }
+
+  if (
+    hasAny("billing.invoice.read", "billing.invoice.manage", "billing.report.read") &&
+    canOpen("billing")
+  ) {
+    return "billing";
+  }
+
+  if (hasAny("staff.read", "staff.manage") && canOpen("staff-management")) {
+    return "staff-management";
+  }
+
+  if (has("facility.write") && canOpen("facilities")) {
+    return "facilities";
+  }
+
+  if (
+    (has("membership.manage") || has("facility.read")) &&
+    canOpen("overview")
+  ) {
     return "overview";
   }
 
