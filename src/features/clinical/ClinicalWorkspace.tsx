@@ -1,6 +1,7 @@
 import { useEffect,useRef,useState } from "react";
 import { ActionPrerequisiteHint } from "../../components/ActionPrerequisiteHint";
 import { ClinicalJourneyGuide } from "./ClinicalJourneyGuide";
+import { MyAppointmentsPreview } from "./MyAppointmentsPreview";
 import { ClinicalQueueRow } from "./ClinicalQueueRow";
 import { PatientHistoryTimeline } from "./PatientHistoryTimeline";
 import { HistoricalEncounterNote } from "./HistoricalEncounterNote";
@@ -40,7 +41,10 @@ interface ClinicalWorkspaceProps {
   permissions: string[];
   isActive?: boolean;
   preferredDepartmentId: string;
+  preferredBusinessDate?: string;
+  timeZoneId?: string;
   onDepartmentChange: (departmentId: string) => void;
+  onBusinessDateChange?: (businessDate: string) => void;
   onBusyChange: (busy: boolean) => void;
   onAdmissionRequestEncounterChange?: (encounter: Pick<OpdEncounter, "id" | "status"> | null) => void;
 }
@@ -64,9 +68,9 @@ const localDateToday = () => {
   ].join("-");
 };
 
-export function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,departments,departmentsLoading,permissions,isActive=true,preferredDepartmentId,onDepartmentChange,onBusyChange,onAdmissionRequestEncounterChange}:ClinicalWorkspaceProps) {
+export function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,departments,departmentsLoading,permissions,isActive=true,preferredDepartmentId,preferredBusinessDate="",timeZoneId="Asia/Kolkata",onDepartmentChange,onBusinessDateChange=()=>{},onBusyChange,onAdmissionRequestEncounterChange}:ClinicalWorkspaceProps) {
   const [departmentId,setDepartmentId]=useState("");
-  const [queueDate,setQueueDate]=useState(localDateToday());
+  const [queueDate,setQueueDate]=useState(preferredBusinessDate || localDateToday());
   const [queue,setQueue]=useState<QueueEntry[]>([]);
   const [queueLoaded,setQueueLoaded]=useState(false);
   const [loadingQueue,setLoadingQueue]=useState(false);
@@ -110,6 +114,7 @@ export function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,depar
   const [amendmentContent,setAmendmentContent]=useState("");
 
   useEffect(()=>{setDepartmentId(current=>departments.some(x=>x.id===preferredDepartmentId)?preferredDepartmentId:departments.some(x=>x.id===current)?current:departments.length===1?departments[0].id:"");},[departments,preferredDepartmentId]);
+  useEffect(()=>{if(preferredBusinessDate&&preferredBusinessDate!==queueDate)setQueueDate(preferredBusinessDate);},[preferredBusinessDate,queueDate]);
 
   useEffect(()=>{
     if(!encounter||!identityConfirmed||!clinicalPatient||clinicalPatient.id!==encounter.patientId){
@@ -502,10 +507,21 @@ export function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,depar
       canSignEncounter={canSignEncounter}
       canRequestInpatientAdmission={canRequestInpatientAdmission}
     />
+    {permissions.includes("appointment.read") && <MyAppointmentsPreview
+      baseUrl={baseUrl}
+      accessToken={accessToken}
+      tenantId={tenantId}
+      hospitalId={hospitalId}
+      departmentId={departmentId}
+      departmentName={departments.find(item=>item.id===departmentId)?.name ?? ""}
+      businessDate={queueDate}
+      timeZoneId={timeZoneId}
+      isActive={isActive}
+    />}
     <div className="search-panel clinical-panel">
       <div className="appointment-grid">
         <div><label htmlFor="clinical-department">Department</label><select id="clinical-department" value={departmentId} onChange={e=>{setDepartmentId(e.target.value);onDepartmentChange(e.target.value);setQueue([]);setQueueLoaded(false);setQueueError("");clearEncounterContext();}} disabled={actionBusy||loadingQueue}><option value="">Select department</option>{departments.map(d=><option key={d.id} value={d.id}>{d.name}{d.code?" · "+d.code:""}</option>)}</select></div>
-        <div><label htmlFor="clinical-queue-date">Queue date</label><input id="clinical-queue-date" type="date" value={queueDate} onChange={e=>{setQueueDate(e.target.value);setQueue([]);setQueueLoaded(false);setQueueError("");clearEncounterContext();}} disabled={actionBusy||loadingQueue}/></div>
+        <div><label htmlFor="clinical-queue-date">Queue date</label><input id="clinical-queue-date" type="date" value={queueDate} onChange={e=>{setQueueDate(e.target.value);onBusinessDateChange(e.target.value);setQueue([]);setQueueLoaded(false);setQueueError("");clearEncounterContext();}} disabled={actionBusy||loadingQueue}/></div>
       </div>
       {clinicalQueuePrerequisite && <ActionPrerequisiteHint id="clinical-queue-prerequisite">{clinicalQueuePrerequisite}</ActionPrerequisiteHint>}<div className="registration-actions"><button type="button" aria-describedby={clinicalQueuePrerequisite ? "clinical-queue-prerequisite" : undefined} onClick={refreshQueue} disabled={!departmentId||loadingQueue||actionBusy}>{loadingQueue?"Loading clinical queue…":"Refresh clinical queue"}</button></div>
       <p className="helper-text">The queue view contains operational tokens only. Patient identity and clinical details are not exposed in queue rows.</p>
