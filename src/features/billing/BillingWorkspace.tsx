@@ -60,6 +60,7 @@ export function BillingWorkspace({baseUrl,accessToken,tenantId,hospitalId,hospit
   const [receiptLoadingId,setReceiptLoadingId]=useState("");
   const [dailyReport,setDailyReport]=useState<DailyCollectionReport|null>(null);
   const [loading,setLoading]=useState(false);
+  const [invoiceLookupLoading,setInvoiceLookupLoading]=useState(false);
   const [error,setError]=useState("");
   const [success,setSuccess]=useState("");
   const [serviceCode,setServiceCode]=useState("");
@@ -102,7 +103,7 @@ export function BillingWorkspace({baseUrl,accessToken,tenantId,hospitalId,hospit
   },[baseUrl,accessToken,tenantId,hospitalId,canReadInvoice]);
 
   useEffect(()=>{
-    setInvoice(null);setReceipt(null);setPayments([]);setQuantities({});setSelectedQueueEntryId("");setQueueEntries([]);setVisitsLoaded(false);
+    setInvoice(null);setReceipt(null);setPayments([]);setQuantities({});setSelectedQueueEntryId("");setQueueEntries([]);setVisitsLoaded(false);setInvoiceLookupLoading(false);
   },[departmentId,businessDate]);
 
   useEffect(()=>{
@@ -119,12 +120,12 @@ export function BillingWorkspace({baseUrl,accessToken,tenantId,hospitalId,hospit
     setSuccess("");
 
     if(!selectedQueueEntryId||!canReadInvoice){
-      setLoading(false);
+      setLoading(false);setInvoiceLookupLoading(false);
       return;
     }
 
     let active=true;
-    setLoading(true);
+    setLoading(true);setInvoiceLookupLoading(true);
     getInvoiceForVisit(baseUrl,accessToken,tenantId,hospitalId,selectedQueueEntryId)
       .then(async value=>{
         if(!active)return;
@@ -137,7 +138,7 @@ export function BillingWorkspace({baseUrl,accessToken,tenantId,hospitalId,hospit
         if(error instanceof ApiError&&error.status===404){setInvoice(null);setPayments([]);return;}
         setError(errorMessage(error));
       })
-      .finally(()=>{if(active)setLoading(false);});
+      .finally(()=>{if(active){setLoading(false);setInvoiceLookupLoading(false);}});
     return ()=>{active=false;};
   },[baseUrl,accessToken,tenantId,hospitalId,selectedQueueEntryId,canReadInvoice]);
 
@@ -313,7 +314,7 @@ export function BillingWorkspace({baseUrl,accessToken,tenantId,hospitalId,hospit
         ? `Invoice ${invoice.invoiceNumber} · ${invoice.status.replace(/([a-z0-9])([A-Z])/g, "$1 $2")}.`
         : !selectedQueueEntryId
           ? "Select an eligible OPD visit before reviewing or issuing its invoice."
-          : loading
+          : invoiceLookupLoading
             ? "Checking whether an invoice already exists for the selected visit."
             : canManageInvoice
               ? "Review the active service items and quantities, then issue the operational invoice."
@@ -326,7 +327,7 @@ export function BillingWorkspace({baseUrl,accessToken,tenantId,hospitalId,hospit
       status: invoice
         ? "Complete"
         : selectedQueueEntryId
-          ? canManageInvoice ? "Next step" : "Access needed"
+          ? invoiceLookupLoading ? "Checking" : canManageInvoice ? "Next step" : "Access needed"
           : "Waiting"
     },
     {
