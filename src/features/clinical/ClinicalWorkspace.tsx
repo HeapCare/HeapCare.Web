@@ -208,7 +208,6 @@ export function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,depar
       if(!cancelled&&requestVersion===prescriptionHistoryRequestVersion.current){
         setPrescriptionHistoryError(getErrorMessage(error));
         setPrescriptionHistoryRetryableError(isRetryableClinicalReadError(error));
-        setPrescriptionHistoryRetryableError(isRetryableClinicalReadError(error));
       }
     }).finally(()=>{
       if(!cancelled&&requestVersion===prescriptionHistoryRequestVersion.current){
