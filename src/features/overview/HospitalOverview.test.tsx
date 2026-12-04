@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError, getDailyCollectionReport, getPatientIdentifierPolicy, listAppointments, listBillingServiceItems, listQueue, listStaffProfiles, listTenantMemberships } from "../../api/heapcare";
 import { HospitalOverview } from "./HospitalOverview";
+import { getBusinessDate } from "../../utils/businessDate";
 
 vi.mock("../../api/heapcare", () => ({
   ApiError: class ApiError extends Error {
@@ -304,6 +305,35 @@ describe("hospital operations overview", () => {
     expect(screen.queryByRole("region", { name: "Department activity" })).not.toBeInTheDocument();
     expect(appointments).not.toHaveBeenCalled();
     expect(queue).not.toHaveBeenCalled();
+  });
+
+  it("resets the default business date when the selected hospital timezone changes", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-03T00:30:00.000Z"));
+    try {
+      const { rerender } = render(<HospitalOverview {...props} />);
+      const businessDate = screen.getByLabelText("Business date");
+      expect(businessDate).toHaveValue("2026-12-03");
+
+      fireEvent.change(businessDate, { target: { value: "2026-11-30" } });
+      expect(businessDate).toHaveValue("2026-11-30");
+
+      rerender(<HospitalOverview
+        {...props}
+        hospitalId="hospital-2"
+        timeZoneId="America/Los_Angeles"
+      />);
+      expect(businessDate).toHaveValue("2026-12-02");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("does not use the browser-local calendar date for a hospital business date", () => {
+    const instant = new Date("2026-12-03T00:30:00.000Z");
+    expect(getBusinessDate(instant, "Asia/Kolkata")).toBe("2026-12-03");
+    expect(getBusinessDate(instant, "America/Los_Angeles")).toBe("2026-12-02");
+    expect(getBusinessDate(instant, "UTC")).toBe("2026-12-03");
   });
 
 });

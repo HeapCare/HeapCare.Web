@@ -1,4 +1,4 @@
-import { useCallback,useEffect,useState } from "react";
+import { useCallback,useEffect,useRef,useState } from "react";
 import type { FormEvent } from "react";
 import { Link,Route,Routes,useLocation,useNavigate } from "react-router-dom";
 import type { User } from "oidc-client-ts";
@@ -17,6 +17,7 @@ import { InpatientAdmissionRequestPanel } from "../features/clinical/InpatientAd
 import { InpatientAdmissionDesk } from "../features/inpatient/InpatientAdmissionDesk";
 import { FacilityManagement } from "../features/facilities/FacilityManagement";
 import { PatientIdentifierPolicyManagement } from "../features/reception/PatientIdentifierPolicyManagement";
+import { getTodayBusinessDate } from "../utils/businessDate";
 import { TenantMembershipManagement } from "../features/memberships/TenantMembershipManagement";
 import { TenantRoleManagement } from "../features/memberships/TenantRoleManagement";
 import { PlatformTenantManagement } from "../features/platform/PlatformTenantManagement";
@@ -59,7 +60,7 @@ import {
 
 const apiBaseUrl = import.meta.env.VITE_API_BASE_URL as string | undefined;
 const localPlatformBootstrapEnabled = import.meta.env.VITE_ENABLE_PLATFORM_BOOTSTRAP === "true";
-const localDateToday = () => { const d=new Date(); return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-"); };
+const DEFAULT_HOSPITAL_TIME_ZONE = "Asia/Kolkata";
 
 function Callback() {
   const navigate = useNavigate();
@@ -149,7 +150,8 @@ function Workspace() {
   // In-memory patient shortcuts are intentionally not persisted to browser storage.
   const [openPatientWorkspaces,setOpenPatientWorkspaces] = useState<Patient[]>([]);
 
-  const [appointmentDate,setAppointmentDate] = useState(localDateToday());
+  const [hospitalTimeZone,setHospitalTimeZone] = useState(DEFAULT_HOSPITAL_TIME_ZONE);
+  const [appointmentDate,setAppointmentDate] = useState(() => getTodayBusinessDate(DEFAULT_HOSPITAL_TIME_ZONE));
   const [availabilitySessions,setAvailabilitySessions] = useState<AvailabilitySession[]>([]);
   const [availabilityLoading,setAvailabilityLoading] = useState(false);
   const [availabilityError,setAvailabilityError] = useState("");
@@ -172,8 +174,8 @@ function Workspace() {
   const [queueActionError,setQueueActionError] = useState("");
   const [queueActionLoadingId,setQueueActionLoadingId] = useState("");
   const [queueActionReason,setQueueActionReason] = useState("");
-  const [queueDate,setQueueDate] = useState(localDateToday());
-  const [hospitalTimeZone,setHospitalTimeZone] = useState("Asia/Kolkata");
+  const [queueDate,setQueueDate] = useState(() => getTodayBusinessDate(DEFAULT_HOSPITAL_TIME_ZONE));
+  const businessDateContext = useRef({ hospitalId: selectedHospitalId, timeZoneId: hospitalTimeZone });
   const [clinicalBusy,setClinicalBusy] = useState(false);
   const [facilityBusy,setFacilityBusy] = useState(false);
   const [appointmentManagementBusy,setAppointmentManagementBusy] = useState(false);
@@ -211,6 +213,21 @@ function Workspace() {
     hospitalId: string;
     accessToken: string;
   } | null>(null);
+  useEffect(() => {
+    if (
+      businessDateContext.current.hospitalId === selectedHospitalId &&
+      businessDateContext.current.timeZoneId === hospitalTimeZone
+    ) return;
+
+    businessDateContext.current = {
+      hospitalId: selectedHospitalId,
+      timeZoneId: hospitalTimeZone
+    };
+    const businessDate = getTodayBusinessDate(hospitalTimeZone);
+    setAppointmentDate(businessDate);
+    setQueueDate(businessDate);
+  }, [selectedHospitalId, hospitalTimeZone]);
+
   const departmentIssuer = String(user?.profile.iss ?? "");
   const departmentSubject = String(user?.profile.sub ?? "");
   const departmentSelectionKey = user && selectedTenantId && selectedHospitalId && departmentIssuer && departmentSubject
