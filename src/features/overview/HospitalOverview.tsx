@@ -391,7 +391,7 @@ export function HospitalOverview({
     canReadPatients,
     canRegisterPatients,
     canReadAppointments,
-    canManageAppointments,
+    canPublishAvailability,
     canReadQueue,
     canReadClinical,
     canOpenAdmissions,
