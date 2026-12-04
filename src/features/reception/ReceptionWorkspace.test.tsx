@@ -56,6 +56,33 @@ describe("ReceptionWorkspace", () => {
     expect(props.onSearch).toHaveBeenCalledWith();
   });
 
+  it("offers registration after no search matches only when registration permission is present", () => {
+    renderWorkspace({
+      hasSearched: true,
+      patientTotal: 0,
+      patientTotalPages: 0,
+      patients: [],
+      canRegisterPatients: true
+    });
+
+    expect(screen.getByText("No matching patients were found.")).toBeInTheDocument();
+    expect(screen.getByText("Before saving a new record, the registration flow will ask you to review possible duplicate patients.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Register a new patient" })).toHaveAttribute("href", "/patient-registration#patient-registration");
+  });
+
+  it("does not offer registration from empty results to a read-only patient-search user", () => {
+    renderWorkspace({
+      hasSearched: true,
+      patientTotal: 0,
+      patientTotalPages: 0,
+      patients: [],
+      canRegisterPatients: false
+    });
+
+    expect(screen.getByText("No matching patients were found.")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Register a new patient" })).not.toBeInTheDocument();
+  });
+
   it("shows the outpatient journey and only permitted next actions", () => {
     renderWorkspace({
       selectedPatientId: "patient-1",

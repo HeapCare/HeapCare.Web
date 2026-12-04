@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { PatientSearchResults } from "./PatientSearchResults";
 import type { Appointment, Patient, QueueEntry } from "../../api/heapcare";
 import { PatientJourneyProgress } from "../patientJourney/PatientJourneyProgress";
@@ -125,7 +126,13 @@ export function ReceptionWorkspace({
         <p className="helper-text">{patientSearchMode === "mrn" ? "Exact MRN lookup is limited to the selected hospital and requires patient identifier read permission." : "Search is limited to the selected hospital. Results are not stored in browser storage."}</p>
         {searchError && <p className="inline-error" role="alert">{searchError}</p>}
         {hasSearched && <p className="result-count" role="status">Showing {patientTotal === 0 ? 0 : (patientPage - 1) * 25 + 1}–{Math.min(patientPage * 25,patientTotal)} of {patientTotal} matching patients</p>}
-        {hasSearched && patients.length === 0 && <p className="inline-status">No matching patients were found.</p>}
+        {hasSearched && patients.length === 0 && <>
+          <p className="inline-status" role="status">No matching patients were found.</p>
+          {canRegisterPatients && <div className="reception-no-match-next-step">
+            <p>Before saving a new record, the registration flow will ask you to review possible duplicate patients.</p>
+            <Link className="button button-secondary" to="/patient-registration#patient-registration">Register a new patient</Link>
+          </div>}
+        </>}
         {patients.length > 0 && <PatientSearchResults
           patients={patients}
           selectedPatientId={selectedPatientId}
