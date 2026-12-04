@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getOverviewStartActions } from "./overviewStartActions";
+import { getOverviewStartActionGroups, getOverviewStartActions } from "./overviewStartActions";
 import type { OverviewWorkspaceCapabilities } from "./overviewStartActions";
 
 const allCapabilities: OverviewWorkspaceCapabilities = {
@@ -46,6 +46,50 @@ describe("getOverviewStartActions", () => {
       canManageMemberships: false
     });
     expect(actions.map(action => action.id)).toEqual(["clinical", "billing"]);
+  });
+
+  it("keeps every permitted HospitalAdmin shortcut visible across both Overview groups", () => {
+    const groups = getOverviewStartActionGroups("HospitalAdmin", allCapabilities);
+    const dailyWork = groups.find(group => group.id === "daily-work");
+    const administration = groups.find(group => group.id === "administration");
+
+    expect(dailyWork?.actions.map(action => action.id)).toEqual([
+      "patient-search",
+      "patient-registration",
+      "appointments",
+      "queue",
+      "ipd-admissions",
+      "billing",
+      "clinical"
+    ]);
+    expect(administration?.actions.map(action => action.id)).toEqual([
+      "setup",
+      "facilities",
+      "staff",
+      "memberships"
+    ]);
+    expect(groups.flatMap(group => group.actions)).toHaveLength(11);
+    expect(dailyWork?.recommendedActionId).toBeUndefined();
+    expect(administration?.recommendedActionId).toBe("setup");
+  });
+
+  it("does not create a group or shortcut when no corresponding capability is assigned", () => {
+    const groups = getOverviewStartActionGroups("CustomRole", {
+      ...allCapabilities,
+      canReadPatients: false,
+      canRegisterPatients: false,
+      canReadAppointments: false,
+      canPublishAvailability: false,
+      canReadQueue: false,
+      canReadClinical: false,
+      canOpenAdmissions: false,
+      canReadBilling: false,
+      canReadFacilities: false,
+      canReadStaff: false,
+      canManageMemberships: false
+    });
+
+    expect(groups).toEqual([]);
   });
 
   it("does not suggest tenant-scoped workspaces to a PlatformOperator", () => {

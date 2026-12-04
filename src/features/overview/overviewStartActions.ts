@@ -156,16 +156,14 @@ const ADMINISTRATION_ACTION_IDS = new Set(["facilities", "staff", "memberships",
  */
 export function getOverviewStartActionGroups(
   primaryRole: string,
-  capabilities: OverviewWorkspaceCapabilities,
-  maximumPerGroup = 4
+  capabilities: OverviewWorkspaceCapabilities
 ): OverviewStartActionGroup[] {
+  // The grouped Overview is the primary discoverability surface. Never truncate
+  // a permissioned action: larger organizations and multi-capability roles may
+  // legitimately have more than four daily-work shortcuts.
   const available = getOverviewStartActions(primaryRole, capabilities, Number.MAX_SAFE_INTEGER);
-  const dailyWork = available
-    .filter(action => !ADMINISTRATION_ACTION_IDS.has(action.id))
-    .slice(0, Math.max(0, maximumPerGroup));
-  const administration = available
-    .filter(action => ADMINISTRATION_ACTION_IDS.has(action.id))
-    .slice(0, Math.max(0, maximumPerGroup));
+  const dailyWork = available.filter(action => !ADMINISTRATION_ACTION_IDS.has(action.id));
+  const administration = available.filter(action => ADMINISTRATION_ACTION_IDS.has(action.id));
   const recommendedActionId = available[0]?.id;
 
   return [
