@@ -182,6 +182,12 @@ export function resolveDefaultWorkspaceSection(
   const hasAny = (...permissions: string[]) => permissions.some(has);
   const canOpen = (section: string) => allowedSections.includes(section);
 
+  // Platform operators start at the separate control plane even when they also
+  // hold tenant-scoped permissions. This changes navigation only, never access.
+  if (primaryRoleCode === "PlatformOperator" && canOpen("platform-tenants")) {
+    return "platform-tenants";
+  }
+
   // Retain the explicit defaults for the built-in roles. A base role can have
   // several workspaces, but the first destination should still match its daily job.
   if (primaryRoleCode === "PatientRegistrar" && canOpen("reception")) {
