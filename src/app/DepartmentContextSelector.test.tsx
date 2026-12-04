@@ -28,6 +28,39 @@ describe("DepartmentContextSelector", () => {
     expect(onChange).toHaveBeenCalledWith("department-cardiology");
   });
 
+  it("explains the department prerequisite when multiple departments need a choice", () => {
+    render(
+      <DepartmentContextSelector
+        departments={departments}
+        selectedDepartmentId=""
+        loading={false}
+        disabled={false}
+        onChange={vi.fn()}
+      />
+    );
+
+    expect(screen.getByRole("combobox", { name: "Working department" })).toHaveValue("");
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Choose a working department to load department-specific appointments, queue and clinical work."
+    );
+    expect(screen.getByRole("status")).toHaveTextContent("You can change it whenever you switch tasks.");
+  });
+
+  it("does not show the selection prerequisite when a department is already selected", () => {
+    render(
+      <DepartmentContextSelector
+        departments={departments}
+        selectedDepartmentId="department-medicine"
+        loading={false}
+        disabled={false}
+        onChange={vi.fn()}
+      />
+    );
+
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    expect(screen.getByText(/Choose a different department inside a workspace/)).toBeInTheDocument();
+  });
+
   it("keeps the selector disabled while departments are loading", () => {
     render(
       <DepartmentContextSelector
