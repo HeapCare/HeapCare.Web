@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   ApiError, cancelAppointment, createAvailabilitySession, listAppointments, listAvailabilitySessions, listStaffProfiles
@@ -96,10 +96,15 @@ describe("appointment management workspace", () => {
           preferredDepartmentId="department-1"
         />
       );
-      fireEvent.click(screen.getByRole("button", { name: "Load appointments" }));
-      const reschedule = await screen.findByRole("button", { name: "Reschedule" });
-      fireEvent.click(reschedule);
-      expect(await screen.findByLabelText("New local date")).toHaveAttribute("min", "2026-12-03");
+      await act(async () => {
+        fireEvent.click(screen.getByRole("button", { name: "Load appointments" }));
+        await Promise.resolve();
+      });
+      await act(async () => {
+        fireEvent.click(screen.getByRole("button", { name: "Reschedule" }));
+        await Promise.resolve();
+      });
+      expect(screen.getByLabelText("New local date")).toHaveAttribute("min", "2026-12-03");
       expect(screen.getByLabelText("New local date")).toHaveValue("2026-12-03");
     } finally {
       vi.useRealTimers();
