@@ -4,6 +4,7 @@ import {
   listBillingServiceItems, listQueue, listStaffProfiles, listTenantMemberships
 } from "../../api/heapcare";
 import type { Appointment, DailyCollectionReport, Department, QueueEntry } from "../../api/heapcare";
+import { getTodayBusinessDate } from "../../utils/businessDate";
 import { getOverviewStartActions } from "./overviewStartActions";
 import { getOverviewRoleGuidance } from "./overviewRoleGuidance";
 import { getOverviewSetupRecommendation, type SetupCheck, type SetupCheckState } from "./overviewSetupRecommendation";
@@ -36,10 +37,6 @@ interface Props {
   isActive?: boolean;
 }
 
-const today = () => {
-  const date = new Date();
-  return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, "0"), String(date.getDate()).padStart(2, "0")].join("-");
-};
 const currency = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 });
 
 
@@ -83,7 +80,8 @@ export function HospitalOverview({
   canReadFacilities, canReadIdentifierPolicy, canReadBillingCatalogue, canManageMemberships, isActive = false
 }: Props) {
   const [departmentId, setDepartmentId] = useState("");
-  const [date, setDate] = useState(today());
+  const [date, setDate] = useState(() => getTodayBusinessDate(timeZoneId));
+  const dateContext = useRef({ hospitalId, timeZoneId });
   const [appointmentCount, setAppointmentCount] = useState<number | null>(null);
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [queueCount, setQueueCount] = useState<number | null>(null);
@@ -105,6 +103,16 @@ export function HospitalOverview({
         ? current
         : departments.length === 1 ? departments[0].id : "");
   }, [departments, hospitalId, preferredDepartmentId]);
+
+  useEffect(() => {
+    if (
+      dateContext.current.hospitalId === hospitalId &&
+      dateContext.current.timeZoneId === timeZoneId
+    ) return;
+
+    dateContext.current = { hospitalId, timeZoneId };
+    setDate(getTodayBusinessDate(timeZoneId));
+  }, [hospitalId, timeZoneId]);
 
   async function refresh() {
     const sequence = ++requestSequence.current;
