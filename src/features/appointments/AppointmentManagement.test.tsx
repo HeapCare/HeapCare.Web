@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   ApiError, cancelAppointment, createAvailabilitySession, listAppointments, listAvailabilitySessions, listStaffProfiles
@@ -34,6 +34,7 @@ const baseProps = {
   accessToken: "token",
   tenantId: "tenant-1",
   hospitalId: "hospital-1",
+  hospitalTimeZoneId: "Asia/Kolkata",
   departments,
   departmentsLoading: false,
   preferredDepartmentId: "",
@@ -61,6 +62,53 @@ describe("appointment management workspace", () => {
     vi.resetAllMocks();
     list.mockResolvedValue(page);
     listAvailability.mockResolvedValue({ items: [rescheduleSession], page: 1, pageSize: 50, totalCount: 1, totalPages: 1 });
+  });
+
+  it("uses the hospital business date for publishing, list and reschedule defaults", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-02T19:00:00.000Z"));
+    try {
+      listStaff.mockResolvedValue({ items: [], page: 1, pageSize: 100, totalCount: 0, totalPages: 0 });
+      render(
+        <AppointmentManagement
+          {...baseProps}
+          canPublishAvailability
+          preferredDepartmentId="department-1"
+        />
+      );
+
+      expect(screen.getByLabelText("Local date")).toHaveValue("2026-12-03");
+      expect(screen.getByLabelText("From local date")).toHaveValue("2026-12-03");
+      expect(screen.getByLabelText("To local date")).toHaveValue("2026-12-03");
+      expect(screen.getByLabelText("Hospital time zone")).toHaveValue("Asia/Kolkata");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("uses the hospital business date as the minimum when rescheduling", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-02T19:00:00.000Z"));
+    try {
+      render(
+        <AppointmentManagement
+          {...baseProps}
+          preferredDepartmentId="department-1"
+        />
+      );
+      await act(async () => {
+        fireEvent.click(screen.getByRole("button", { name: "Load appointments" }));
+        await Promise.resolve();
+      });
+      await act(async () => {
+        fireEvent.click(screen.getByRole("button", { name: "Reschedule" }));
+        await Promise.resolve();
+      });
+      expect(screen.getByLabelText("New local date")).toHaveAttribute("min", "2026-12-03");
+      expect(screen.getByLabelText("New local date")).toHaveValue("2026-12-03");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("lists appointments for the selected department and supports confirmed cancellation", async () => {

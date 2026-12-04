@@ -1442,11 +1442,12 @@ function Workspace() {
         </div>}
 
         {(canReadAppointments || canManageAppointments || canPublishAvailability) && selectedTenantId && selectedHospitalId && user && apiBaseUrl && <div className="workspace-route" hidden={activeSection !== "appointment-management"}><AppointmentManagement
-          key={`${selectedTenantId}:${selectedHospitalId}:${selectedDepartmentId}`}
+          key={`${selectedTenantId}:${selectedHospitalId}:${selectedDepartmentId}:${hospitalTimeZone}`}
           baseUrl={apiBaseUrl}
           accessToken={user.access_token}
           tenantId={selectedTenantId}
           hospitalId={selectedHospitalId}
+          hospitalTimeZoneId={hospitalTimeZone}
           departments={departments}
           departmentsLoading={departmentsLoading}
           preferredDepartmentId={selectedDepartmentId}
