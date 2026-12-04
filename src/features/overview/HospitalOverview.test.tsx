@@ -345,13 +345,34 @@ describe("hospital operations overview", () => {
     }
   });
 
-  it("does not query provider appointments when the linked staff assignment is outside the selected department or date", async () => {
+  it("does not query provider appointments when the linked staff assignment is outside the selected department", async () => {
     currentStaffContext.mockResolvedValue({
       staffProfileId: "staff-self",
       assignments: [{
         hospitalId: "hospital-1",
         departmentId: "department-2",
         effectiveFrom: "2026-01-01",
+        effectiveTo: null
+      }]
+    });
+    render(<HospitalOverview {...props} />);
+
+    const worklist = await screen.findByRole("region", { name: "My appointments" });
+    expect(await within(worklist).findByText(/No active staff assignment matches/)).toBeInTheDocument();
+    expect(appointments).toHaveBeenCalledTimes(1);
+    expect(appointments).not.toHaveBeenCalledWith(
+      expect.anything(), expect.anything(), expect.anything(), expect.anything(),
+      expect.anything(), expect.anything(), expect.anything(), expect.anything(), "staff-self"
+    );
+  });
+
+  it("does not query provider appointments when the staff assignment is not yet effective on the selected business date", async () => {
+    currentStaffContext.mockResolvedValue({
+      staffProfileId: "staff-self",
+      assignments: [{
+        hospitalId: "hospital-1",
+        departmentId: "department-1",
+        effectiveFrom: "2027-01-01",
         effectiveTo: null
       }]
     });
