@@ -152,7 +152,6 @@ describe("hospital operations overview", () => {
       primaryRole="CustomRole"
       canReadPatients={false}
       canRegisterPatients={false}
-      canManageAppointments={false}
       canReadAppointments={false}
       canReadQueue={false}
       canReadClinical={false}
@@ -171,7 +170,6 @@ describe("hospital operations overview", () => {
       canReadPatients={false}
       canRegisterPatients={false}
       canReadAppointments={false}
-      canManageAppointments={false}
       canReadQueue={false}
       canReadClinical={false}
       canOpenAdmissions
