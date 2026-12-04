@@ -309,9 +309,11 @@ export function getCurrentUserStaffContext(
 export function getHospitals(
   baseUrl: string,
   accessToken: string,
-  tenantId: string
+  tenantId: string,
+  page = 1
 ): Promise<Page<Hospital>> {
-  return getJson(baseUrl, "/api/v1/hospitals?page=1&pageSize=100", accessToken, tenantId);
+  const parameters = new URLSearchParams({ page: String(page), pageSize: "100" });
+  return getJson(baseUrl, `/api/v1/hospitals?${parameters.toString()}`, accessToken, tenantId);
 }
 
 export function listTenantMemberships(
@@ -935,8 +937,9 @@ export function getDailyCollectionReport(baseUrl:string,accessToken:string,tenan
   return getJson(baseUrl,`/api/v1/hospitals/${encodeURIComponent(hospitalId)}/billing/reports/daily-collection?${parameters.toString()}`,accessToken,tenantId);
 }
 
-export function listDepartments(baseUrl:string,accessToken:string,tenantId:string,hospitalId:string):Promise<Page<Department>> {
-  return getJson(baseUrl,`/api/v1/hospitals/${encodeURIComponent(hospitalId)}/departments?page=1&pageSize=100`,accessToken,tenantId);
+export function listDepartments(baseUrl:string,accessToken:string,tenantId:string,hospitalId:string,page=1):Promise<Page<Department>> {
+  const parameters=new URLSearchParams({page:String(page),pageSize:"100"});
+  return getJson(baseUrl,`/api/v1/hospitals/${encodeURIComponent(hospitalId)}/departments?${parameters.toString()}`,accessToken,tenantId);
 }
 
 export function getHospital(baseUrl:string,accessToken:string,tenantId:string,hospitalId:string):Promise<Hospital> {

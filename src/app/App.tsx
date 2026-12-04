@@ -23,14 +23,17 @@ import { TenantRoleManagement } from "../features/memberships/TenantRoleManageme
 import { PlatformTenantManagement } from "../features/platform/PlatformTenantManagement";
 import { PlatformOnboarding } from "../features/platform/PlatformOnboarding";
 import { DepartmentContextSelector } from "./DepartmentContextSelector";
-import { readWorkspaceSelection, resolveDefaultWorkspaceSection, resolveDepartmentSelection, resolveHospitalSelection, resolveTenantSelection, resolveTenantContextPermissions, writeWorkspaceSelection, WORKSPACE_TENANT_SELECTION_KEY, workspaceDepartmentSelectionKey, workspaceHospitalSelectionKey } from "./workspaceSelection";
+import { ContextDirectoryPagination } from "./ContextDirectoryPagination";
+import { mergeDirectoryItems, readWorkspaceSelection, resolveDefaultWorkspaceSection, resolveDepartmentSelection, resolveHospitalSelection, resolveTenantSelection, resolveTenantContextPermissions, writeWorkspaceSelection, WORKSPACE_TENANT_SELECTION_KEY, workspaceDepartmentSelectionKey, workspaceHospitalSelectionKey } from "./workspaceSelection";
 import { getCanonicalWorkspaceLocation, getRequestedWorkspaceSection, isWorkspaceModuleSection, isWorkspaceNavigationGroupActive, resolveAuthorizedWorkspaceSection } from "./workspaceRoutes";
 import type { WorkspaceNavigationGroup } from "./workspaceRoutes";
 import {
   ApiError,
   getCurrentUserTenantContexts,
   getPlatformOperatorStatus,
+  getHospital,
   getHospitals,
+  getDepartment,
   searchPatients,
   findPatientByMrn,
   checkPatientDuplicateCandidates,
@@ -119,6 +122,12 @@ function Workspace() {
   const [hospitals,setHospitals] = useState<Hospital[]>([]);
   const [hospitalsLoading,setHospitalsLoading] = useState(false);
   const [hospitalsError,setHospitalsError] = useState("");
+  const [hospitalPage,setHospitalPage] = useState(1);
+  const [hospitalTotalPages,setHospitalTotalPages] = useState(0);
+  const [hospitalTotalCount,setHospitalTotalCount] = useState(0);
+  const [hospitalsLoadingMore,setHospitalsLoadingMore] = useState(false);
+  const [hospitalPageError,setHospitalPageError] = useState("");
+  const hospitalDirectoryRequestId = useRef(0);
   const [selectedHospitalId,setSelectedHospitalId] = useState("");
   const [patientQuery,setPatientQuery] = useState("");
   const [patientSearchMode,setPatientSearchMode] = useState<"name"|"mrn">("name");
@@ -144,6 +153,12 @@ function Workspace() {
   const [departments,setDepartments] = useState<Department[]>([]);
   const [departmentsLoading,setDepartmentsLoading] = useState(false);
   const [departmentsError,setDepartmentsError] = useState("");
+  const [departmentPage,setDepartmentPage] = useState(1);
+  const [departmentTotalPages,setDepartmentTotalPages] = useState(0);
+  const [departmentTotalCount,setDepartmentTotalCount] = useState(0);
+  const [departmentsLoadingMore,setDepartmentsLoadingMore] = useState(false);
+  const [departmentPageError,setDepartmentPageError] = useState("");
+  const departmentDirectoryRequestId = useRef(0);
   const [selectedDepartmentId,setSelectedDepartmentId] = useState("");
   const [departmentListContextKey,setDepartmentListContextKey] = useState("");
   const [selectedPatient,setSelectedPatient] = useState<Patient|null>(null);
@@ -341,37 +356,76 @@ function Workspace() {
   },[user]);
 
   useEffect(() => {
+    const requestId = ++hospitalDirectoryRequestId.current;
     if (!user || !selectedTenantId || !apiBaseUrl) {
       setHospitals([]);
       setSelectedHospitalId("");
+      setHospitalPage(1);
+      setHospitalTotalPages(0);
+      setHospitalTotalCount(0);
+      setHospitalsLoading(false);
+      setHospitalsLoadingMore(false);
+      setHospitalPageError("");
       return;
     }
     let active = true;
     setHospitalsLoading(true);
+    setHospitalsLoadingMore(false);
     setHospitalsError("");
+    setHospitalPageError("");
     setSelectedHospitalId("");
     setPatients([]);
     setHasSearched(false);
-    getHospitals(apiBaseUrl,user.access_token,selectedTenantId)
-      .then(page => {
-        if (!active) return;
-        setHospitals(page.items);
+    getHospitals(apiBaseUrl,user.access_token,selectedTenantId,1)
+      .then(async page => {
+        if (!active || requestId !== hospitalDirectoryRequestId.current) return;
         const hospitalSelectionKey = workspaceHospitalSelectionKey(selectedTenantId);
-        const nextHospitalId = resolveHospitalSelection(page.items, readWorkspaceSelection(hospitalSelectionKey));
+        const storedHospitalId = readWorkspaceSelection(hospitalSelectionKey);
+        let nextHospitals = page.items;
+        let nextHospitalId = resolveHospitalSelection(page.items, storedHospitalId);
+
+        // Keep a saved hospital selection usable even when it lives beyond page one.
+        if (storedHospitalId && !page.items.some(hospital => hospital.id === storedHospitalId)) {
+          try {
+            const savedHospital = await getHospital(apiBaseUrl,user.access_token,selectedTenantId,storedHospitalId);
+            if (!active || requestId !== hospitalDirectoryRequestId.current) return;
+            nextHospitals = mergeDirectoryItems(page.items,[savedHospital]);
+            nextHospitalId = savedHospital.id;
+          } catch {
+            if (!active || requestId !== hospitalDirectoryRequestId.current) return;
+            nextHospitalId = resolveHospitalSelection(page.items, "");
+            setHospitalsError("Your saved hospital is no longer available in this membership. Select an available hospital.");
+          }
+        }
+
+        if (!active || requestId !== hospitalDirectoryRequestId.current) return;
+        setHospitals(nextHospitals);
+        setHospitalPage(page.page);
+        setHospitalTotalPages(page.totalPages);
+        setHospitalTotalCount(page.totalCount);
         setSelectedHospitalId(nextHospitalId);
         writeWorkspaceSelection(hospitalSelectionKey, nextHospitalId);
       })
-      .catch(error => { if (active) setHospitalsError(getErrorMessage(error)); })
-      .finally(() => { if (active) setHospitalsLoading(false); });
+      .catch(error => { if (active && requestId === hospitalDirectoryRequestId.current) setHospitalsError(getErrorMessage(error)); })
+      .finally(() => {
+        if (active && requestId === hospitalDirectoryRequestId.current) setHospitalsLoading(false);
+      });
     return () => { active = false; };
   },[user,selectedTenantId]);
 
 
   useEffect(() => {
+    const requestId = ++departmentDirectoryRequestId.current;
     if (!user || !apiBaseUrl || !selectedTenantId || !selectedHospitalId) {
       setDepartments([]);
       setSelectedDepartmentId("");
       setDepartmentListContextKey("");
+      setDepartmentPage(1);
+      setDepartmentTotalPages(0);
+      setDepartmentTotalCount(0);
+      setDepartmentsLoading(false);
+      setDepartmentsLoadingMore(false);
+      setDepartmentPageError("");
       return;
     }
     let active=true;
@@ -379,17 +433,47 @@ function Workspace() {
       ? selectedDepartmentId
       : "";
     const storedDepartmentId = departmentSelectionKey ? readWorkspaceSelection(departmentSelectionKey) : "";
+    const preferredDepartmentId = currentContextDepartmentId || storedDepartmentId;
     setDepartmentListContextKey("");
-    setDepartmentsLoading(true); setDepartmentsError("");
-    listDepartments(apiBaseUrl,user.access_token,selectedTenantId,selectedHospitalId)
-      .then(page=>{if(active){
-        const nextDepartmentId = resolveDepartmentSelection(page.items,currentContextDepartmentId,storedDepartmentId);
-        setDepartments(page.items);
+    setDepartmentsLoading(true);
+    setDepartmentsLoadingMore(false);
+    setDepartmentsError("");
+    setDepartmentPageError("");
+    listDepartments(apiBaseUrl,user.access_token,selectedTenantId,selectedHospitalId,1)
+      .then(async page => {
+        if (!active || requestId !== departmentDirectoryRequestId.current) return;
+        let nextDepartments = page.items;
+        let nextDepartmentId = resolveDepartmentSelection(page.items,currentContextDepartmentId,storedDepartmentId);
+
+        // A previously selected department may be on a later page. Rehydrate it
+        // through the same hospital-scoped API before deciding the context is stale.
+        if (preferredDepartmentId && !page.items.some(department => department.id === preferredDepartmentId)) {
+          try {
+            const savedDepartment = await getDepartment(
+              apiBaseUrl,user.access_token,selectedTenantId,selectedHospitalId,preferredDepartmentId
+            );
+            if (!active || requestId !== departmentDirectoryRequestId.current) return;
+            nextDepartments = mergeDirectoryItems(page.items,[savedDepartment]);
+            nextDepartmentId = savedDepartment.id;
+          } catch {
+            if (!active || requestId !== departmentDirectoryRequestId.current) return;
+            nextDepartmentId = resolveDepartmentSelection(page.items,"","");
+            setDepartmentsError("Your saved department is no longer available in this hospital context. Select an available department.");
+          }
+        }
+
+        if (!active || requestId !== departmentDirectoryRequestId.current) return;
+        setDepartments(nextDepartments);
+        setDepartmentPage(page.page);
+        setDepartmentTotalPages(page.totalPages);
+        setDepartmentTotalCount(page.totalCount);
         setSelectedDepartmentId(nextDepartmentId);
         setDepartmentListContextKey(departmentSelectionKey);
-      }})
-      .catch(error=>{if(active)setDepartmentsError(getErrorMessage(error));})
-      .finally(()=>{if(active)setDepartmentsLoading(false);});
+      })
+      .catch(error=>{if(active && requestId === departmentDirectoryRequestId.current)setDepartmentsError(getErrorMessage(error));})
+      .finally(()=>{
+        if(active && requestId === departmentDirectoryRequestId.current)setDepartmentsLoading(false);
+      });
     return ()=>{active=false;};
   },[user,selectedTenantId,selectedHospitalId,departmentSelectionKey]);
 
@@ -776,11 +860,17 @@ function Workspace() {
   }
 
   function clearDepartmentContext() {
+    departmentDirectoryRequestId.current += 1;
     setDepartments([]);
     setSelectedDepartmentId("");
     setDepartmentListContextKey("");
     setDepartmentsError("");
+    setDepartmentPage(1);
+    setDepartmentTotalPages(0);
+    setDepartmentTotalCount(0);
     setDepartmentsLoading(false);
+    setDepartmentsLoadingMore(false);
+    setDepartmentPageError("");
     setAdmissionRequestContext(null);
   }
 
@@ -826,11 +916,19 @@ function Workspace() {
 
   function changeTenant(tenantId: string) {
     if (tenantId === selectedTenantId) return;
+    hospitalDirectoryRequestId.current += 1;
+    departmentDirectoryRequestId.current += 1;
     writeWorkspaceSelection(WORKSPACE_TENANT_SELECTION_KEY, tenantId);
     setSelectedTenantId(tenantId);
     clearPatientWorkspaceContext();
     setSelectedHospitalId("");
     setHospitals([]);
+    setHospitalPage(1);
+    setHospitalTotalPages(0);
+    setHospitalTotalCount(0);
+    setHospitalsLoading(false);
+    setHospitalsLoadingMore(false);
+    setHospitalPageError("");
     clearDepartmentContext();
     setPatients([]);
     setPatientTotal(0);
@@ -844,6 +942,7 @@ function Workspace() {
   }
 
   function changeHospital(hospitalId: string) {
+    departmentDirectoryRequestId.current += 1;
     writeWorkspaceSelection(workspaceHospitalSelectionKey(selectedTenantId), hospitalId);
     setSelectedHospitalId(hospitalId);
     clearDepartmentContext();
@@ -858,6 +957,46 @@ function Workspace() {
     setSearchError("");
     clearRegistrationDraft();
   }
+
+  const loadMoreHospitals = useCallback(async () => {
+    if (!user || !apiBaseUrl || !selectedTenantId || hospitalsLoadingMore || hospitalPage >= hospitalTotalPages) return;
+    const requestId = hospitalDirectoryRequestId.current;
+    const nextPage = hospitalPage + 1;
+    setHospitalsLoadingMore(true);
+    setHospitalPageError("");
+    try {
+      const page = await getHospitals(apiBaseUrl,user.access_token,selectedTenantId,nextPage);
+      if (requestId !== hospitalDirectoryRequestId.current) return;
+      setHospitals(current => mergeDirectoryItems(current,page.items));
+      setHospitalPage(page.page);
+      setHospitalTotalPages(page.totalPages);
+      setHospitalTotalCount(page.totalCount);
+    } catch (error) {
+      if (requestId === hospitalDirectoryRequestId.current) setHospitalPageError(getErrorMessage(error));
+    } finally {
+      if (requestId === hospitalDirectoryRequestId.current) setHospitalsLoadingMore(false);
+    }
+  },[user?.access_token,selectedTenantId,hospitalsLoadingMore,hospitalPage,hospitalTotalPages]);
+
+  const loadMoreDepartments = useCallback(async () => {
+    if (!user || !apiBaseUrl || !selectedTenantId || !selectedHospitalId || departmentsLoadingMore || departmentPage >= departmentTotalPages) return;
+    const requestId = departmentDirectoryRequestId.current;
+    const nextPage = departmentPage + 1;
+    setDepartmentsLoadingMore(true);
+    setDepartmentPageError("");
+    try {
+      const page = await listDepartments(apiBaseUrl,user.access_token,selectedTenantId,selectedHospitalId,nextPage);
+      if (requestId !== departmentDirectoryRequestId.current) return;
+      setDepartments(current => mergeDirectoryItems(current,page.items));
+      setDepartmentPage(page.page);
+      setDepartmentTotalPages(page.totalPages);
+      setDepartmentTotalCount(page.totalCount);
+    } catch (error) {
+      if (requestId === departmentDirectoryRequestId.current) setDepartmentPageError(getErrorMessage(error));
+    } finally {
+      if (requestId === departmentDirectoryRequestId.current) setDepartmentsLoadingMore(false);
+    }
+  },[user?.access_token,selectedTenantId,selectedHospitalId,departmentsLoadingMore,departmentPage,departmentTotalPages]);
 
   function changeDepartment(departmentId: string) {
     if (departmentId === selectedDepartmentId) return;
@@ -1014,6 +1153,16 @@ function Workspace() {
               <option value="">Select a hospital</option>
               {hospitals.map(hospital => <option key={hospital.id} value={hospital.id}>{hospital.name}{hospital.code ? ` · ${hospital.code}` : ""}</option>)}
             </select>
+            <ContextDirectoryPagination
+              page={hospitalPage}
+              totalPages={hospitalTotalPages}
+              totalCount={hospitalTotalCount}
+              itemLabel="hospitals"
+              loading={hospitalsLoadingMore}
+              disabled={!selectedTenantId || hospitalsLoading || isWorkflowBusy}
+              error={hospitalPageError}
+              onLoadMore={() => void loadMoreHospitals()}
+            />
             <DepartmentContextSelector
               departments={departments}
               selectedDepartmentId={selectedDepartmentId}
@@ -1021,6 +1170,16 @@ function Workspace() {
               error={departmentsError}
               disabled={!selectedHospitalId || isWorkflowBusy}
               onChange={changeDepartment}
+            />
+            <ContextDirectoryPagination
+              page={departmentPage}
+              totalPages={departmentTotalPages}
+              totalCount={departmentTotalCount}
+              itemLabel="departments"
+              loading={departmentsLoadingMore}
+              disabled={!selectedHospitalId || departmentsLoading || isWorkflowBusy}
+              error={departmentPageError}
+              onLoadMore={() => void loadMoreDepartments()}
             />
           </div>
           {contextsLoading && <p className="inline-status" role="status">Loading your active tenant memberships…</p>}
