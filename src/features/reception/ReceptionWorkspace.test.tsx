@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { within, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 import type { ComponentProps } from "react";
@@ -54,6 +54,34 @@ describe("ReceptionWorkspace", () => {
     expect(props.onQueryChange).toHaveBeenCalledWith("Asha Patil");
     fireEvent.click(screen.getByRole("button", { name: "Search patients" }));
     expect(props.onSearch).toHaveBeenCalledWith();
+  });
+
+  it("offers registration after no search matches only when registration permission is present", () => {
+    renderWorkspace({
+      hasSearched: true,
+      patientTotal: 0,
+      patientTotalPages: 0,
+      patients: [],
+      canRegisterPatients: true
+    });
+
+    expect(screen.getByText("No matching patients were found.")).toBeInTheDocument();
+    const noMatchNextStep = screen.getByText("Before saving a new record, the registration flow will ask you to review possible duplicate patients.").closest(".reception-no-match-next-step");
+    expect(noMatchNextStep).not.toBeNull();
+    expect(within(noMatchNextStep as HTMLElement).getByRole("link", { name: "Register a new patient" })).toHaveAttribute("href", "/patient-registration#patient-registration");
+  });
+
+  it("does not offer registration from empty results to a read-only patient-search user", () => {
+    renderWorkspace({
+      hasSearched: true,
+      patientTotal: 0,
+      patientTotalPages: 0,
+      patients: [],
+      canRegisterPatients: false
+    });
+
+    expect(screen.getByText("No matching patients were found.")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Register a new patient" })).not.toBeInTheDocument();
   });
 
   it("shows the outpatient journey and only permitted next actions", () => {
