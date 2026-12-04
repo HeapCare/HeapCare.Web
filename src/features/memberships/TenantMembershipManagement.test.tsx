@@ -215,7 +215,7 @@ describe("TenantMembershipManagement", () => {
 
     render(<TenantMembershipManagement {...props} />);
     fireEvent.change(await screen.findByLabelText("Role 1"), { target: { value: "FacilityViewer" } });
-    fireEvent.change(screen.getByLabelText("Scope type"), { target: { value: "Department" } });
+    fireEvent.change(document.getElementById("invitation-role-0-scope-type-0")!, { target: { value: "Department" } });
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Departments for City Hospital could not be loaded. Department directory is temporarily unavailable."
@@ -236,7 +236,7 @@ describe("TenantMembershipManagement", () => {
 
     render(<TenantMembershipManagement {...props} />);
     fireEvent.change(await screen.findByLabelText("Role 1"), { target: { value: "FacilityViewer" } });
-    fireEvent.change(screen.getByLabelText("Scope type"), { target: { value: "Department" } });
+    fireEvent.change(document.getElementById("invitation-role-0-scope-type-0")!, { target: { value: "Department" } });
 
     expect(await screen.findByText("No departments are available in City Hospital.")).toBeInTheDocument();
     expect(screen.getByLabelText("Department")).toBeDisabled();
@@ -490,12 +490,12 @@ describe("TenantMembershipManagement", () => {
     fireEvent.change(screen.getByLabelText("Tenant role"), {
       target: { value: "ClinicalUser" }
     });
-    fireEvent.change(screen.getByLabelText("Scope type"), {
+    fireEvent.change(document.getElementById("membership-create-scope-type-0")!, {
       target: { value: "Department" }
     });
 
     await screen.findByRole("option", { name: "Medicine · MED" });
-    fireEvent.change(screen.getByLabelText("Department"), {
+    fireEvent.change(document.getElementById("membership-create-scope-department-0")!, {
       target: { value: "department-1" }
     });
     fireEvent.click(screen.getByRole("button", { name: "Create membership" }));
