@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import {
-  readWorkspaceSelection, resolveDefaultWorkspaceSection, resolveDepartmentSelection, resolveHospitalSelection, resolveTenantSelection,
+  mergeDirectoryItems, readWorkspaceSelection, resolveDefaultWorkspaceSection, resolveDepartmentSelection, resolveHospitalSelection, resolveTenantSelection,
   resolveTenantContextPermissions, writeWorkspaceSelection, WORKSPACE_TENANT_SELECTION_KEY,
   workspaceDepartmentSelectionKey, workspaceHospitalSelectionKey
 } from "./workspaceSelection";
@@ -25,6 +25,23 @@ describe("workspace context selection", () => {
     expect(resolveHospitalSelection(hospitals, "hospital-b")).toBe("hospital-b");
     expect(resolveHospitalSelection(hospitals, "hospital-revoked")).toBe("");
     expect(resolveHospitalSelection([{ id: "hospital-a" }], "")).toBe("hospital-a");
+  });
+
+  it("merges later directory pages without duplicates and preserves the first page order", () => {
+    const firstPage = [
+      { id: "hospital-a", name: "Hospital A" },
+      { id: "hospital-b", name: "Hospital B" }
+    ];
+    const secondPage = [
+      { id: "hospital-b", name: "Hospital B (updated)" },
+      { id: "hospital-c", name: "Hospital C" }
+    ];
+
+    expect(mergeDirectoryItems(firstPage, secondPage)).toEqual([
+      { id: "hospital-a", name: "Hospital A" },
+      { id: "hospital-b", name: "Hospital B (updated)" },
+      { id: "hospital-c", name: "Hospital C" }
+    ]);
   });
 
   it("builds a Department preference key isolated by tenant, hospital and OIDC identity", () => {
