@@ -2,19 +2,19 @@ import type { FormEvent } from "react";
 import { ActionPrerequisiteHint } from "../../components/ActionPrerequisiteHint";
 import { PatientJourneyProgress } from "../patientJourney/PatientJourneyProgress";
 import { AppointmentSlotGrid } from "./AppointmentSlotGrid";
+import { getTodayBusinessDate } from "../../utils/businessDate";
 import type { Appointment, AppointmentSlot, AvailabilitySession, Department, QueueEntry } from "../../api/heapcare";
 export interface AppointmentBookingWorkspaceProps {
   hasSelectedPatient:boolean; canReturnToReception?:boolean; canStartWalkIn?:boolean; selectedPatientName:string; departments:Department[]; selectedDepartmentId:string; selectedDepartmentName:string;
   departmentsLoading:boolean; departmentsError:string; isWorkflowBusy:boolean; appointmentDate:string; availabilityLoading:boolean; availabilityError:string;
   availabilitySessions:AvailabilitySession[]; selectedSessionId:string; slotsLoading:boolean; slots:AppointmentSlot[]; selectedSlotStart:string;
-  selectedSessionTimeZoneId?:string; bookedAppointment:Appointment|null; appointmentReason:string; bookingLoading:boolean; bookingError:string;
+  selectedSessionTimeZoneId?:string; hospitalTimeZoneId:string; bookedAppointment:Appointment|null; appointmentReason:string; bookingLoading:boolean; bookingError:string;
   checkInLoading:boolean; checkInError:string; queueEntry:QueueEntry|null; onDepartmentChange:(value:string)=>void; onAppointmentDateChange:(value:string)=>void;
   onLoadAvailability:()=>void; onSelectSession:(sessionId:string)=>void; onSelectSlot:(slotStart:string)=>void; onSubmit:(event:FormEvent<HTMLFormElement>)=>void;
   onAppointmentReasonChange:(value:string)=>void; onCheckIn:()=>void;
 }
-const localDateToday=()=>{const date=new Date();return [date.getFullYear(),String(date.getMonth()+1).padStart(2,"0"),String(date.getDate()).padStart(2,"0")].join("-");};
 export function AppointmentBookingWorkspace(props:AppointmentBookingWorkspaceProps) {
-  const {hasSelectedPatient,canReturnToReception=false,canStartWalkIn=false,selectedPatientName,departments,selectedDepartmentId,selectedDepartmentName,departmentsLoading,departmentsError,isWorkflowBusy,appointmentDate,availabilityLoading,availabilityError,availabilitySessions,selectedSessionId,slotsLoading,slots,selectedSlotStart,selectedSessionTimeZoneId,bookedAppointment,appointmentReason,bookingLoading,bookingError,checkInLoading,checkInError,queueEntry,onDepartmentChange,onAppointmentDateChange,onLoadAvailability,onSelectSession,onSelectSlot,onSubmit,onAppointmentReasonChange,onCheckIn}=props;
+  const {hasSelectedPatient,canReturnToReception=false,canStartWalkIn=false,selectedPatientName,departments,selectedDepartmentId,selectedDepartmentName,departmentsLoading,departmentsError,isWorkflowBusy,appointmentDate,availabilityLoading,availabilityError,availabilitySessions,selectedSessionId,slotsLoading,slots,selectedSlotStart,selectedSessionTimeZoneId,hospitalTimeZoneId,bookedAppointment,appointmentReason,bookingLoading,bookingError,checkInLoading,checkInError,queueEntry,onDepartmentChange,onAppointmentDateChange,onLoadAvailability,onSelectSession,onSelectSlot,onSubmit,onAppointmentReasonChange,onCheckIn}=props;
   const appointmentCancelled = bookedAppointment?.status.toLowerCase() === "cancelled";
   const activeBookedAppointment = !!bookedAppointment && !appointmentCancelled;
 
@@ -68,7 +68,7 @@ export function AppointmentBookingWorkspace(props:AppointmentBookingWorkspacePro
     <div className="search-panel">
       <div className="appointment-grid">
         <div><label htmlFor="appointment-department">Department</label><select id="appointment-department" value={selectedDepartmentId} onChange={event=>onDepartmentChange(event.target.value)} disabled={departmentsLoading||departments.length===0||isWorkflowBusy}><option value="">Select department</option>{departments.map(d=><option key={d.id} value={d.id}>{d.name}{d.code?" · "+d.code:""}</option>)}</select></div>
-        <div><label htmlFor="appointment-date">Appointment date</label><input id="appointment-date" type="date" min={localDateToday()} value={appointmentDate} disabled={isWorkflowBusy} onChange={event=>onAppointmentDateChange(event.target.value)} /></div>
+        <div><label htmlFor="appointment-date">Appointment date</label><input id="appointment-date" type="date" min={getTodayBusinessDate(hospitalTimeZoneId)} value={appointmentDate} disabled={isWorkflowBusy} onChange={event=>onAppointmentDateChange(event.target.value)} /></div>
       </div>
       {departmentsLoading&&<p className="inline-status" role="status">Loading departments available to your hospital context…</p>}{departmentsError&&<p className="inline-error" role="alert">{departmentsError}</p>}
       {availabilityPrerequisite && <ActionPrerequisiteHint id="appointment-availability-prerequisite">{availabilityPrerequisite}</ActionPrerequisiteHint>}
