@@ -25,7 +25,7 @@ import { PlatformOnboarding } from "../features/platform/PlatformOnboarding";
 import { DepartmentContextSelector } from "./DepartmentContextSelector";
 import { ContextDirectoryPagination } from "./ContextDirectoryPagination";
 import { mergeDirectoryItems, mergeTenantContextPages, readWorkspaceSelection, resolveDefaultWorkspaceSection, resolveDepartmentSelection, resolveHospitalSelection, resolveTenantSelection, resolveTenantContextPermissions, writeWorkspaceSelection, WORKSPACE_TENANT_SELECTION_KEY, workspaceDepartmentSelectionKey, workspaceHospitalSelectionKey } from "./workspaceSelection";
-import { getCanonicalWorkspaceLocation, getRequestedWorkspaceSection, isWorkspaceModuleSection, isWorkspaceNavigationGroupActive, resolveAuthorizedWorkspaceSection } from "./workspaceRoutes";
+import { getActiveWorkspaceTitle, getCanonicalWorkspaceLocation, getRequestedWorkspaceSection, isWorkspaceModuleSection, isWorkspaceNavigationGroupActive, resolveAuthorizedWorkspaceSection } from "./workspaceRoutes";
 import type { WorkspaceNavigationGroup } from "./workspaceRoutes";
 import {
   ApiError,
@@ -623,7 +623,7 @@ function Workspace() {
     isPlatformOperator ? "platform-tenants" : ""
   ].filter(Boolean).join("|");
   const defaultActiveSection = resolveDefaultWorkspaceSection(isPlatformOperator ? "PlatformOperator" : selectedContext?.role ?? "", allowedSectionKey ? allowedSectionKey.split("|") : [], effectiveContextPermissions);
-  const activeWorkspaceTitle = activeSection === "overview" ? "Hospital workspace" : activeSection === "staff-management" ? "Staff and providers" : activeSection === "appointment-management" ? "Appointments" : activeSection === "appointments" ? "Appointment booking" : activeSection === "queue" ? "Queue operations" : activeSection === "billing" ? "Billing" : activeSection === "facilities" ? "Facility management" : activeSection === "mrn-policy" ? "MRN policy administration" : activeSection === "memberships" ? "Membership administration" : activeSection === "roles" ? "Roles and permissions" : activeSection === "platform-tenants" ? "Platform tenant administration" : activeSection === "patient-registration" ? "Patient registration" : activeSection === "admissions" ? "IPD admission requests" : activeSection === "clinical" || isClinicalWorkspace ? "Clinical workspace" : activeSection === "reception" || canReadPatients || !user ? "Reception workspace" : "Hospital workspace";
+  const activeWorkspaceTitle = getActiveWorkspaceTitle(activeSection, canReadPatients, !!user);
 
   useEffect(() => {
     if (sessionLoading || (user && (!contextsResolved || !platformOperatorResolved))) return;

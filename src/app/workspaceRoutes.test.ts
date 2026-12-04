@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  getActiveWorkspaceTitle,
   getCanonicalWorkspaceLocation,
   getRequestedWorkspaceSection,
   getWorkspaceNavigationGroupForSection,
@@ -9,6 +10,19 @@ import {
 } from "./workspaceRoutes";
 
 describe("route-level workspace navigation", () => {
+  it("labels Reception from the active route even when clinical permission is also present", () => {
+    expect(getActiveWorkspaceTitle("reception", true, true)).toBe("Reception workspace");
+  });
+
+  it("labels the Clinical workspace only when the Clinical route is active", () => {
+    expect(getActiveWorkspaceTitle("clinical", true, true)).toBe("Clinical workspace");
+  });
+
+  it("keeps sign-in and unknown-route fallbacks understandable", () => {
+    expect(getActiveWorkspaceTitle("", false, false)).toBe("Reception workspace");
+    expect(getActiveWorkspaceTitle("unknown", false, true)).toBe("Hospital workspace");
+  });
+
   it("resolves stable module paths and legacy hash links", () => {
     expect(getRequestedWorkspaceSection("/billing", "#billing")).toBe("billing");
     expect(getRequestedWorkspaceSection("/", "#clinical")).toBe("clinical");
