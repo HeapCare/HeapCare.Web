@@ -63,10 +63,10 @@ describe("getOverviewStartActions", () => {
       "clinical"
     ]);
     expect(administration?.actions.map(action => action.id)).toEqual([
+      "setup",
       "facilities",
       "staff",
-      "memberships",
-      "setup"
+      "memberships"
     ]);
     expect(groups.flatMap(group => group.actions)).toHaveLength(11);
     expect(dailyWork?.recommendedActionId).toBeUndefined();
