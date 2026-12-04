@@ -1366,6 +1366,7 @@ function Workspace() {
         /></div>}
 
         {canManageMemberships && selectedContext && selectedTenantId && <div className="workspace-route" hidden={activeSection !== "memberships"}><TenantMembershipManagement
+          key={selectedTenantId}
           isActive={activeSection === "memberships"}
           baseUrl={apiBaseUrl}
           accessToken={user.access_token}
