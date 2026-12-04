@@ -34,6 +34,13 @@ describe("getOverviewRoleGuidance", () => {
     expect(getOverviewRoleGuidance("CustomRole")).toContain("not a count of pending work");
   });
 
+  it("explains IPD admission requests and keeps bed placement as a separate authorized step", () => {
+    const guidance = getOverviewRoleGuidance("AdmissionCoordinator", { canOpenAdmissions: true });
+    expect(guidance).toContain("IPD admissions");
+    expect(guidance).toContain("bed placement are separate steps");
+    expect(guidance).toContain("authorization rules");
+  });
+
   it("explains a single workspace from a custom role's effective capabilities", () => {
     const guidance = getOverviewRoleGuidance("CustomRole", { canReadClinical: true });
     expect(guidance).toContain("Clinical care");

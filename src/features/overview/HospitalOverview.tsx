@@ -28,6 +28,7 @@ interface Props {
   canReadPatients: boolean;
   canRegisterPatients: boolean;
   canReadClinical: boolean;
+  canOpenAdmissions: boolean;
   canReadStaff: boolean;
   primaryRole: string;
   canReadFacilities: boolean;
@@ -76,7 +77,7 @@ function displayStatus(status: string): string {
 
 export function HospitalOverview({
   baseUrl, accessToken, tenantId, hospitalId, hospitalName, departments, preferredDepartmentId, onDepartmentChange, timeZoneId,
-  canReadAppointments, canManageAppointments, canReadQueue, canReadCollection, canReadBilling, canReadPatients, canRegisterPatients, canReadClinical, canReadStaff, primaryRole,
+  canReadAppointments, canManageAppointments, canReadQueue, canReadCollection, canReadBilling, canReadPatients, canRegisterPatients, canReadClinical, canOpenAdmissions, canReadStaff, primaryRole,
   canReadFacilities, canReadIdentifierPolicy, canReadBillingCatalogue, canManageMemberships, isActive = false
 }: Props) {
   const [departmentId, setDepartmentId] = useState("");
@@ -380,6 +381,7 @@ export function HospitalOverview({
     canManageAppointments,
     canReadQueue,
     canReadClinical,
+    canOpenAdmissions,
     canReadBilling,
     canReadFacilities,
     canReadStaff,
@@ -392,6 +394,7 @@ export function HospitalOverview({
     canManageAppointments,
     canReadQueue,
     canReadClinical,
+    canOpenAdmissions,
     canReadBilling,
     canReadFacilities,
     canReadStaff,

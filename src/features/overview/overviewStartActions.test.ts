@@ -9,6 +9,7 @@ const allCapabilities: OverviewWorkspaceCapabilities = {
   canManageAppointments: true,
   canReadQueue: true,
   canReadClinical: true,
+  canOpenAdmissions: true,
   canReadBilling: true,
   canReadFacilities: true,
   canReadStaff: true,
@@ -23,7 +24,7 @@ describe("getOverviewStartActions", () => {
 
   it("prioritizes clinical work for a Clinical User", () => {
     expect(getOverviewStartActions("ClinicalUser", allCapabilities).map(action => action.id))
-      .toEqual(["clinical", "queue", "patient-search", "appointments"]);
+      .toEqual(["clinical", "ipd-admissions", "queue", "patient-search"]);
   });
 
   it("prioritizes setup and hospital governance for a Hospital Admin", () => {
@@ -39,6 +40,7 @@ describe("getOverviewStartActions", () => {
       canReadAppointments: false,
       canManageAppointments: false,
       canReadQueue: false,
+      canOpenAdmissions: false,
       canReadFacilities: false,
       canReadStaff: false,
       canManageMemberships: false
@@ -59,6 +61,7 @@ describe("getOverviewStartActions", () => {
       canManageAppointments: false,
       canReadQueue: false,
       canReadClinical: false,
+      canOpenAdmissions: false,
       canReadBilling: false,
       canReadFacilities: false,
       canReadStaff: false,
@@ -76,6 +79,7 @@ describe("getOverviewStartActions", () => {
       canManageAppointments: false,
       canReadQueue: false,
       canReadClinical: false,
+      canOpenAdmissions: false,
       canReadBilling: false
     });
     expect(actions.map(action => action.id)).toEqual(["facilities", "staff", "memberships", "setup"]);
@@ -90,6 +94,7 @@ describe("getOverviewStartActions", () => {
       canManageAppointments: false,
       canReadQueue: false,
       canReadClinical: true,
+      canOpenAdmissions: false,
       canReadBilling: false,
       canReadFacilities: false,
       canReadStaff: false,
@@ -98,9 +103,37 @@ describe("getOverviewStartActions", () => {
     expect(actions.map(action => action.id)).toEqual(["clinical"]);
   });
 
+  it("prioritizes clinical and IPD admission tasks before generic operations for a custom role", () => {
+    expect(getOverviewStartActions("AdmissionAndClinicalCoordinator", allCapabilities).map(action => action.id))
+      .toEqual(["clinical", "ipd-admissions", "patient-search", "patient-registration"]);
+  });
+
+  it("offers IPD admissions only when the current permission set opens the admissions workspace", () => {
+    const admissionOnly: OverviewWorkspaceCapabilities = {
+      ...allCapabilities,
+      canReadPatients: false,
+      canRegisterPatients: false,
+      canReadAppointments: false,
+      canManageAppointments: false,
+      canReadQueue: false,
+      canReadClinical: false,
+      canOpenAdmissions: true,
+      canReadBilling: false,
+      canReadFacilities: false,
+      canReadStaff: false,
+      canManageMemberships: false
+    };
+    expect(getOverviewStartActions("AdmissionCoordinator", admissionOnly).map(action => action.id))
+      .toEqual(["ipd-admissions"]);
+    expect(getOverviewStartActions("AdmissionCoordinator", {
+      ...admissionOnly,
+      canOpenAdmissions: false
+    })).toEqual([]);
+  });
+
   it("caps the number of actions and handles an unknown role safely", () => {
     expect(getOverviewStartActions("CustomRole", allCapabilities, 2).map(action => action.id))
-      .toEqual(["patient-search", "appointments"]);
+      .toEqual(["clinical", "ipd-admissions"]);
     expect(getOverviewStartActions("CustomRole", allCapabilities, 0)).toEqual([]);
   });
 

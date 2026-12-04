@@ -5,6 +5,7 @@ export interface OverviewRoleGuidanceCapabilities {
   canManageAppointments?: boolean;
   canReadQueue?: boolean;
   canReadClinical?: boolean;
+  canOpenAdmissions?: boolean;
   canReadBilling?: boolean;
   canReadFacilities?: boolean;
   canReadStaff?: boolean;
@@ -28,8 +29,9 @@ function availableWorkAreas(capabilities: OverviewRoleGuidanceCapabilities): str
   const areas: string[] = [];
   if (capabilities.canReadPatients || capabilities.canRegisterPatients) areas.push("Patient desk");
   if (capabilities.canReadAppointments || capabilities.canManageAppointments) areas.push("appointment coordination");
-  if (capabilities.canReadQueue) areas.push("queue operations");
   if (capabilities.canReadClinical) areas.push("clinical care");
+  if (capabilities.canOpenAdmissions) areas.push("IPD admission requests");
+  if (capabilities.canReadQueue) areas.push("queue operations");
   if (capabilities.canReadBilling) areas.push("billing and payments");
   if (capabilities.canReadFacilities) areas.push("facility operations");
   if (capabilities.canReadStaff || capabilities.canManageMemberships) areas.push("staff and team administration");
@@ -79,6 +81,9 @@ export function getOverviewRoleGuidance(
     }
     if (area === "clinical care") {
       return "Use Clinical care for permitted encounters. Patient identity, signing, prescribing and admission requests remain subject to separate server-side and clinical-privilege checks.";
+    }
+    if (area === "IPD admission requests") {
+      return "Use IPD admissions to review requests in your assigned hospital scope. Admission decisions and bed placement are separate steps with their own authorization rules.";
     }
     if (area === "billing and payments") {
       return "Use Billing and payments for the invoice, payment and receipt operations assigned to your membership. Each financial action remains separately authorized.";
