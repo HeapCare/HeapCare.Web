@@ -1,4 +1,5 @@
 import { render, screen, waitFor } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   ApiError,
@@ -49,7 +50,7 @@ const defaultProps = {
 };
 
 function renderPreview(values: Partial<typeof defaultProps> = {}) {
-  return render(<MyAppointmentsPreview {...defaultProps} {...values} />);
+  return render(<MemoryRouter><MyAppointmentsPreview {...defaultProps} {...values} /></MemoryRouter>);
 }
 
 describe("MyAppointmentsPreview", () => {
