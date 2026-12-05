@@ -547,8 +547,7 @@ function Workspace() {
     setSelectedPatient(null);
     setOpenPatientWorkspaces([]);
     setPatientWorkspaceLimitReached(false);
-    setMatchedPatientIdentifier(null);
-      setPatients([]);
+    setPatients([]);
     setPatientTotal(0);
     setPatientTotalPages(0);
     setPatientPage(1);
@@ -583,8 +582,7 @@ function Workspace() {
     setMatchedPatientIdentifier(null);
     setPatientSearchMode("name");
     setPatientQuery("");
-    setMatchedPatientIdentifier(null);
-      setPatients([]);
+    setPatients([]);
     setPatientTotal(0);
     setPatientTotalPages(0);
     setHasSearched(false);
@@ -786,7 +784,7 @@ function Workspace() {
       setSearchError("Enter at least two characters to search by patient name.");
       setSearchLoading(false);
       setMatchedPatientIdentifier(null);
-      setPatients([]);
+    setPatients([]);
       setPatientTotal(0);
       setPatientTotalPages(0);
       setHasSearched(false);
@@ -1000,6 +998,7 @@ function Workspace() {
   function changeTenant(tenantId: string) {
     if (tenantId === selectedTenantId) return;
     patientSearchRequestId.current += 1;
+    setSearchLoading(false);
     setTenantSelectionError("");
     hospitalDirectoryRequestId.current += 1;
     departmentDirectoryRequestId.current += 1;
@@ -1067,6 +1066,7 @@ function Workspace() {
   function changeHospital(hospitalId: string) {
     departmentDirectoryRequestId.current += 1;
     patientSearchRequestId.current += 1;
+    setSearchLoading(false);
     writeWorkspaceSelection(workspaceHospitalSelectionKey(selectedTenantId), hospitalId);
     setSelectedHospitalId(hospitalId);
     clearDepartmentContext();
@@ -1125,8 +1125,9 @@ function Workspace() {
 
   function changeDepartment(departmentId: string) {
     if (departmentId === selectedDepartmentId) return;
-    patientSearchRequestId.current += 1;
     if (departmentId && !departments.some(item => item.id === departmentId)) return;
+    patientSearchRequestId.current += 1;
+    setSearchLoading(false);
 
     setSelectedDepartmentId(departmentId);
     // An open patient workspace is bound to the department under which the
