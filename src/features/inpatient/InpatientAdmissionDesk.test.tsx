@@ -305,11 +305,12 @@ describe("InpatientAdmissionDesk", () => {
   });
 
 
-  it("paginates the bed occupancy board and keeps the current page on refresh", async () => {
+  it("paginates the bed occupancy board in both directions and keeps the current page on refresh", async () => {
     bedBoardMock
       .mockResolvedValueOnce({ ...bedBoardPage, totalCount: 101, totalPages: 2 })
       .mockResolvedValueOnce({ ...bedBoardPage, page: 2, totalCount: 101, totalPages: 2 })
-      .mockResolvedValueOnce({ ...bedBoardPage, page: 2, totalCount: 101, totalPages: 2 });
+      .mockResolvedValueOnce({ ...bedBoardPage, page: 2, totalCount: 101, totalPages: 2 })
+      .mockResolvedValueOnce({ ...bedBoardPage, page: 1, totalCount: 101, totalPages: 2 });
 
     renderDesk(["inpatient.read"]);
 
@@ -344,6 +345,21 @@ describe("InpatientAdmissionDesk", () => {
       100
     ));
     expect(screen.getByText("Page 2 of 2")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Previous beds" }));
+
+    await waitFor(() => expect(bedBoardMock).toHaveBeenNthCalledWith(
+      4,
+      "https://api.example.test",
+      "synthetic-token",
+      "tenant-1",
+      "hospital-1",
+      1,
+      100
+    ));
+    expect(screen.getByText("Page 1 of 2")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Previous beds" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Next beds" })).toBeEnabled();
   });
 
   it("recovers a failed bed-board read through the explicit refresh action", async () => {
