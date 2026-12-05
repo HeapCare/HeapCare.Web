@@ -7,7 +7,7 @@ import { QueueWorkspace } from "./QueueWorkspace";
 const department:Department={id:"department-1",hospitalId:"hospital-1",name:"Medicine",code:"MED"};
 const queueEntry:QueueEntry={id:"queue-1",hospitalId:"hospital-1",departmentId:department.id,queueDateLocal:"2026-11-27",tokenNumber:1,status:"Waiting",checkedInAtUtc:"2026-11-27T04:00:00Z",calledAtUtc:null,startedAtUtc:null,completedAtUtc:null};
 function renderWorkspace(overrides:Partial<ComponentProps<typeof QueueWorkspace>>={}) {
-  const props:ComponentProps<typeof QueueWorkspace>={hasSelectedPatient:true,canReturnToReception:false,canCheckInAppointment:false,selectedPatientName:"Asha Patil",selectedDepartmentName:department.name,selectedDepartmentId:department.id,departments:[department],departmentsLoading:false,isWorkflowBusy:false,isActive:false,hospitalTimeZone:"Asia/Kolkata",walkInLoading:false,walkInError:"",queueEntry:null,bookedAppointment:null,queueDate:"2026-11-27",queueLoading:false,queueError:"",canManageQueue:true,canReadQueue:true,queueEntries:[],queueActionReason:"",queueActionError:"",queueActionLoadingId:null,onHospitalTimeZoneChange:vi.fn(),onWalkIn:vi.fn(),onDepartmentChange:vi.fn(),onQueueDateChange:vi.fn(),onLoadQueue:vi.fn(),onQueueActionReasonChange:vi.fn(),onQueueAction:vi.fn(),...overrides};
+  const props:ComponentProps<typeof QueueWorkspace>={hasSelectedPatient:true,canReturnToReception:false,canCheckInAppointment:false,selectedPatientName:"Asha Patil",selectedDepartmentName:department.name,selectedDepartmentId:department.id,departments:[department],departmentsLoading:false,isWorkflowBusy:false,isActive:false,hospitalTimeZone:"Asia/Kolkata",walkInLoading:false,walkInError:"",queueEntry:null,bookedAppointment:null,queueDate:"2026-11-27",queueLoading:false,queueSearchComplete:false,queueError:"",canManageQueue:true,canReadQueue:true,queueEntries:[],queueActionReason:"",queueActionError:"",queueActionLoadingId:null,onHospitalTimeZoneChange:vi.fn(),onWalkIn:vi.fn(),onDepartmentChange:vi.fn(),onQueueDateChange:vi.fn(),onLoadQueue:vi.fn(),onQueueActionReasonChange:vi.fn(),onQueueAction:vi.fn(),...overrides};
   return {...render(<MemoryRouter><QueueWorkspace {...props}/></MemoryRouter>),props};
 }
 describe("QueueWorkspace",()=>{
@@ -60,6 +60,40 @@ describe("QueueWorkspace",()=>{
     expect(screen.queryByText(/No departments are available in this hospital context/)).not.toBeInTheDocument();
     expect(screen.queryByText("Choose a department before refreshing the queue.")).not.toBeInTheDocument();
   });
+  it("shows a successful empty result only after the current department/date query completes", () => {
+    const { rerender, props } = renderWorkspace();
+
+    expect(screen.queryByText(/No queue entries were found/)).not.toBeInTheDocument();
+
+    rerender(<MemoryRouter><QueueWorkspace {...props} queueSearchComplete={true} /></MemoryRouter>);
+    const emptyState = screen.getByText("No queue entries were found for Medicine on 2026-11-27. Refresh the queue or choose another date or department.");
+    expect(emptyState).toHaveAttribute("role", "status");
+  });
+
+  it("does not show the empty result while the queue is loading", () => {
+    renderWorkspace({ queueLoading: true, queueSearchComplete: false });
+
+    expect(screen.getByRole("button", { name: "Refreshing queue…" })).toBeDisabled();
+    expect(screen.queryByText(/No queue entries were found/)).not.toBeInTheDocument();
+  });
+
+  it("keeps a failed queue request as an error instead of an empty result", () => {
+    renderWorkspace({
+      queueSearchComplete: false,
+      queueError: "The queue service is temporarily unavailable."
+    });
+
+    expect(screen.getByRole("alert")).toHaveTextContent("temporarily unavailable");
+    expect(screen.queryByText(/No queue entries were found/)).not.toBeInTheDocument();
+  });
+
+  it("does not imply the queue is empty before a department is selected", () => {
+    renderWorkspace({ selectedDepartmentId: "", selectedDepartmentName: "", queueSearchComplete: false });
+
+    expect(screen.getByText("Choose a department before refreshing the queue.")).toBeInTheDocument();
+    expect(screen.queryByText(/No queue entries were found/)).not.toBeInTheDocument();
+  });
+
   it("auto-loads on opening Queue and when the selected Department or date changes",()=>{
     const {rerender,props}=renderWorkspace({isActive:false});
     expect(props.onLoadQueue).not.toHaveBeenCalled();
