@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatDateTimeInTimeZone } from "./dateTime";
+import { formatDateTimeInTimeZone, formatTimeInTimeZone } from "./dateTime";
 
 describe("formatDateTimeInTimeZone", () => {
   it("uses the supplied hospital timezone instead of the browser timezone", () => {
@@ -12,5 +12,19 @@ describe("formatDateTimeInTimeZone", () => {
   it("keeps missing and invalid timestamps distinguishable", () => {
     expect(formatDateTimeInTimeZone(null, "Asia/Kolkata")).toBe("Not recorded");
     expect(formatDateTimeInTimeZone("not-a-timestamp", "Asia/Kolkata")).toBe("Date unavailable");
+  });
+});
+
+describe("formatTimeInTimeZone", () => {
+  it("uses the hospital timezone instead of the browser timezone", () => {
+    const instant = "2026-11-25T09:05:00Z";
+
+    expect(formatTimeInTimeZone(instant, "Asia/Kolkata")).toBe("02:35 pm");
+    expect(formatTimeInTimeZone(instant, "UTC")).toBe("09:05 am");
+  });
+
+  it("handles missing and invalid timestamps", () => {
+    expect(formatTimeInTimeZone(null, "Asia/Kolkata")).toBe("Time unavailable");
+    expect(formatTimeInTimeZone("not-a-timestamp", "Asia/Kolkata")).toBe("Time unavailable");
   });
 });
