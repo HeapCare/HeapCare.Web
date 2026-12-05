@@ -198,5 +198,6 @@ describe("QueueWorkspace",()=>{
     renderWorkspace({queueEntry});
     expect(screen.getByText("WALK-IN QUEUE TOKEN")).toBeInTheDocument();
     expect(screen.getByText("01")).toBeInTheDocument();
+    expect(screen.getByText("Last recorded: Waiting · 2026-11-27")).toBeInTheDocument();
   });
 });
