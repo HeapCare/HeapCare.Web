@@ -255,4 +255,60 @@ test.describe.serial("real Keycloak doctor-to-IPD admission desk workflow", () =
     await expect(row).toContainText("Approved");
     await expect(row).toContainText("No bed is assigned by this approval");
   });
+
+  test("requesting doctor can refresh the approved status after the separate coordinator decision", async ({ page }) => {
+    expect(createdAdmissionRequestId, "the coordinator test must approve the doctor's request first").toBeTruthy();
+    const manifest = loadManifest();
+    const doctor = manifest.users?.["clinical-user"];
+    expect(doctor?.username).toBeTruthy();
+    expect(doctor?.password).toBeTruthy();
+
+    await signIn(page, doctor!);
+    await page.locator("#tenant-select").selectOption(manifest.tenantAId!);
+    await expect(page.locator("#hospital-select")).toHaveValue(manifest.hospitalAId!);
+    await (await ensureTaskNavigationLinkVisible(page, "Clinical workspace")).click();
+    await page.locator("#clinical-department").selectOption(manifest.departmentAId!);
+    await page.locator("#clinical-queue-date").fill(manifest.ipdUiQueueDateLocal!);
+
+    const queueRefresh = page.getByRole("button", { name: "Refresh clinical queue" });
+    const queueResponse = page.waitForResponse(response =>
+      apiUrl(`/api/v1/hospitals/${manifest.hospitalAId}/queue`)(new URL(response.url())) &&
+      response.request().method() === "GET"
+    );
+    await queueRefresh.click();
+    expect((await queueResponse).status()).toBe(200);
+
+    const openEncounter = page.getByRole("button", {
+      name: "Open encounter for queue token " + manifest.ipdUiQueueTokenNumber
+    });
+    await expect(openEncounter).toBeEnabled();
+    await openEncounter.click();
+
+    const identityConfirmed = page.getByRole("checkbox", {
+      name: "I have verified the patient identity before documenting"
+    });
+    await expect(identityConfirmed).toBeVisible();
+    const initialStatusResponse = page.waitForResponse(response =>
+      new URL(response.url()).origin === "http://localhost:8081" &&
+      new URL(response.url()).pathname === `/api/v1/hospitals/${manifest.hospitalAId}/ipd/admission-requests` &&
+      response.request().method() === "GET"
+    );
+    await identityConfirmed.check();
+    expect((await initialStatusResponse).status()).toBe(200);
+
+    const panel = page.locator(".admission-request-panel");
+    await expect(panel).toContainText("Admission approved");
+    await expect(panel).toContainText("Bed placement remains a separate operational step.");
+    await expect(panel.getByRole("button", { name: "Cancel pending request" })).toHaveCount(0);
+
+    const refreshedStatusResponse = page.waitForResponse(response =>
+      new URL(response.url()).origin === "http://localhost:8081" &&
+      new URL(response.url()).pathname === `/api/v1/hospitals/${manifest.hospitalAId}/ipd/admission-requests` &&
+      response.request().method() === "GET"
+    );
+    await panel.getByRole("button", { name: "Refresh status" }).click();
+    expect((await refreshedStatusResponse).status()).toBe(200);
+    await expect(panel).toContainText("Admission approved");
+    await expect(panel).toContainText("Bed placement remains a separate operational step.");
+  });
 });
