@@ -164,6 +164,40 @@ describe("InpatientAdmissionRequestPanel", () => {
     expect(listMock).not.toHaveBeenCalled();
   });
 
+  it("refreshes a pending request after the admission team changes its decision", async () => {
+    const approvedRequest = {
+      ...createdRequest,
+      status: "Approved",
+      admissionId: "admission-1"
+    } satisfies InpatientAdmissionRequest;
+    listMock
+      .mockResolvedValueOnce({ items: [createdRequest], page: 1, pageSize: 1, totalCount: 1, totalPages: 1 })
+      .mockResolvedValueOnce({ items: [approvedRequest], page: 1, pageSize: 1, totalCount: 1, totalPages: 1 });
+
+    renderPanel();
+    expect(await screen.findByText("Pending")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Refresh status" }));
+
+    expect(await screen.findByText("Admission approved")).toBeInTheDocument();
+    expect(screen.getByText(/Bed placement remains a separate operational step/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Cancel pending request" })).not.toBeInTheDocument();
+    expect(listMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("allows a failed initial status lookup to be retried without reloading the encounter", async () => {
+    listMock
+      .mockRejectedValueOnce(new Error("Temporary network failure"))
+      .mockResolvedValueOnce({ items: [createdRequest], page: 1, pageSize: 1, totalCount: 1, totalPages: 1 });
+
+    renderPanel();
+    expect(await screen.findByRole("alert")).toHaveTextContent("Temporary network failure");
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+
+    expect(await screen.findByText("Pending")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(listMock).toHaveBeenCalledTimes(2);
+  });
+
   it("allows the requester to cancel a pending request with a required reason", async () => {
     listMock.mockResolvedValue({
       items: [createdRequest],
