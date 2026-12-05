@@ -411,8 +411,8 @@ describe("InpatientAdmissionDesk", () => {
       1,
       100
     ));
-    expect(await screen.findByText("A-01")).toBeInTheDocument();
-    expect(screen.getByText("3 beds in this authorized view.")).toBeInTheDocument();
+    expect(await screen.findByText("3 beds in this authorized view.")).toBeInTheDocument();
+    expect(screen.getByText("A-01")).toBeInTheDocument();
   });
 
   it("recovers a failed bed-board read through the explicit refresh action", async () => {
