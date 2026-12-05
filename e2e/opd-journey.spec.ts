@@ -820,7 +820,7 @@ test("ClinicalUser sees a cancelled encounter as stopped before identity confirm
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Clinical workspace" })).toBeVisible();
   await page.getByRole("button", { name: "Refresh clinical queue" }).click();
-  const openEncounterButton = page.getByRole("button", { name: /Open encounter for queue token \\d+/ });
+  const openEncounterButton = page.getByRole("button", { name: /Open encounter for queue token \d+/ });
   await expect(openEncounterButton).toBeVisible();
   await openEncounterButton.click();
 
@@ -834,7 +834,8 @@ test("ClinicalUser sees a cancelled encounter as stopped before identity confirm
     "This unsigned encounter is cancelled. Do not continue editing or signing it. Patient identity confirmation is still required before viewing chart details."
   )).toBeVisible();
   expect(encounterCreateRequests).toHaveLength(0);
-  await expect(page.getByRole("button", { name: /Save draft|Sign encounter/ })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Save draft" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Review and sign" })).toHaveCount(0);
 });
 
 test("reception can call a waiting token and start consultation using the keyboard", async ({ page }) => {
