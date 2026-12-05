@@ -42,10 +42,31 @@ describe("PatientHistoryTimeline", () => {
     expect(screen.getByRole("heading", { name: "OPD visit history" })).toBeInTheDocument();
     expect(screen.getAllByText("Medicine")).toHaveLength(2);
     expect(screen.getByText("Signed")).toBeInTheDocument();
-    expect(screen.getByText("InProgress")).toBeInTheDocument();
+    expect(screen.getByText("In progress")).toBeInTheDocument();
     expect(screen.getByText("Amended")).toBeInTheDocument();
     expect(screen.getByText("Showing 2 of 2")).toBeInTheDocument();
     expect(screen.queryByText(/assessment|prescription|patient name/i)).not.toBeInTheDocument();
+  });
+
+  it("uses readable labels for encounter status values and unknown future statuses", () => {
+    render(
+      <PatientHistoryTimeline
+        items={[
+          { ...visits[0], status: "InProgress" },
+          { ...visits[1], id: "encounter-3", status: "Closed" },
+          { ...visits[1], id: "encounter-4", status: "AwaitingReview" }
+        ]}
+        totalCount={3}
+        loading={false}
+        loadingMore={false}
+        error=""
+        onLoadMore={vi.fn()}
+      />
+    );
+
+    expect(screen.getByText("In progress")).toBeInTheDocument();
+    expect(screen.getByText("Closed")).toBeInTheDocument();
+    expect(screen.getByText("Awaiting Review")).toBeInTheDocument();
   });
 
   it("announces loading and empty states", () => {
