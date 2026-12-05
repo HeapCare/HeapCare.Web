@@ -902,7 +902,7 @@ test("hospital overview stays readable without horizontal overflow on phone and 
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/#overview");
-  await expect(page.getByRole("heading", { name: "Today at a glance" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Hospital activity at a glance" })).toBeVisible();
   await expect(page.getByText("₹2,500")).toBeVisible();
 
   for (const viewport of [
