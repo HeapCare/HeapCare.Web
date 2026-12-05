@@ -137,6 +137,7 @@ for (const roleCase of authenticatedRoleCases) {
 
     const visibleNavigationGroups = page.locator(".sidebar nav .nav-group-toggle:visible");
     const navigationGroupCount = await visibleNavigationGroups.count();
+    expect(navigationGroupCount, roleCase.name + " must expose its authorized navigation group").toBeGreaterThan(0);
     for (let index = 0; index < navigationGroupCount; index++) {
       const groupButton = visibleNavigationGroups.nth(index);
       const box = await groupButton.boundingBox();
