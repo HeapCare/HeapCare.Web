@@ -98,7 +98,7 @@ describe("PatientSearchResults", () => {
       />
     );
 
-    expect(screen.getByText(/Hospital MRN: HC-000123/)).toBeInTheDocument();
+    expect(screen.getByText("HC-000123", { exact: true })).toBeInTheDocument();
   });
 
   it.each([
@@ -115,7 +115,7 @@ describe("PatientSearchResults", () => {
     );
 
     expect(screen.queryByText(/Hospital MRN:/)).not.toBeInTheDocument();
-    expect(screen.queryByText("HC-000123")).not.toBeInTheDocument();
+    expect(screen.queryByText("HC-000123", { exact: true })).not.toBeInTheDocument();
   });
 
   it("renders nothing when there are no search results", () => {
