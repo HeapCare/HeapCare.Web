@@ -182,6 +182,18 @@ describe("QueueWorkspace",()=>{
     fireEvent.change(screen.getByLabelText("Reason for cancellation or no-show (required for those actions)"),{target:{value:"Patient request"}});
     expect(props.onQueueActionReasonChange).toHaveBeenCalledWith("Patient request");
   });
+  it.each([
+    ["Waiting", "The last recorded queue status is Waiting."],
+    ["InProgress", "The last recorded queue status is In progress."],
+    ["Completed", "The last recorded queue status is Completed. Refresh the department queue"],
+    ["Cancelled", "The last recorded queue status is Cancelled. This entry is no longer active."],
+    ["NoShow", "The last recorded queue status is No-show. This entry is no longer active."]
+  ])("explains the last recorded %s status in Queue", (status, guidance) => {
+    renderWorkspace({ queueEntry: { ...queueEntry, status } });
+    expect(screen.getByText(guidance, { exact: false })).toBeInTheDocument();
+    expect(screen.getByText(new RegExp(`Last recorded: ${status === "InProgress" ? "In progress" : status === "NoShow" ? "No-show" : status}`))).toBeInTheDocument();
+  });
+
   it("shows the walk-in token card when a walk-in queue entry is present without an active booking",()=>{
     renderWorkspace({queueEntry});
     expect(screen.getByText("WALK-IN QUEUE TOKEN")).toBeInTheDocument();
