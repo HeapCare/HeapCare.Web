@@ -177,6 +177,7 @@ function Workspace() {
   const [availabilitySessions,setAvailabilitySessions] = useState<AvailabilitySession[]>([]);
   const [availabilityLoading,setAvailabilityLoading] = useState(false);
   const [availabilityError,setAvailabilityError] = useState("");
+  const [availabilitySearchComplete,setAvailabilitySearchComplete] = useState(false);
   const [selectedSessionId,setSelectedSessionId] = useState("");
   const [slots,setSlots] = useState<AppointmentSlot[]>([]);
   const [slotsLoading,setSlotsLoading] = useState(false);
@@ -656,11 +657,11 @@ function Workspace() {
 
   async function loadAvailability() {
     if(!user||!apiBaseUrl||!selectedTenantId||!selectedHospitalId||!selectedDepartmentId)return;
-    setAvailabilityLoading(true);setAvailabilityError("");setAvailabilitySessions([]);setSelectedSessionId("");setSlots([]);setSelectedSlotStart("");setBookingError("");setBookedAppointment(null);setQueueEntry(null);
+    setAvailabilityLoading(true);setAvailabilitySearchComplete(false);setAvailabilityError("");setAvailabilitySessions([]);setSelectedSessionId("");setSlots([]);setSelectedSlotStart("");setBookingError("");setBookedAppointment(null);setQueueEntry(null);
     try {
       const page=await listAvailabilitySessions(apiBaseUrl,user.access_token,selectedTenantId,selectedHospitalId,appointmentDate,selectedDepartmentId);
       setAvailabilitySessions(page.items);
-      if(page.items.length===0)setAvailabilityError("No provider availability is published for this department and date.");
+      setAvailabilitySearchComplete(true);
     } catch(error){setAvailabilityError(getErrorMessage(error));}
     finally{setAvailabilityLoading(false);}
   }
@@ -907,6 +908,7 @@ function Workspace() {
 
   function clearPatientWorkflowProgress() {
     setAvailabilitySessions([]);
+    setAvailabilitySearchComplete(false);
     setSelectedSessionId("");
     setSlots([]);
     setSelectedSlotStart("");
@@ -1083,6 +1085,7 @@ function Workspace() {
     setHasSearched(false);
     setSearchError("");
     setAvailabilitySessions([]);
+    setAvailabilitySearchComplete(false);
     setSelectedSessionId("");
     setSlots([]);
     setSelectedSlotStart("");
@@ -1435,9 +1438,9 @@ function Workspace() {
 
 
         {canManageAppointments && <div className="workspace-route" hidden={activeSection !== "appointment-management"}>
-          <AppointmentBookingWorkspace hasSelectedPatient={!!selectedPatient && canReadPatients} canReturnToReception={canReadPatients} canStartWalkIn={canManageQueue} selectedPatientName={selectedPatient && canReadPatients ? patientName(selectedPatient) : ""} departments={departments} selectedDepartmentId={selectedDepartmentId} selectedDepartmentName={selectedDepartment?.name || ""} departmentsLoading={departmentsLoading} departmentsError={departmentsError} isWorkflowBusy={isWorkflowBusy} appointmentDate={appointmentDate} availabilityLoading={availabilityLoading} availabilityError={availabilityError} availabilitySessions={availabilitySessions} selectedSessionId={selectedSessionId} slotsLoading={slotsLoading} slots={slots} selectedSlotStart={selectedSlotStart} selectedSessionTimeZoneId={selectedSession?.timeZoneId} hospitalTimeZoneId={hospitalTimeZone} bookedAppointment={bookedAppointment} appointmentReason={appointmentReason} bookingLoading={bookingLoading} bookingError={bookingError} checkInLoading={checkInLoading} checkInError={checkInError} queueEntry={queueEntry}
-            onDepartmentChange={value=>{changeDepartment(value);setAvailabilitySessions([]);setSlots([]);setSelectedSessionId("");setSelectedSlotStart("");setQueueEntries([]);setBookedAppointment(null);setQueueEntry(null);}}
-            onAppointmentDateChange={value=>{setAppointmentDate(value);setAvailabilitySessions([]);setSlots([]);setSelectedSessionId("");setSelectedSlotStart("");}}
+          <AppointmentBookingWorkspace hasSelectedPatient={!!selectedPatient && canReadPatients} canReturnToReception={canReadPatients} canStartWalkIn={canManageQueue} selectedPatientName={selectedPatient && canReadPatients ? patientName(selectedPatient) : ""} departments={departments} selectedDepartmentId={selectedDepartmentId} selectedDepartmentName={selectedDepartment?.name || ""} departmentsLoading={departmentsLoading} departmentsError={departmentsError} isWorkflowBusy={isWorkflowBusy} appointmentDate={appointmentDate} availabilityLoading={availabilityLoading} availabilitySearchComplete={availabilitySearchComplete} availabilityError={availabilityError} availabilitySessions={availabilitySessions} selectedSessionId={selectedSessionId} slotsLoading={slotsLoading} slots={slots} selectedSlotStart={selectedSlotStart} selectedSessionTimeZoneId={selectedSession?.timeZoneId} hospitalTimeZoneId={hospitalTimeZone} bookedAppointment={bookedAppointment} appointmentReason={appointmentReason} bookingLoading={bookingLoading} bookingError={bookingError} checkInLoading={checkInLoading} checkInError={checkInError} queueEntry={queueEntry}
+            onDepartmentChange={value=>{changeDepartment(value);setAvailabilitySessions([]);setAvailabilitySearchComplete(false);setAvailabilityError("");setSlots([]);setSelectedSessionId("");setSelectedSlotStart("");setQueueEntries([]);setBookedAppointment(null);setQueueEntry(null);}}
+            onAppointmentDateChange={value=>{setAppointmentDate(value);setAvailabilitySessions([]);setAvailabilitySearchComplete(false);setAvailabilityError("");setSlots([]);setSelectedSessionId("");setSelectedSlotStart("");}}
             onLoadAvailability={loadAvailability} onSelectSession={selectAvailabilitySession} onSelectSlot={setSelectedSlotStart} onSubmit={handleBookAppointment} onAppointmentReasonChange={setAppointmentReason} onCheckIn={handleAppointmentCheckIn}
           />
         </div>}
@@ -1465,6 +1468,8 @@ function Workspace() {
             setBookedAppointment(updated);
             if (updated.status.toLowerCase() === "cancelled") {
               setAvailabilitySessions([]);
+              setAvailabilitySearchComplete(false);
+              setAvailabilityError("");
               setSelectedSessionId("");
               setSlots([]);
               setSelectedSlotStart("");
