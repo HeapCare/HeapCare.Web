@@ -21,6 +21,41 @@ export interface PatientJourneyProgressProps {
 
 type StepState = "complete" | "current" | "upcoming" | "stopped";
 
+export function getQueueJourneyStatusLabel(status: string | null | undefined): string {
+  if (!status?.trim()) return "Not recorded";
+  const key = status.replace(/[\\s_-]/g, "").toLowerCase();
+  const known: Record<string, string> = {
+    waiting: "Waiting",
+    called: "Called",
+    inprogress: "In progress",
+    completed: "Completed",
+    cancelled: "Cancelled",
+    noshow: "No-show"
+  };
+  if (known[key]) return known[key];
+  return status
+    .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+    .replace(/[_-]+/g, " ")
+    .replace(/\\s+/g, " ")
+    .trim();
+}
+
+export function getQueueJourneyStatusGuidance(status: string | null | undefined): string {
+  const label = getQueueJourneyStatusLabel(status);
+  const key = status?.replace(/[\\s_-]/g, "").toLowerCase();
+  if (key === "completed") {
+    return "The last recorded queue status is Completed. Refresh the department queue before deciding whether another visit is needed.";
+  }
+  if (key === "cancelled" || key === "noshow") {
+    return `The last recorded queue status is ${label}. This entry is no longer active. Refresh the department queue before creating another visit to avoid a duplicate.`;
+  }
+  if (key === "waiting" || key === "called" || key === "inprogress") {
+    return `The last recorded queue status is ${label}. Open the department queue to refresh its current status before taking the next action.`;
+  }
+  return `The last recorded queue status is ${label}. Refresh the department queue before continuing.`;
+}
+
+
 function stateFor(step: PatientJourneyStep, activeStep: PatientJourneyStep, completed: boolean): StepState {
   if (completed) return "complete";
   if (step === activeStep) return "current";
@@ -55,7 +90,7 @@ export function PatientJourneyProgress({
         ? "Appointment cancelled"
         : "Book an appointment or choose a walk-in";
   const queueDescription = queueStatus
-    ? `Token ${queueTokenNumber === undefined || queueTokenNumber === null ? "—" : String(queueTokenNumber).padStart(2, "0")} · ${queueStatus}`
+    ? `Token ${queueTokenNumber === undefined || queueTokenNumber === null ? "—" : String(queueTokenNumber).padStart(2, "0")} · Last recorded: ${getQueueJourneyStatusLabel(queueStatus)}`
     : "Check in or add a walk-in to the department queue";
 
   const steps: Array<{ id: PatientJourneyStep; number: string; title: string; description: string; state: StepState }> = [
