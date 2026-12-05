@@ -198,4 +198,20 @@ describe("PatientHistoryTimeline", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("History could not be refreshed.");
     expect(screen.getAllByText("Medicine")).toHaveLength(2);
   });
+  it("formats visit timestamps in the selected hospital timezone across midnight", () => {
+    render(
+      <PatientHistoryTimeline
+        items={[{ ...visits[0], startedAtUtc: "2026-12-04T20:00:00Z", signedAtUtc: "2026-12-04T20:05:00Z" }]}
+        totalCount={1}
+        loading={false}
+        loadingMore={false}
+        error=""
+        onLoadMore={vi.fn()}
+        timeZoneId="Asia/Kolkata"
+      />
+    );
+
+    expect(screen.getByText(/5 Dec 2026/)).toBeInTheDocument();
+  });
+
 });
