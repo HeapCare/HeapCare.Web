@@ -335,7 +335,7 @@ describe("ClinicalWorkspace clinical privilege denial", () => {
       throw new Error("The selected encounter is unavailable.");
     });
 
-    renderWorkspace();
+    renderWorkspace({ permissions: ["encounter.read", "encounter.manage", "encounter.sign", "patient.identity.read"] });
     fireEvent.click(screen.getByRole("button", { name: "Refresh clinical queue" }));
     fireEvent.click(await screen.findByRole("button", { name: "Open encounter for queue token 7" }));
 
