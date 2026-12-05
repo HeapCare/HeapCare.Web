@@ -24,3 +24,30 @@ export function formatDateTimeInTimeZone(
     }).format(date);
   }
 }
+
+/**
+ * Formats an ISO timestamp's clock time in the selected hospital timezone.
+ * Falls back to the browser's local timezone only if the configured timezone is invalid.
+ */
+export function formatTimeInTimeZone(
+  value: string | null | undefined,
+  timeZoneId: string
+): string {
+  if (!value) return "Time unavailable";
+
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "Time unavailable";
+
+  try {
+    return new Intl.DateTimeFormat("en-IN", {
+      hour: "2-digit",
+      minute: "2-digit",
+      timeZone: timeZoneId || "UTC"
+    }).format(date);
+  } catch {
+    return new Intl.DateTimeFormat("en-IN", {
+      hour: "2-digit",
+      minute: "2-digit"
+    }).format(date);
+  }
+}

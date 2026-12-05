@@ -25,6 +25,12 @@ describe("ClinicalQueueRow", () => {
     expect(screen.getByRole("button", { name: "Open encounter for queue token 12" })).toBeEnabled();
   });
 
+  it("formats the consultation start time in the selected hospital timezone", () => {
+    render(<ClinicalQueueRow entry={entry} timeZoneId="Asia/Kolkata" onOpen={vi.fn()} />);
+
+    expect(screen.getByText("Consultation in progress · 02:40 pm")).toBeInTheDocument();
+  });
+
   it("passes the selected server-returned queue entry to the existing open handler", () => {
     const onOpen = vi.fn();
 
