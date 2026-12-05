@@ -48,13 +48,15 @@ export function ClinicalJourneyGuide({
     : identityConfirmed
       ? "complete"
       : "current";
-  const consultationState: StepState = !hasEncounter || !identityConfirmed
+  const consultationState: StepState = !hasEncounter
     ? "upcoming"
     : consultationStopped
       ? "stopped"
-      : consultationComplete
-        ? "complete"
-        : "current";
+      : !identityConfirmed
+        ? "upcoming"
+        : consultationComplete
+          ? "complete"
+          : "current";
 
   const worklistDescription = queueLoading
     ? "Loading assigned consultations and recent completed visits"
@@ -101,10 +103,12 @@ export function ClinicalJourneyGuide({
           : queueLoaded
             ? "No in-progress consultations or completed visits are currently available for the selected department and date. Change the department/date or use Refresh to retry. Patient identity is not shown in queue rows."
             : "Select an authorized department and date. The clinical worklist loads automatically when both are available. Patient identity is not shown in queue rows.";
+  } else if (cancelled) {
+    guidance = identityConfirmed
+      ? "This unsigned encounter is cancelled. Do not continue editing or signing it. Follow the authorized workflow before starting any new encounter."
+      : "This unsigned encounter is cancelled. Do not continue editing or signing it. Patient identity confirmation is still required before viewing chart details.";
   } else if (!identityConfirmed) {
     guidance = "The hospital patient details have been loaded for this encounter. Verify the patient's identity before viewing history, reviewing prescriptions or documenting.";
-  } else if (cancelled) {
-    guidance = "This unsigned encounter is cancelled. Do not continue editing or signing it. Follow the authorized workflow before starting any new encounter.";
   } else if (closed) {
     guidance = "This encounter is closed. Signed content remains read-only; any correction must be an attributed append-only amendment when separately authorized.";
   } else if (signed) {
