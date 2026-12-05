@@ -372,7 +372,7 @@ export function HospitalOverview({
 
   return <section className="section hospital-overview-section" id="overview">
     <div className="section-heading overview-heading">
-      <div><label>HOSPITAL OPERATIONS</label><h2>Today at a glance</h2><p className="helper-text">{hospitalName} · Date and collection use {timeZoneId}</p></div>
+      <div><label>HOSPITAL OPERATIONS</label><h2>Hospital activity at a glance</h2><p className="helper-text">{hospitalName} · Date and collection use {timeZoneId}</p></div>
       <div className="overview-controls">
         {(canReadAppointments || canReadQueue) && <div><label htmlFor="overview-department">Department</label><select id="overview-department" value={departmentId} onChange={event => { setDepartmentId(event.target.value); onDepartmentChange(event.target.value); }}><option value="">Select department</option>{departments.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></div>}
         <div><label htmlFor="overview-date">Business date</label><input id="overview-date" type="date" value={date} onChange={event => setDate(event.target.value)} /></div>
@@ -425,18 +425,18 @@ export function HospitalOverview({
         <p>{queueError || (departmentId ? "Registered arrivals for the selected department and date" : "Select a department to view the queue")}</p>
       </article>}
       {canReadCollection && <article className="overview-metric">
-        <span className="overview-metric-icon">₹</span><small>COLLECTED TODAY</small>
+        <span className="overview-metric-icon">₹</span><small>COLLECTION TOTAL</small>
         <strong>{collection ? currency.format(collection.totalCollected) : "—"}</strong>
-        <p>{collectionError || (collection ? `${collection.paymentCount.toLocaleString("en-IN")} payments · hospital-wide` : "Daily collection summary is not available")}</p>
+        <p>{collectionError || (collection ? `${collection.paymentCount.toLocaleString("en-IN")} payments · hospital-wide for the selected date` : "Collection summary is not available")}</p>
       </article>}
     </div>
 
     {(canReadAppointments || canReadQueue) && <section className="overview-work-panel" aria-labelledby="overview-work-title">
       <div className="overview-work-heading">
         <div>
-          <span className="overview-setup-eyebrow">LIVE ACTIVITY</span>
+          <span className="overview-setup-eyebrow">ACTIVITY SNAPSHOT</span>
           <h3 id="overview-work-title">Department activity</h3>
-          <p>Read-only status preview for the selected department and business date. Patient names, identifiers and clinical details are not shown.</p>
+          <p>Read-only snapshot for the selected department and business date. Refresh to check for recent changes. Patient names, identifiers and clinical details are not shown.</p>
         </div>
       </div>
       <div className="overview-work-grid">
