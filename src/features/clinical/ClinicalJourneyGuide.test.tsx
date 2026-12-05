@@ -115,6 +115,27 @@ describe("ClinicalJourneyGuide", () => {
     expect(screen.getByText("Consultation note").closest("li")).toHaveClass("clinical-journey-step-complete");
   });
 
+  it("keeps a cancelled encounter stopped while patient identity confirmation remains required", () => {
+    renderGuide({
+      encounterStatus: "Cancelled",
+      identityConfirmed: false,
+      canManageEncounter: true,
+      canSignEncounter: true
+    });
+
+    expect(screen.getByText("Identity confirmation required")).toBeInTheDocument();
+    expect(screen.getByText("Confirm the hospital patient registration before viewing chart details or documenting")).toBeInTheDocument();
+    const identityStep = screen.getByText("Confirm patient identity").closest("li");
+    const consultationStep = screen.getByText("Consultation note").closest("li");
+    expect(identityStep).toHaveAttribute("aria-current", "step");
+    expect(consultationStep).toHaveClass("clinical-journey-step-stopped");
+    expect(consultationStep).not.toHaveAttribute("aria-current");
+    expect(consultationStep).toHaveTextContent("Unsigned encounter cancelled; editing and signing are unavailable");
+    expect(screen.getByText(
+      "This unsigned encounter is cancelled. Do not continue editing or signing it. Patient identity confirmation is still required before viewing chart details."
+    )).toHaveAttribute("role", "status");
+  });
+
   it("distinguishes closed and cancelled encounters as terminal states", () => {
     const { rerender } = renderGuide({ encounterStatus: "Closed", identityConfirmed: true });
     expect(screen.getByText("Closed")).toBeInTheDocument();
