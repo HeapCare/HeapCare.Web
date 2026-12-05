@@ -656,6 +656,21 @@ export function assignPatientMedicalRecordNumber(
   );
 }
 
+export function listPatientIdentifiers(
+  baseUrl: string,
+  accessToken: string,
+  tenantId: string,
+  hospitalId: string,
+  patientId: string
+): Promise<PatientIdentifier[]> {
+  return getJson(
+    baseUrl,
+    `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/patients/${encodeURIComponent(patientId)}/identifiers`,
+    accessToken,
+    tenantId
+  );
+}
+
 export function getPatientIdentifierPolicy(
   baseUrl: string,
   accessToken: string,
