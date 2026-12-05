@@ -14,7 +14,7 @@ import {
   signOpdPrescription,
   updateOpdPrescriptionDraft
 } from "./heapcare";
-import { addOpdEncounterAmendment,cancelOpdEncounter,closeOpdEncounter,createOpdEncounterFromQueue,getDepartmentPatient,getHospitalPatient,getInvoiceForVisit,listBillingPayments,listOpdPatientClinicalHistory,listOpdPatientPrescriptionHistory,getOpdEncounterForQueue,signOpdEncounter,updateOpdEncounterNote,assignPatientMedicalRecordNumber,findPatientByMrn,bookAppointment,checkInAppointment,checkPatientDuplicateCandidates,createWalkIn,getAppointmentSlots,getCurrentUserTenantContexts,getHospitals,listAvailabilitySessions,listDepartments,listQueue,registerPatient,searchPatients,transitionQueueEntry } from "./heapcare";
+import { addOpdEncounterAmendment,cancelOpdEncounter,closeOpdEncounter,createOpdEncounterFromQueue,getDepartmentPatient,getHospitalPatient,getInvoiceForVisit,listBillingPayments,listOpdPatientClinicalHistory,listOpdPatientPrescriptionHistory,getOpdEncounterForQueue,signOpdEncounter,updateOpdEncounterNote,assignPatientMedicalRecordNumber,listPatientIdentifiers,findPatientByMrn,bookAppointment,checkInAppointment,checkPatientDuplicateCandidates,createWalkIn,getAppointmentSlots,getCurrentUserTenantContexts,getHospitals,listAvailabilitySessions,listDepartments,listQueue,registerPatient,searchPatients,transitionQueueEntry } from "./heapcare";
 
 describe("HeapCare API client",()=>{
  const fetchMock=vi.fn();
@@ -800,6 +800,23 @@ describe("platform onboarding API client",()=>{
     expect(options.cache).toBe("no-store");
     expect(options.credentials).toBe("omit");
   }
+ });
+
+
+ it("loads patient identifiers using the selected hospital, patient and tenant context",async()=>{
+  fetchMock.mockResolvedValueOnce(new Response(JSON.stringify([
+   {id:"identifier-1",patientId:"patient-1",hospitalId:"hospital-456",typeCode:"MRN",value:"HC-000012",assignedAtUtc:"2026-12-05T08:00:00Z"}
+  ]),{status:200}));
+  const identifiers=await listPatientIdentifiers("https://api.example.test","access-token","tenant-123","hospital-456","patient-1");
+  expect(identifiers).toHaveLength(1);
+  expect(identifiers[0].value).toBe("HC-000012");
+  const [url,options]=fetchMock.mock.calls[0] as [string,RequestInit];
+  expect(url).toBe("https://api.example.test/api/v1/hospitals/hospital-456/patients/patient-1/identifiers");
+  const headers=new Headers(options.headers);
+  expect(headers.get("Authorization")).toBe("Bearer access-token");
+  expect(headers.get("X-Tenant-ID")).toBe("tenant-123");
+  expect(options.cache).toBe("no-store");
+  expect(options.credentials).toBe("omit");
  });
 
 });
