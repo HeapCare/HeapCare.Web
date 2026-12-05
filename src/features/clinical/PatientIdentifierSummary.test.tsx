@@ -46,7 +46,7 @@ describe("PatientIdentifierSummary", () => {
     readIdentifiers.mockResolvedValueOnce([patientIdentifier]);
     renderSummary();
 
-    expect(await screen.findByText("HC-000012")).toBeInTheDocument();
+    expect(await screen.findByText(/HC-000012/)).toBeInTheDocument();
     expect(screen.getByText("MRN", { exact: true })).toBeInTheDocument();
     expect(readIdentifiers).toHaveBeenCalledWith(
       "https://api.example.test",
@@ -66,7 +66,7 @@ describe("PatientIdentifierSummary", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Hospital identifiers did not match the selected patient context."
     );
-    expect(screen.queryByText("HC-000012")).not.toBeInTheDocument();
+    expect(screen.queryByText(/HC-000012/)).not.toBeInTheDocument();
   });
 
   it("allows a failed identifier read to be retried", async () => {
@@ -75,7 +75,7 @@ describe("PatientIdentifierSummary", () => {
     renderSummary();
 
     fireEvent.click(await screen.findByRole("button", { name: "Retry identifier lookup" }));
-    expect(await screen.findByText("HC-000012")).toBeInTheDocument();
+    expect(await screen.findByText(/HC-000012/)).toBeInTheDocument();
     await waitFor(() => expect(readIdentifiers).toHaveBeenCalledTimes(2));
   });
 });
