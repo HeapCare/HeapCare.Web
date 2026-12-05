@@ -191,7 +191,8 @@ describe("QueueWorkspace",()=>{
   ])("explains the last recorded %s status in Queue", (status, guidance) => {
     renderWorkspace({ queueEntry: { ...queueEntry, status } });
     expect(screen.getByText(guidance, { exact: false })).toBeInTheDocument();
-    expect(screen.getByText(new RegExp(`Last recorded: ${status === "InProgress" ? "In progress" : status === "NoShow" ? "No-show" : status}`))).toBeInTheDocument();
+    const journey = screen.getByRole("region", { name: "Outpatient patient journey" });
+    expect(within(journey).getByText(new RegExp(`Token 01 · Last recorded: ${status === "InProgress" ? "In progress" : status === "NoShow" ? "No-show" : status}`))).toBeInTheDocument();
   });
 
   it("shows the walk-in token card when a walk-in queue entry is present without an active booking",()=>{
