@@ -144,6 +144,7 @@ function Workspace() {
   const [patientSearchMode,setPatientSearchMode] = useState<"name"|"mrn">("name");
   const [patients,setPatients] = useState<Patient[]>([]);
   const [matchedPatientIdentifier,setMatchedPatientIdentifier] = useState<PatientIdentifier|null>(null);
+  const patientSearchRequestId = useRef(0);
   const [patientTotal,setPatientTotal] = useState(0);
   const [patientPage,setPatientPage] = useState(1);
   const [patientTotalPages,setPatientTotalPages] = useState(0);
@@ -538,6 +539,8 @@ function Workspace() {
 
   useEffect(() => {
     if (canReadPatients) return;
+    patientSearchRequestId.current += 1;
+    setMatchedPatientIdentifier(null);
     setSelectedPatient(null);
     setOpenPatientWorkspaces([]);
     setPatientWorkspaceLimitReached(false);
@@ -571,7 +574,8 @@ function Workspace() {
     if (canReadPatientIdentifiers || patientSearchMode !== "mrn") return;
     setPatientSearchMode("name");
     setPatientQuery("");
-    setPatients([]);
+    setMatchedPatientIdentifier(null);
+      setPatients([]);
     setPatientTotal(0);
     setPatientTotalPages(0);
     setHasSearched(false);
@@ -769,6 +773,7 @@ function Workspace() {
     const query = patientQuery.trim();
     if (patientSearchMode === "name" && query.length < 2) {
       setSearchError("Enter at least two characters to search by patient name.");
+      setMatchedPatientIdentifier(null);
       setPatients([]);
       setPatientTotal(0);
       setPatientTotalPages(0);
@@ -777,12 +782,14 @@ function Workspace() {
     }
     if (patientSearchMode === "mrn" && !query) {
       setSearchError("Enter a medical record number to search.");
+      setMatchedPatientIdentifier(null);
       setPatients([]);
       setPatientTotal(0);
       setPatientTotalPages(0);
       setHasSearched(false);
       return;
     }
+    const requestId = ++patientSearchRequestId.current;
     setMatchedPatientIdentifier(null);
     setSearchLoading(true);
     setSearchError("");
@@ -792,6 +799,7 @@ function Workspace() {
       if (patientSearchMode === "mrn") {
         const lookup = await findPatientByMrn(
           apiBaseUrl,user.access_token,selectedTenantId,selectedHospitalId,query);
+        if (requestId !== patientSearchRequestId.current) return;
         if (
           lookup.patient.hospitalId !== selectedHospitalId ||
           lookup.identifier.patientId !== lookup.patient.id ||
@@ -807,19 +815,21 @@ function Workspace() {
       } else {
         const page = await searchPatients(
           apiBaseUrl,user.access_token,selectedTenantId,selectedHospitalId,query,pageNumber);
+        if (requestId !== patientSearchRequestId.current) return;
         setPatients(page.items);
         setPatientTotal(page.totalCount);
         setPatientTotalPages(page.totalPages);
       }
       setHasSearched(true);
     } catch (error) {
+      if (requestId !== patientSearchRequestId.current) return;
       setMatchedPatientIdentifier(null);
       setPatients([]);
       setPatientTotal(0);
       setPatientTotalPages(0);
       setSearchError(getErrorMessage(error));
     } finally {
-      setSearchLoading(false);
+      if (requestId === patientSearchRequestId.current) setSearchLoading(false);
     }
   }
 
@@ -978,6 +988,7 @@ function Workspace() {
 
   function changeTenant(tenantId: string) {
     if (tenantId === selectedTenantId) return;
+    patientSearchRequestId.current += 1;
     setTenantSelectionError("");
     hospitalDirectoryRequestId.current += 1;
     departmentDirectoryRequestId.current += 1;
@@ -993,7 +1004,8 @@ function Workspace() {
     setHospitalsLoadingMore(false);
     setHospitalPageError("");
     clearDepartmentContext();
-    setPatients([]);
+    setMatchedPatientIdentifier(null);
+      setPatients([]);
     setPatientTotal(0);
     setPatientTotalPages(0);
     setPatientPage(1);
@@ -1043,11 +1055,13 @@ function Workspace() {
 
   function changeHospital(hospitalId: string) {
     departmentDirectoryRequestId.current += 1;
+    patientSearchRequestId.current += 1;
     writeWorkspaceSelection(workspaceHospitalSelectionKey(selectedTenantId), hospitalId);
     setSelectedHospitalId(hospitalId);
     clearDepartmentContext();
     clearPatientWorkspaceContext();
-    setPatients([]);
+    setMatchedPatientIdentifier(null);
+      setPatients([]);
     setPatientTotal(0);
     setPatientTotalPages(0);
     setPatientPage(1);
@@ -1100,6 +1114,7 @@ function Workspace() {
 
   function changeDepartment(departmentId: string) {
     if (departmentId === selectedDepartmentId) return;
+    patientSearchRequestId.current += 1;
     if (departmentId && !departments.some(item => item.id === departmentId)) return;
 
     setSelectedDepartmentId(departmentId);
@@ -1448,20 +1463,24 @@ function Workspace() {
             matchedPatientIdentifier={matchedPatientIdentifier}
             canBookAppointments={canManageAppointments}
             onSearchModeChange={mode => {
+              patientSearchRequestId.current += 1;
               setPatientSearchMode(mode);
               setPatientQuery("");
               setMatchedPatientIdentifier(null);
               setHasSearched(false);
-              setPatients([]);
+              setMatchedPatientIdentifier(null);
+      setPatients([]);
               setPatientTotal(0);
               setPatientTotalPages(0);
               setSearchError("");
             }}
             onQueryChange={query => {
+              patientSearchRequestId.current += 1;
               setPatientQuery(query);
               setMatchedPatientIdentifier(null);
               setHasSearched(false);
-              setPatients([]);
+              setMatchedPatientIdentifier(null);
+      setPatients([]);
               setPatientTotal(0);
               setPatientTotalPages(0);
               setSearchError("");
