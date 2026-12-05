@@ -70,6 +70,13 @@ describe("AppointmentBookingWorkspace",()=>{
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
+  it("keeps the pending search state distinct from a completed empty result", () => {
+    renderWorkspace({ availabilityLoading: true, availabilitySearchComplete: false });
+
+    expect(screen.getByRole("button", { name: "Finding availability…" })).toBeDisabled();
+    expect(screen.queryByText(/No published provider sessions were found/)).not.toBeInTheDocument();
+  });
+
   it("does not show the no-availability empty state before a search completes", () => {
     renderWorkspace({ availabilitySearchComplete: false });
 
