@@ -73,7 +73,7 @@ describe("HistoricalEncounterNote", () => {
     );
 
     expect(screen.getByText(/Started 5 Dec 2026/)).toBeInTheDocument();
-    expect(screen.getByText(/5 Dec 2026/)).toBeInTheDocument();
+    expect(screen.getAllByText(/5 Dec 2026/).length).toBeGreaterThanOrEqual(2);
   });
 
 });
