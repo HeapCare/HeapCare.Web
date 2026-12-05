@@ -377,6 +377,12 @@ describe("hospital operations overview", () => {
 
     render(<HospitalOverview {...props} />);
     expect(await screen.findByRole("region", { name: "Department activity" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Hospital activity at a glance" })).toBeInTheDocument();
+    expect(screen.getByText("ACTIVITY SNAPSHOT")).toBeInTheDocument();
+    expect(screen.getByText(/Refresh to check for recent changes/)).toBeInTheDocument();
+    expect(screen.getByText("COLLECTION TOTAL")).toBeInTheDocument();
+    expect(screen.queryByText("LIVE ACTIVITY")).not.toBeInTheDocument();
+    expect(screen.queryByText("COLLECTED TODAY")).not.toBeInTheDocument();
     expect(await screen.findByText("Booked")).toBeInTheDocument();
     expect(await screen.findByText(/10:30/)).toBeInTheDocument();
     expect(await screen.findByText("Token 14")).toBeInTheDocument();
