@@ -202,7 +202,15 @@ export function StaffManagement({
       {error && <p className="inline-error" role="alert">{error}</p>}
       {notice && <p className="registration-success" role="status">{notice}</p>}
       <p className="result-count">{visibleStaff.length} staff profile{visibleStaff.length === 1 ? "" : "s"} in {hospitalName}</p>
-      {visibleStaff.length === 0 && !loading && !error && <p className="inline-status">No staff profiles were found for this hospital. Create a profile or adjust the search.</p>}
+      {visibleStaff.length === 0 && !loading && !error && (
+        <p className="inline-status">
+          {appliedQuery.trim()
+            ? `No staff profiles match "${appliedQuery}" in ${hospitalName}. Clear or adjust the search to see other records.`
+            : canManage
+              ? `No staff profiles are registered for ${hospitalName} yet. Create a profile when a staff record is needed.`
+              : `No staff profiles are available for ${hospitalName} yet. Ask a staff administrator to create a profile or confirm your hospital access.`}
+        </p>
+      )}
       <div className="staff-record-list">
         {visibleStaff.map(profile => <article className="staff-record" key={profile.id}>
           <div className="staff-record-header">
