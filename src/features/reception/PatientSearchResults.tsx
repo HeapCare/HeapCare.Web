@@ -1,8 +1,9 @@
-import type { Patient } from "../../api/heapcare";
+import type { Patient, PatientIdentifier } from "../../api/heapcare";
 
 interface PatientSearchResultsProps {
   patients: Patient[];
   selectedPatientId?: string;
+  matchedPatientIdentifier?: PatientIdentifier | null;
   disabled?: boolean;
   onSelect: (patient: Patient) => void;
 }
@@ -16,6 +17,7 @@ function patientDisplayName(patient: Patient): string {
 export function PatientSearchResults({
   patients,
   selectedPatientId,
+  matchedPatientIdentifier = null,
   disabled = false,
   onSelect
 }: PatientSearchResultsProps) {
@@ -42,6 +44,14 @@ export function PatientSearchResults({
                   ? `Date of birth: ${patient.dateOfBirth}`
                   : "Date of birth not recorded"}
               </span>
+              {matchedPatientIdentifier &&
+                matchedPatientIdentifier.patientId === patient.id &&
+                matchedPatientIdentifier.hospitalId === patient.hospitalId &&
+                matchedPatientIdentifier.typeCode === "MRN" && (
+                  <span className="patient-result-mrn">
+                    Hospital MRN: <strong>{matchedPatientIdentifier.value}</strong>
+                  </span>
+                )}
             </span>
             <span className="patient-result-meta">
               {selected ? "Selected patient" : "Registered patient"}

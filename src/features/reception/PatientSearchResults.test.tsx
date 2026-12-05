@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, it, expect, vi } from "vitest";
-import type { Patient } from "../../api/heapcare";
+import type { Patient, PatientIdentifier } from "../../api/heapcare";
 import { PatientSearchResults } from "./PatientSearchResults";
 
 const patient: Patient = {
@@ -11,6 +11,15 @@ const patient: Patient = {
   dateOfBirth: "1988-04-12",
   hospitalId: "hospital-1",
   registeredAtUtc: "2026-11-25T09:00:00Z"
+};
+
+const patientMrn: PatientIdentifier = {
+  id: "identifier-1",
+  patientId: "patient-1",
+  hospitalId: "hospital-1",
+  typeCode: "MRN",
+  value: "HC-000123",
+  assignedAtUtc: "2026-12-05T08:00:00Z"
 };
 
 describe("PatientSearchResults", () => {
@@ -78,6 +87,35 @@ describe("PatientSearchResults", () => {
 
     fireEvent.click(result);
     expect(onSelect).not.toHaveBeenCalled();
+  });
+
+  it("shows the returned hospital MRN only for the matching patient and hospital", () => {
+    render(
+      <PatientSearchResults
+        patients={[patient]}
+        matchedPatientIdentifier={patientMrn}
+        onSelect={vi.fn()}
+      />
+    );
+
+    expect(screen.getByText("HC-000123", { exact: true })).toBeInTheDocument();
+  });
+
+  it.each([
+    ["another patient", { ...patientMrn, patientId: "patient-2" }],
+    ["another hospital", { ...patientMrn, hospitalId: "hospital-2" }],
+    ["a different identifier type", { ...patientMrn, typeCode: "NATIONAL-ID" }]
+  ])("does not show a match belonging to %s", (_description, identifier) => {
+    render(
+      <PatientSearchResults
+        patients={[patient]}
+        matchedPatientIdentifier={identifier}
+        onSelect={vi.fn()}
+      />
+    );
+
+    expect(screen.queryByText(/Hospital MRN:/)).not.toBeInTheDocument();
+    expect(screen.queryByText("HC-000123", { exact: true })).not.toBeInTheDocument();
   });
 
   it("renders nothing when there are no search results", () => {

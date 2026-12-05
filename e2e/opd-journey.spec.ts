@@ -239,6 +239,20 @@ async function installApi(page: Page, seedRegisteredPatient = false, initialQueu
       }, 200);
     }
 
+    if (method === "GET" && path === hospitalPath + "/patients/by-mrn/CC000001") {
+      return json(route, {
+        patient,
+        identifier: {
+          id: "bb000000-0000-4000-8000-000000000001",
+          patientId,
+          hospitalId,
+          typeCode: "MRN",
+          value: "CC000001",
+          assignedAtUtc: "2026-11-25T08:56:00Z"
+        }
+      });
+    }
+
     if (method === "GET" && path === hospitalPath + "/patients") {
       return json(route, {
         items: state.patientRegistered ? [patient] : [],
@@ -684,6 +698,26 @@ test("cancelling a walk-in updates the selected patient journey to a stopped sta
   await expect(stoppedStep).toContainText("Stopped");
   await expect(stoppedStep).not.toHaveAttribute("aria-current", "step");
   await assertNoHorizontalOverflow(page);
+});
+
+test("PatientRegistrar sees only the matched hospital MRN in the Reception result", async ({ page }) => {
+  await installSession(page);
+  const api = await installApi(page, true);
+  api.setRole("PatientRegistrar");
+
+  await page.goto("/reception#reception");
+  await expect(page.getByRole("heading", { name: "Reception workspace" })).toBeVisible();
+  await page.getByLabel("Search by").selectOption("mrn");
+  await page.getByLabel("Medical record number (MRN)").fill("CC000001");
+  await page.getByRole("button", { name: "Search patients" }).click();
+
+  const result = page.locator(".patient-result-selectable");
+  await expect(result).toHaveCount(1);
+  await expect(result.locator(".patient-result-mrn")).toHaveText("Hospital MRN: CC000001");
+
+  // Switching away from exact MRN search clears the returned identifier immediately.
+  await page.getByLabel("Search by").selectOption("name");
+  await expect(page.locator(".patient-result-mrn")).toHaveCount(0);
 });
 
 test("reception patient search supports keyboard selection with a visible focus indicator", async ({ page }) => {
