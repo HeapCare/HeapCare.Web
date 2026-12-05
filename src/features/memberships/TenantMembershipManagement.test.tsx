@@ -21,7 +21,7 @@ import {
   updateTenantRoleAssignmentScopes
 } from "../../api/heapcare";
 import type { Hospital, TenantInvitation, TenantMembership, TenantRoleAssignment } from "../../api/heapcare";
-import { TenantMembershipManagement } from "./TenantMembershipManagement";
+import { getAssignmentScopeValidationError, TenantMembershipManagement } from "./TenantMembershipManagement";
 
 vi.mock("../../api/heapcare", () => ({
   ApiError: class ApiError extends Error {
@@ -84,6 +84,37 @@ const props = {
   roleRevision: 0,
   onBusyChange: vi.fn()
 };
+
+describe("assignment scope validation", () => {
+  it("rejects exact duplicate hospital scopes", () => {
+    expect(getAssignmentScopeValidationError([
+      { scopeType: "Hospital", hospitalId: hospital.id, departmentId: null },
+      { scopeType: "Hospital", hospitalId: hospital.id, departmentId: null }
+    ])).toContain("Duplicate organization scopes are not allowed.");
+  });
+
+  it("rejects exact duplicate department scopes", () => {
+    expect(getAssignmentScopeValidationError([
+      { scopeType: "Department", hospitalId: hospital.id, departmentId: "department-1" },
+      { scopeType: "Department", hospitalId: hospital.id, departmentId: "department-1" }
+    ])).toContain("Duplicate organization scopes are not allowed.");
+  });
+
+  it("rejects a department scope already covered by its hospital scope", () => {
+    expect(getAssignmentScopeValidationError([
+      { scopeType: "Hospital", hospitalId: hospital.id, departmentId: null },
+      { scopeType: "Department", hospitalId: hospital.id, departmentId: "department-1" }
+    ])).toContain("A department scope is redundant");
+  });
+
+  it("allows distinct department and hospital scopes", () => {
+    expect(getAssignmentScopeValidationError([
+      { scopeType: "Department", hospitalId: hospital.id, departmentId: "department-1" },
+      { scopeType: "Department", hospitalId: hospital.id, departmentId: "department-2" },
+      { scopeType: "Hospital", hospitalId: "hospital-2", departmentId: null }
+    ])).toBeNull();
+  });
+});
 
 describe("TenantMembershipManagement", () => {
   beforeEach(() => {
