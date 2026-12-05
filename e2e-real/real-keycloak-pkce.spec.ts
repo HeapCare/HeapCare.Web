@@ -401,6 +401,10 @@ for (const roleCase of persistedRoleBrowserCases) {
       // Force a real department transition even if the shell restored a prior selection.
       await page.locator("#overview-department").selectOption("");
       await page.locator("#overview-department").selectOption(manifest.departmentAId!);
+      // The synthetic appointment may be on the next hospital-local day when
+      // the workflow crosses midnight. Select its actual business date so the
+      // preview tests the assigned appointment rather than the default "today".
+      await page.locator("#overview-date").fill(manifest.appointmentDateLocal!);
 
       const staffContextResponse = await staffContextResponsePromise;
       expect(staffContextResponse.status()).toBe(200);
