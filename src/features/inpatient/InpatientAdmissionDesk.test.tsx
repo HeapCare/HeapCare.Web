@@ -362,6 +362,59 @@ describe("InpatientAdmissionDesk", () => {
     expect(screen.getByRole("button", { name: "Next beds" })).toBeEnabled();
   });
 
+  it("resets bed-board pagination when the selected hospital changes", async () => {
+    bedBoardMock
+      .mockResolvedValueOnce({ ...bedBoardPage, totalCount: 101, totalPages: 2 })
+      .mockResolvedValueOnce({ ...bedBoardPage, page: 2, totalCount: 101, totalPages: 2 })
+      .mockResolvedValueOnce({ ...bedBoardPage, page: 1, totalCount: 3, totalPages: 1 });
+
+    const initialProps = {
+      baseUrl: "https://api.example.test",
+      accessToken: "synthetic-token",
+      tenantId: "tenant-1",
+      hospitalId: "hospital-1",
+      departments: [
+        { id: "department-1", hospitalId: "hospital-1", name: "Medicine", code: "MED" },
+        { id: "department-2", hospitalId: "hospital-1", name: "Cardiology", code: "CARD" }
+      ],
+      permissions: ["inpatient.read"]
+    };
+    const { rerender } = render(<InpatientAdmissionDesk {...initialProps} />);
+
+    expect(await screen.findByText("Page 1 of 2")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Next beds" }));
+    await waitFor(() => expect(bedBoardMock).toHaveBeenNthCalledWith(
+      2,
+      initialProps.baseUrl,
+      initialProps.accessToken,
+      initialProps.tenantId,
+      initialProps.hospitalId,
+      2,
+      100
+    ));
+    expect(screen.getByText("Page 2 of 2")).toBeInTheDocument();
+
+    rerender(<InpatientAdmissionDesk
+      {...initialProps}
+      hospitalId="hospital-2"
+      departments={[
+        { id: "department-3", hospitalId: "hospital-2", name: "Surgery", code: "SUR" }
+      ]}
+    />);
+
+    await waitFor(() => expect(bedBoardMock).toHaveBeenNthCalledWith(
+      3,
+      initialProps.baseUrl,
+      initialProps.accessToken,
+      initialProps.tenantId,
+      "hospital-2",
+      1,
+      100
+    ));
+    expect(await screen.findByText("3 beds in this authorized view.")).toBeInTheDocument();
+    expect(screen.getByText("A-01")).toBeInTheDocument();
+  });
+
   it("recovers a failed bed-board read through the explicit refresh action", async () => {
     bedBoardMock
       .mockRejectedValueOnce(new Error("Bed occupancy service is unavailable."))

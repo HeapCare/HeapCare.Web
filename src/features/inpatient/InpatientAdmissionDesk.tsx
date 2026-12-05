@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ApiError,
   approveInpatientAdmissionRequest,
@@ -67,6 +67,7 @@ export function InpatientAdmissionDesk({
   const [bedBoardLoading, setBedBoardLoading] = useState(false);
   const [bedBoardError, setBedBoardError] = useState("");
   const [bedBoardRefreshVersion, setBedBoardRefreshVersion] = useState(0);
+  const bedBoardScopeRef = useRef({ baseUrl, tenantId, hospitalId });
   const canReview = permissions.includes("inpatient.admission.approve");
   const canReadBedBoard = permissions.includes("inpatient.read");
   const pendingVisibleCount = requests.filter(request => request.status === "Pending").length;
@@ -168,6 +169,21 @@ export function InpatientAdmissionDesk({
       setBedBoardError("");
       setBedBoardLoading(false);
       return;
+    }
+
+    const bedBoardScopeChanged =
+      bedBoardScopeRef.current.baseUrl !== baseUrl ||
+      bedBoardScopeRef.current.tenantId !== tenantId ||
+      bedBoardScopeRef.current.hospitalId !== hospitalId;
+    if (bedBoardScopeChanged) {
+      bedBoardScopeRef.current = { baseUrl, tenantId, hospitalId };
+      if (bedBoardPage !== 1) {
+        setBedBoard(null);
+        setBedBoardLoading(true);
+        setBedBoardError("");
+        setBedBoardPage(1);
+        return;
+      }
     }
 
     let active = true;
