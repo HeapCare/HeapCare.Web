@@ -109,6 +109,7 @@ export function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,depar
   const [prescriptionHistoryRetryVersion,setPrescriptionHistoryRetryVersion]=useState(0);
   const prescriptionHistoryRequestVersion=useRef(0);
   const canViewHistoricalPrescriptions=permissions.includes("prescription.read")&&permissions.includes("patient.identity.read");
+  const canViewHistoricalNotes=permissions.includes("encounter.read")&&permissions.includes("patient.identity.read");
   const [openingId,setOpeningId]=useState("");
   const [actionBusy,setActionBusy]=useState(false);
   const [actionError,setActionError]=useState("");
@@ -126,7 +127,7 @@ export function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,depar
   useEffect(()=>{if(preferredBusinessDate&&preferredBusinessDate!==queueDate)setQueueDate(preferredBusinessDate);},[preferredBusinessDate,queueDate]);
 
   useEffect(()=>{
-    if(!encounter||!identityConfirmed||!clinicalPatient||clinicalPatient.id!==encounter.patientId){
+    if(!encounter||encounter.hospitalId!==hospitalId||!identityConfirmed||!clinicalPatient||clinicalPatient.hospitalId!==hospitalId||clinicalPatient.id!==encounter.patientId||!canViewHistoricalNotes){
       patientHistoryRequestVersion.current++;
       historicalEncounterRequestVersion.current++;
       setHistoricalEncounter(null);
@@ -172,7 +173,7 @@ export function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,depar
     baseUrl,accessToken,tenantId,hospitalId,
     encounter?.id,encounter?.patientId,encounter?.departmentId,
     encounter?.status,encounter?.amendments.length,
-    clinicalPatient?.id,identityConfirmed,patientHistoryRetryVersion
+    clinicalPatient?.id,clinicalPatient?.hospitalId,identityConfirmed,canViewHistoricalNotes,patientHistoryRetryVersion
   ]);
   useEffect(()=>{
     if(!isActive||!encounter||encounter.hospitalId!==hospitalId||!identityConfirmed||
@@ -227,7 +228,6 @@ export function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,depar
   const canManageEncounter=permissions.includes("encounter.manage");
   const canSignEncounter=permissions.includes("encounter.sign");
   const canAmendEncounter=permissions.includes("encounter.amend");
-  const canViewHistoricalNotes=permissions.includes("encounter.read")&&permissions.includes("patient.identity.read");
   const canRequestInpatientAdmission=permissions.includes("inpatient.admission.request");
   useEffect(()=>{
     if(!isActive)return;
@@ -300,7 +300,7 @@ export function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,depar
     setCancelReason("");setActionError("");setActionSuccess("");
   }
   async function loadMorePatientHistory(){
-    if(!encounter||encounter.hospitalId!==hospitalId||!clinicalPatient||clinicalPatient.hospitalId!==hospitalId||clinicalPatient.id!==encounter.patientId||!identityConfirmed||
+    if(!encounter||encounter.hospitalId!==hospitalId||!clinicalPatient||clinicalPatient.hospitalId!==hospitalId||clinicalPatient.id!==encounter.patientId||!identityConfirmed||!canViewHistoricalNotes||
       patientHistoryLoading||patientHistoryLoadingMore||patientHistoryItems.length>=patientHistoryTotalCount)return;
     const nextPage=patientHistoryPage+1;
     const requestVersion=patientHistoryRequestVersion.current;
@@ -565,7 +565,7 @@ export function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,depar
       <p className="helper-text">Patient identity is retrieved through the hospital-scoped patient API. Do not copy clinical note text into general logs, URLs or support messages.</p>
       {!identityConfirmed&&<p className="inline-status" role="status">Verify the patient identity above to view or edit this encounter note.</p>}
       {identityConfirmed&&<>
-      <PatientHistoryTimeline
+      {canViewHistoricalNotes&&<PatientHistoryTimeline
         items={patientHistoryItems}
         totalCount={patientHistoryTotalCount}
         loading={patientHistoryLoading}
@@ -579,7 +579,7 @@ export function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,depar
         currentEncounterId={encounter.id}
         onViewNote={openHistoricalEncounter}
         timeZoneId={timeZoneId}
-      />
+      />}
       {canViewHistoricalPrescriptions&&<PatientPrescriptionHistory
         items={prescriptionHistoryItems}
         totalCount={prescriptionHistoryTotalCount}
@@ -591,8 +591,8 @@ export function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,depar
         onLoadMore={loadMorePrescriptionHistory}
         timeZoneId={timeZoneId}
       />}
-      {historicalEncounterError&&<p className="inline-error" role="alert">{historicalEncounterError}</p>}
-      {historicalEncounter&&<HistoricalEncounterNote encounter={historicalEncounter} onClose={clearHistoricalEncounter} timeZoneId={timeZoneId}/>}
+      {canViewHistoricalNotes&&historicalEncounterError&&<p className="inline-error" role="alert">{historicalEncounterError}</p>}
+      {canViewHistoricalNotes&&historicalEncounter&&<HistoricalEncounterNote encounter={historicalEncounter} onClose={clearHistoricalEncounter} timeZoneId={timeZoneId}/>}
       {(permissions.includes("prescription.read") ||
         permissions.includes("prescription.manage") ||
         permissions.includes("prescription.sign") ||
