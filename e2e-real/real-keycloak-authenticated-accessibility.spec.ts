@@ -153,8 +153,33 @@ for (const roleCase of authenticatedRoleCases) {
     for (let index = 0; index < navigationLinkCount; index++) {
       const link = visibleNavigationLinks.nth(index);
       const box = await link.boundingBox();
+      const accessibleName = (
+        (await link.getAttribute("aria-label")) ?? (await link.innerText())
+      ).replace(/\\s+/g, " ").trim();
+      expect(accessibleName, roleCase.name + " mobile navigation destinations must have an accessible name").not.toBe("");
       expect(box?.height ?? 0, roleCase.name + " mobile navigation links must be at least 40 CSS pixels high").toBeGreaterThanOrEqual(40);
     }
+
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    let mobileNavigationFocusVisible = false;
+    for (let index = 0; index < 60 && !mobileNavigationFocusVisible; index += 1) {
+      await page.keyboard.press("Tab");
+      mobileNavigationFocusVisible = await page.evaluate(() => {
+        const active = document.activeElement;
+        if (!(active instanceof HTMLAnchorElement) || !active.matches(".sidebar nav .nav-group-links a")) return false;
+        const group = active.closest(".nav-group-links");
+        if (!group || group.hasAttribute("hidden")) return false;
+        const style = getComputedStyle(active);
+        return active.matches(":focus-visible") &&
+          style.outlineStyle !== "none" &&
+          Number.parseFloat(style.outlineWidth) >= 2;
+      });
+    }
+    expect(
+      mobileNavigationFocusVisible,
+      roleCase.name + " must be able to reach a mobile navigation destination with a visible keyboard focus indicator"
+    ).toBe(true);
+
     await page.setViewportSize({ width: 1280, height: 900 });
 
     if (roleCase.name === "PlatformOperator") {
