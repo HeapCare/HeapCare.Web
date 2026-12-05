@@ -1,5 +1,6 @@
 import { useEffect,useRef,useState } from "react";
 import { ActionPrerequisiteHint } from "../../components/ActionPrerequisiteHint";
+import { formatDateTimeInTimeZone } from "../../utils/dateTime";
 import { ClinicalJourneyGuide } from "./ClinicalJourneyGuide";
 import { MyAppointmentsPreview } from "./MyAppointmentsPreview";
 import { ClinicalQueueRow } from "./ClinicalQueueRow";
@@ -576,6 +577,7 @@ export function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,depar
         openingNoteId={historicalEncounterLoadingId}
         currentEncounterId={encounter.id}
         onViewNote={openHistoricalEncounter}
+        timeZoneId={timeZoneId}
       />
       {canViewHistoricalPrescriptions&&<PatientPrescriptionHistory
         items={prescriptionHistoryItems}
@@ -586,9 +588,10 @@ export function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,depar
         canRetry={prescriptionHistoryRetryableError && prescriptionHistoryItems.length === 0}
         onRetry={() => setPrescriptionHistoryRetryVersion(current => current + 1)}
         onLoadMore={loadMorePrescriptionHistory}
+        timeZoneId={timeZoneId}
       />}
       {historicalEncounterError&&<p className="inline-error" role="alert">{historicalEncounterError}</p>}
-      {historicalEncounter&&<HistoricalEncounterNote encounter={historicalEncounter} onClose={clearHistoricalEncounter}/>}
+      {historicalEncounter&&<HistoricalEncounterNote encounter={historicalEncounter} onClose={clearHistoricalEncounter} timeZoneId={timeZoneId}/>}
       {(permissions.includes("prescription.read") ||
         permissions.includes("prescription.manage") ||
         permissions.includes("prescription.sign") ||
@@ -616,7 +619,7 @@ export function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,depar
       {encounter.status==="Signed"&&canManageEncounter&&<div className="clinical-actions"><button type="button" onClick={closeEncounter} disabled={actionBusy}>{actionBusy?"Closing…":"Close encounter"}</button></div>}
       {(encounter.status==="Signed"||encounter.status==="Closed")&&<div className="amendment-panel">
         <h4>Amendment history</h4>
-        {encounter.amendments.length>0?encounter.amendments.map(item=><article className="amendment-item" key={item.id}><strong>{item.reason}</strong><p>{item.content}</p><small>Added {new Date(item.createdAtUtc).toLocaleString()}</small></article>):<p className="inline-status">No amendments have been added.</p>}
+        {encounter.amendments.length>0?encounter.amendments.map(item=><article className="amendment-item" key={item.id}><strong>{item.reason}</strong><p>{item.content}</p><small>Added {formatDateTimeInTimeZone(item.createdAtUtc,timeZoneId)}</small></article>):<p className="inline-status">No amendments have been added.</p>}
         {canAmendEncounter&&<><label htmlFor="amendment-reason">Amendment reason</label><input id="amendment-reason" value={amendmentReason} maxLength={250} onChange={e=>setAmendmentReason(e.target.value)} disabled={actionBusy}/>
         <label htmlFor="amendment-content">Addendum / correction</label><textarea id="amendment-content" rows={3} maxLength={4000} value={amendmentContent} onChange={e=>setAmendmentContent(e.target.value)} disabled={actionBusy}/>
         <button type="button" onClick={addAmendment} disabled={actionBusy||!amendmentReason.trim()||!amendmentContent.trim()}>Add append-only amendment</button></>}
