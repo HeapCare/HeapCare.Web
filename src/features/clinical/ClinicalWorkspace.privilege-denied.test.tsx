@@ -383,13 +383,13 @@ describe("ClinicalWorkspace clinical privilege denial", () => {
     fireEvent.click(screen.getByRole("button", { name: "Refresh clinical queue" }));
     fireEvent.click(await screen.findByRole("button", { name: "Open encounter for queue token 7" }));
 
-    expect(screen.getByText("Synthetic Patient")).toBeInTheDocument();
-    expect(screen.queryByText("Medical record number")).not.toBeInTheDocument();
     expect(identifierMock).not.toHaveBeenCalled();
-
     const identityConfirmation = await screen.findByLabelText(
       "I have verified the patient identity before documenting"
     );
+    expect(screen.getByText("Synthetic Patient")).toBeInTheDocument();
+    expect(screen.queryByText("Medical record number")).not.toBeInTheDocument();
+    expect(identifierMock).not.toHaveBeenCalled();
     fireEvent.click(identityConfirmation);
 
     expect(await screen.findByText(/HC-CLIN-001/)).toBeInTheDocument();
