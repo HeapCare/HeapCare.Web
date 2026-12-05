@@ -10,7 +10,7 @@ const slot:AppointmentSlot={startsAtUtc:"2026-11-28T04:00:00Z",endsAtUtc:"2026-1
 const appointment:Appointment={id:"appointment-1",hospitalId:"hospital-1",departmentId:department.id,patientId:"patient-1",providerStaffId:"staff-1",availabilitySessionId:session.id,slotStartsAtUtc:slot.startsAtUtc,slotEndsAtUtc:slot.endsAtUtc,status:"Booked",reason:null,createdAtUtc:"2026-11-27T00:00:00Z",rescheduledFromAppointmentId:null};
 const queueEntry:QueueEntry={id:"queue-1",hospitalId:"hospital-1",departmentId:department.id,queueDateLocal:"2026-11-28",tokenNumber:1,status:"Waiting",checkedInAtUtc:"2026-11-28T04:00:00Z",calledAtUtc:null,startedAtUtc:null,completedAtUtc:null};
 function renderWorkspace(overrides:Partial<ComponentProps<typeof AppointmentBookingWorkspace>>={}) {
-  const props:ComponentProps<typeof AppointmentBookingWorkspace>={hasSelectedPatient:true,canReturnToReception:false,canStartWalkIn:false,selectedPatientName:"Asha Patil",hospitalTimeZoneId:"Asia/Kolkata",departments:[department],selectedDepartmentId:department.id,selectedDepartmentName:department.name,departmentsLoading:false,departmentsError:"",isWorkflowBusy:false,appointmentDate:"2026-11-28",availabilityLoading:false,availabilityError:"",availabilitySessions:[],selectedSessionId:"",slotsLoading:false,slots:[],selectedSlotStart:"",bookedAppointment:null,appointmentReason:"",bookingLoading:false,bookingError:"",checkInLoading:false,checkInError:"",queueEntry:null,onDepartmentChange:vi.fn(),onAppointmentDateChange:vi.fn(),onLoadAvailability:vi.fn(),onSelectSession:vi.fn(),onSelectSlot:vi.fn(),onSubmit:vi.fn(event=>event.preventDefault()),onAppointmentReasonChange:vi.fn(),onCheckIn:vi.fn(),...overrides};
+  const props:ComponentProps<typeof AppointmentBookingWorkspace>={hasSelectedPatient:true,canReturnToReception:false,canStartWalkIn:false,selectedPatientName:"Asha Patil",hospitalTimeZoneId:"Asia/Kolkata",departments:[department],selectedDepartmentId:department.id,selectedDepartmentName:department.name,departmentsLoading:false,departmentsError:"",isWorkflowBusy:false,appointmentDate:"2026-11-28",availabilityLoading:false,availabilitySearchComplete:false,availabilityError:"",availabilitySessions:[],selectedSessionId:"",slotsLoading:false,slots:[],selectedSlotStart:"",bookedAppointment:null,appointmentReason:"",bookingLoading:false,bookingError:"",checkInLoading:false,checkInError:"",queueEntry:null,onDepartmentChange:vi.fn(),onAppointmentDateChange:vi.fn(),onLoadAvailability:vi.fn(),onSelectSession:vi.fn(),onSelectSlot:vi.fn(),onSubmit:vi.fn(event=>event.preventDefault()),onAppointmentReasonChange:vi.fn(),onCheckIn:vi.fn(),...overrides};
   return {...render(<MemoryRouter><AppointmentBookingWorkspace {...props}/></MemoryRouter>),props};
 }
 describe("AppointmentBookingWorkspace",()=>{
@@ -60,6 +60,39 @@ describe("AppointmentBookingWorkspace",()=>{
     fireEvent.change(screen.getByLabelText("Provider availability"),{target:{value:session.id}});
     expect(props.onSelectSession).toHaveBeenCalledWith(session.id);
   });
+  it("shows a clear status empty state after a successful search finds no published provider sessions", () => {
+    renderWorkspace({ availabilitySearchComplete: true });
+
+    const emptyState = screen.getByText(/No published provider sessions were found for Medicine on 2026-11-28/);
+    expect(emptyState).toHaveAttribute("role", "status");
+    expect(emptyState).toHaveTextContent("Try another date or department");
+    expect(emptyState).toHaveTextContent("authorized appointments administrator");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("keeps the pending search state distinct from a completed empty result", () => {
+    renderWorkspace({ availabilityLoading: true, availabilitySearchComplete: false });
+
+    expect(screen.getByRole("button", { name: "Finding availability…" })).toBeDisabled();
+    expect(screen.queryByText(/No published provider sessions were found/)).not.toBeInTheDocument();
+  });
+
+  it("does not show the no-availability empty state before a search completes", () => {
+    renderWorkspace({ availabilitySearchComplete: false });
+
+    expect(screen.queryByText(/No published provider sessions were found/)).not.toBeInTheDocument();
+  });
+
+  it("keeps a failed availability request as an error instead of an empty result", () => {
+    renderWorkspace({
+      availabilitySearchComplete: false,
+      availabilityError: "The availability service is temporarily unavailable."
+    });
+
+    expect(screen.getByRole("alert")).toHaveTextContent("temporarily unavailable");
+    expect(screen.queryByText(/No published provider sessions were found/)).not.toBeInTheDocument();
+  });
+
   it("announces the provider session and available slot counts",()=>{
     const unavailableSlot:AppointmentSlot={...slot,startsAtUtc:"2026-11-28T04:30:00Z",endsAtUtc:"2026-11-28T05:00:00Z",isAvailable:false};
     renderWorkspace({availabilitySessions:[session],selectedSessionId:session.id,slots:[slot,unavailableSlot]});
