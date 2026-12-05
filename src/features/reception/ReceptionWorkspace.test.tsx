@@ -2,6 +2,7 @@ import { within, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 import type { ComponentProps } from "react";
+import type { Patient, PatientIdentifier } from "../../api/heapcare";
 import { ReceptionWorkspace } from "./ReceptionWorkspace";
 
 function renderWorkspace(overrides: Partial<ComponentProps<typeof ReceptionWorkspace>> = {}) {
@@ -39,6 +40,36 @@ describe("ReceptionWorkspace", () => {
     expect(screen.queryByRole("option", { name: "Medical record number (MRN)" })).not.toBeInTheDocument();
     rerender(<MemoryRouter><ReceptionWorkspace {...props} canReadPatientIdentifiers={true} /></MemoryRouter>);
     expect(screen.getByRole("option", { name: "Medical record number (MRN)" })).toBeInTheDocument();
+  });
+
+  it("passes the exact MRN lookup result into the registered patient result", () => {
+    const patient: Patient = {
+      id: "patient-1",
+      givenName: "Asha",
+      middleName: null,
+      familyName: "Patil",
+      dateOfBirth: null,
+      hospitalId: "hospital-1",
+      registeredAtUtc: "2026-12-05T08:00:00Z"
+    };
+    const identifier: PatientIdentifier = {
+      id: "identifier-1",
+      patientId: patient.id,
+      hospitalId: patient.hospitalId,
+      typeCode: "MRN",
+      value: "HC-000123",
+      assignedAtUtc: "2026-12-05T08:00:00Z"
+    };
+
+    renderWorkspace({
+      patients: [patient],
+      hasSearched: true,
+      patientSearchMode: "mrn",
+      patientQuery: identifier.value,
+      matchedPatientIdentifier: identifier
+    });
+
+    expect(screen.getByText(/Hospital MRN: HC-000123/)).toBeInTheDocument();
   });
 
   it("requires two characters for name search and exact non-empty text for MRN search", () => {
