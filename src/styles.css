@@ -1192,7 +1192,9 @@ button:not(:disabled):active{transform:translateY(1px)}
   gap: 3px;
 }
 .sidebar nav .nav-group-links a {
-  display: block;
+  display: flex;
+  align-items: center;
+  min-height: 40px;
 }
 
 @media (max-width: 900px) {
