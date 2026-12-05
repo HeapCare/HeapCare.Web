@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { PatientSearchResults } from "./PatientSearchResults";
-import type { Appointment, Patient, QueueEntry } from "../../api/heapcare";
+import type { Appointment, Patient, PatientIdentifier, QueueEntry } from "../../api/heapcare";
 import { PatientJourneyProgress } from "../patientJourney/PatientJourneyProgress";
 
 export type PatientSearchMode = "name" | "mrn";
@@ -19,6 +19,7 @@ export interface ReceptionWorkspaceProps {
   patientTotalPages: number;
   patients: Patient[];
   selectedPatientId?: string;
+  matchedPatientIdentifier?: PatientIdentifier | null;
   bookedAppointment?: Appointment | null;
   queueEntry?: QueueEntry | null;
   canRegisterPatients?: boolean;
@@ -45,6 +46,7 @@ export function ReceptionWorkspace({
   patientTotalPages,
   patients,
   selectedPatientId,
+  matchedPatientIdentifier = null,
   bookedAppointment = null,
   queueEntry = null,
   canRegisterPatients = false,
@@ -136,6 +138,7 @@ export function ReceptionWorkspace({
         {patients.length > 0 && <PatientSearchResults
           patients={patients}
           selectedPatientId={selectedPatientId}
+          matchedPatientIdentifier={matchedPatientIdentifier}
           disabled={isWorkflowBusy}
           onSelect={onSelectPatient}
         />}
