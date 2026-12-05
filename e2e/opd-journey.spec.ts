@@ -579,7 +579,7 @@ test("staff-assisted OPD journey connects patient registration, walk-in, clinica
   await page.getByRole("checkbox", { name: /I have verified the patient identity/ }).check();
   await expect(page.getByRole("heading", { name: "OPD visit history" })).toBeVisible();
   await expect(page.locator(".clinical-history-item")).toContainText("Medicine");
-  await expect(page.locator(".clinical-history-item")).toContainText("InProgress");
+  await expect(page.locator(".clinical-history-item")).toContainText("In progress");
   expect(api.getClinicalHistoryCalls()).toHaveLength(1);
   expect(api.getClinicalHistoryCalls()[0]).toContain("departmentId=" + departmentId);
   await page.getByLabel("Chief complaint *").fill("Intermittent headache");
