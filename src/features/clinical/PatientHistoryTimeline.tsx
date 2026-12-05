@@ -18,24 +18,6 @@ interface PatientHistoryTimelineProps {
   timeZoneId?: string;
 }
 
-function formatEncounterStatusLabel(status: string): string {
-  const key = status.replace(/[\s_-]/g, "").toLowerCase();
-  const known: Record<string, string> = {
-    inprogress: "In progress",
-    signed: "Signed",
-    closed: "Closed",
-    cancelled: "Cancelled"
-  };
-  if (known[key]) return known[key];
-
-  const readable = status
-    .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
-    .replace(/[_-]+/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-  return readable ? readable.charAt(0).toUpperCase() + readable.slice(1) : "Not recorded";
-}
-
 function formatVisitTime(value: string, timeZoneId: string): string {
   return formatDateTimeInTimeZone(value, timeZoneId);
 }
