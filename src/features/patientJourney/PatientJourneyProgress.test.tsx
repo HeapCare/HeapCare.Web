@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
-import { PatientJourneyProgress } from "./PatientJourneyProgress";
+import { getQueueJourneyStatusGuidance, getQueueJourneyStatusLabel, PatientJourneyProgress } from "./PatientJourneyProgress";
 
 function renderJourney(overrides: Partial<Parameters<typeof PatientJourneyProgress>[0]> = {}) {
   const props: Parameters<typeof PatientJourneyProgress>[0] = {
@@ -50,7 +50,7 @@ describe("PatientJourneyProgress", () => {
       helperText: "Check the patient in and follow the queue token."
     });
     expect(screen.getByText("Appointment booked")).toBeInTheDocument();
-    expect(screen.getByText("Token 07 · Waiting")).toBeInTheDocument();
+    expect(screen.getByText("Token 07 · Last recorded: Waiting")).toBeInTheDocument();
     expect(screen.getByText("Check the patient in and follow the queue token.")).toHaveAttribute("role", "status");
     expect(screen.getByText("Arrival and queue").closest("li")).toHaveAttribute("aria-current", "step");
   });
@@ -81,7 +81,7 @@ describe("PatientJourneyProgress", () => {
       helperText: "The patient has been added as a walk-in."
     });
     expect(screen.getByText("Walk-in added")).toBeInTheDocument();
-    expect(screen.getByText("Token 12 · Waiting")).toBeInTheDocument();
+    expect(screen.getByText("Token 12 · Last recorded: Waiting")).toBeInTheDocument();
   });
 
   it.each(["Cancelled", "NoShow"])("marks a %s queue entry as stopped rather than current", status => {
@@ -97,7 +97,7 @@ describe("PatientJourneyProgress", () => {
     const queueStep = screen.getByText("Arrival and queue").closest("li");
     expect(queueStep).toHaveClass("patient-journey-step-stopped");
     expect(queueStep).not.toHaveAttribute("aria-current");
-    expect(screen.getByText(`Token 09 · ${status}`)).toBeInTheDocument();
+    expect(screen.getByText(`Token 09 · Last recorded: ${status === "NoShow" ? "No-show" : status}`)).toBeInTheDocument();
     expect(screen.getByText("Stopped")).toBeInTheDocument();
     expect(screen.getByText("This queue entry is no longer active.")).toHaveAttribute("role", "status");
   });
@@ -115,6 +115,26 @@ describe("PatientJourneyProgress", () => {
     const queueStep = screen.getByText("Arrival and queue").closest("li");
     expect(queueStep).toHaveClass("patient-journey-step-complete");
     expect(queueStep).not.toHaveAttribute("aria-current");
+  });
+
+  it("uses clear labels for API queue statuses", () => {
+    expect(getQueueJourneyStatusLabel("InProgress")).toBe("In progress");
+    expect(getQueueJourneyStatusLabel("NoShow")).toBe("No-show");
+    expect(getQueueJourneyStatusLabel("Waiting")).toBe("Waiting");
+    expect(getQueueJourneyStatusLabel(" in-progress ")).toBe("In progress");
+    expect(getQueueJourneyStatusLabel("awaiting_review")).toBe("Awaiting review");
+  });
+
+  it.each([
+    ["Waiting", "The last recorded queue status is Waiting."],
+    ["Called", "The last recorded queue status is Called."],
+    ["InProgress", "The last recorded queue status is In progress."],
+    ["Completed", "The last recorded queue status is Completed."],
+    ["Cancelled", "The last recorded queue status is Cancelled. This entry is no longer active."],
+    ["NoShow", "The last recorded queue status is No-show. This entry is no longer active."]
+  ])("explains the next safe step for the last recorded %s status", (status, expected) => {
+    expect(getQueueJourneyStatusGuidance(status)).toContain(expected);
+    expect(getQueueJourneyStatusGuidance(status)).toContain("department queue");
   });
 
   it("renders only explicitly supplied navigation actions", () => {

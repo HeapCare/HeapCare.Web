@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { PatientSearchResults } from "./PatientSearchResults";
 import type { Appointment, Patient, PatientIdentifier, QueueEntry } from "../../api/heapcare";
-import { PatientJourneyProgress } from "../patientJourney/PatientJourneyProgress";
+import { getQueueJourneyStatusGuidance, PatientJourneyProgress } from "../patientJourney/PatientJourneyProgress";
 
 export type PatientSearchMode = "name" | "mrn";
 
@@ -74,7 +74,7 @@ export function ReceptionWorkspace({
         helperText={!selectedPatientId
           ? "Start by finding a registered patient. For a new patient, complete the duplicate review and registration first."
           : queueEntry
-            ? "The patient has a queue token. Follow the current status in the department Queue."
+            ? getQueueJourneyStatusGuidance(queueEntry.status, canAccessQueue)
             : appointmentCancelled
             ? "The appointment was cancelled. Book another time or register a walk-in if the patient still needs a visit."
             : bookedAppointment

@@ -555,7 +555,7 @@ test("staff-assisted OPD journey connects patient registration, walk-in, clinica
   await page.getByRole("button", { name: "Add to queue" }).click();
   await expect(page.locator(".token-card")).toContainText("12");
   await expect(page.getByRole("region", { name: "Outpatient patient journey" }).getByText("Walk-in added")).toBeVisible();
-  await expect(page.getByRole("region", { name: "Outpatient patient journey" }).getByText("Token 12 · Waiting")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Outpatient patient journey" }).getByText("Token 12 · Last recorded: Waiting")).toBeVisible();
   await assertNoHorizontalOverflow(page);
   await expect(page.getByRole("button", { name: "Call" })).toBeVisible();
   await page.getByRole("button", { name: "Call" }).click();
@@ -688,11 +688,11 @@ test("cancelling a walk-in updates the selected patient journey to a stopped sta
   await page.getByRole("button", { name: "Add to queue" }).click();
 
   const journey = page.getByRole("region", { name: "Outpatient patient journey" });
-  await expect(journey.getByText("Token 12 · Waiting")).toBeVisible();
+  await expect(journey.getByText("Token 12 · Last recorded: Waiting")).toBeVisible();
   await page.getByLabel("Reason for cancellation or no-show (required for those actions)").fill("Patient requested cancellation");
   await page.getByRole("button", { name: "Cancel", exact: true }).click();
 
-  await expect(journey.getByText("Token 12 · Cancelled")).toBeVisible();
+  await expect(journey.getByText("Token 12 · Last recorded: Cancelled")).toBeVisible();
   const stoppedStep = journey.locator(".patient-journey-step-stopped");
   await expect(stoppedStep).toHaveCount(1);
   await expect(stoppedStep).toContainText("Stopped");

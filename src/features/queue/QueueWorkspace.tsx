@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { ActionPrerequisiteHint } from "../../components/ActionPrerequisiteHint";
-import { PatientJourneyProgress } from "../patientJourney/PatientJourneyProgress";
+import { getQueueJourneyStatusGuidance, getQueueJourneyStatusLabel, PatientJourneyProgress } from "../patientJourney/PatientJourneyProgress";
 import { QueueEntryRow } from "./QueueEntryRow";
 import type { Appointment, Department, QueueAction, QueueEntry } from "../../api/heapcare";
 export interface QueueWorkspaceProps {
@@ -68,7 +68,7 @@ export function QueueWorkspace(props:QueueWorkspaceProps) {
             : "This membership can manage queue entries but cannot access patient search. Ask a hospital administrator for the required patient-read access before adding a walk-in."
           : "Choose the department and date below to review the queue. A patient does not need to be selected for queue review."
         : queueEntry
-          ? "The patient has a queue token. Use the department queue below to follow status and authorized actions."
+          ? getQueueJourneyStatusGuidance(queueEntry.status)
           : appointmentCancelled
             ? "The appointment was cancelled. Confirm the patient still needs a visit, then register a walk-in below when appropriate."
             : bookedAppointment
@@ -89,7 +89,7 @@ export function QueueWorkspace(props:QueueWorkspaceProps) {
     {canManageQueue&&<section className="section walkin-section"><div className="section-heading"><div><label>WALK-IN ARRIVAL</label><h2>Register a walk-in</h2><p className="helper-text">Walk-ins are registered directly into the department queue. The API assigns the token.</p></div></div>
       <div className="search-panel walkin-panel">
         <div className="walkin-action"><div><strong>{selectedDepartmentName||"Choose a department above"}</strong><label htmlFor="walkin-timezone">Hospital time zone</label><input id="walkin-timezone" value={hospitalTimeZone} onChange={event=>onHospitalTimeZoneChange(event.target.value)} maxLength={100}/></div><button type="button" aria-describedby={walkInPrerequisite && !queueEntry ? "walkin-prerequisite" : undefined} onClick={onWalkIn} disabled={!hasSelectedPatient||!selectedDepartmentId||walkInLoading||!!queueEntry}>{walkInLoading?"Registering…":queueEntry?"Added to queue":"Add to queue"}</button></div>{walkInPrerequisite && !queueEntry && <ActionPrerequisiteHint id="walkin-prerequisite">{walkInPrerequisite}</ActionPrerequisiteHint>}
-        {walkInError&&<p className="inline-error" role="alert">{walkInError}</p>}{queueEntry&&!bookedAppointment&&<div className="token-card" role="status"><small>WALK-IN QUEUE TOKEN</small><strong>{queueEntry.tokenNumber.toString().padStart(2,"0")}</strong><span>{queueEntry.status} · {queueEntry.queueDateLocal}</span></div>}
+        {walkInError&&<p className="inline-error" role="alert">{walkInError}</p>}{queueEntry&&!bookedAppointment&&<div className="token-card" role="status"><small>WALK-IN QUEUE TOKEN</small><strong>{queueEntry.tokenNumber.toString().padStart(2,"0")}</strong><span>Last recorded: {getQueueJourneyStatusLabel(queueEntry.status)} · {queueEntry.queueDateLocal}</span></div>}
       </div>
     </section>}
     {canReadQueue&&<section className="section queue-section" id="queue"><div className="section-heading"><div><label>LIVE OPERATIONS</label><h2>Department queue</h2></div></div>
