@@ -1135,3 +1135,24 @@ test("authenticated workspace controls remain accessible across all persisted te
     expect(unlabeledFields, profile.role + " form fields must have associated labels").toEqual([]);
   }
 });
+
+
+test("clinical encounter start uses selected hospital timezone regardless of browser timezone", async ({ browser }) => {
+  const context = await browser.newContext({ timezoneId: "UTC", viewport: { width: 1280, height: 900 } });
+  try {
+    const page = await context.newPage();
+    await installSession(page);
+    const api = await installApi(page, true, "InProgress");
+    api.setPermissions(clinicalPermissions);
+
+    await page.goto("/");
+    await expect(page.getByRole("heading", { name: "Clinical workspace" })).toBeVisible();
+    await page.getByRole("button", { name: "Refresh clinical queue" }).click();
+    await page.getByRole("button", { name: /Open encounter for queue token \\d+/ }).click();
+
+    await expect(page.getByRole("heading", { name: "Consultation note" })).toBeVisible();
+    await expect(page.getByText("Started 25 Nov 2026, 2:35 pm")).toBeVisible();
+  } finally {
+    await context.close();
+  }
+});
