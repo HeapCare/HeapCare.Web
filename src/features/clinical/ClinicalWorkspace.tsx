@@ -1,6 +1,7 @@
 import { useEffect,useRef,useState } from "react";
 import { ActionPrerequisiteHint } from "../../components/ActionPrerequisiteHint";
 import { formatDateTimeInTimeZone } from "../../utils/dateTime";
+import { formatEncounterStatusLabel } from "../../utils/clinicalStatus";
 import { ClinicalJourneyGuide } from "./ClinicalJourneyGuide";
 import { MyAppointmentsPreview } from "./MyAppointmentsPreview";
 import { ClinicalQueueRow } from "./ClinicalQueueRow";
@@ -560,7 +561,7 @@ export function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,depar
       </div>:!loadingQueue&&!queueError&&<p className="inline-status">{queueLoaded?"No in-progress consultations or completed visits are available for the selected department and date. Change the department/date or use Refresh to retry.":"Select an authorized department and date. The worklist loads automatically when both are available."}</p>}
     </div>
     {encounter&&<div className="search-panel encounter-panel">
-      <div className="encounter-heading"><div><label>ENCOUNTER RECORD</label><h3>Consultation note</h3><p className="helper-text">Started {formatDateTimeInTimeZone(encounter.startedAtUtc,timeZoneId)}</p></div><span className={"queue-status queue-status-"+encounter.status.toLowerCase()}>{encounter.status}</span></div>
+      <div className="encounter-heading"><div><label>ENCOUNTER RECORD</label><h3>Consultation note</h3><p className="helper-text">Started {formatDateTimeInTimeZone(encounter.startedAtUtc,timeZoneId)}</p></div><span className={"queue-status queue-status-"+encounter.status.toLowerCase()}>{formatEncounterStatusLabel(encounter.status)}</span></div>
       {clinicalPatient&&<div className="clinical-patient-banner"><div><small>HOSPITAL REGISTRATION</small><strong>{patientName(clinicalPatient)}</strong><span>{clinicalPatient.dateOfBirth?"Date of birth: "+clinicalPatient.dateOfBirth:"Date of birth not recorded"}</span></div><span>Patient identity loaded from the selected hospital</span><label className="clinical-identity-confirm"><input type="checkbox" checked={identityConfirmed} onChange={e=>{setIdentityConfirmed(e.target.checked);if(!e.target.checked){clearHistoricalEncounter();clearHistoricalPrescriptionHistory();}}} disabled={actionBusy}/> I have verified the patient identity before documenting</label></div>}
       <p className="helper-text">Patient identity is retrieved through the hospital-scoped patient API. Do not copy clinical note text into general logs, URLs or support messages.</p>
       {!identityConfirmed&&<p className="inline-status" role="status">Verify the patient identity above to view or edit this encounter note.</p>}
