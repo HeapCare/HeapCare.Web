@@ -40,6 +40,7 @@ export function InpatientAdmissionRequestPanel({
 }: InpatientAdmissionRequestPanelProps) {
   const [existingRequest, setExistingRequest] = useState<InpatientAdmissionRequest | null>(null);
   const [loadingExisting, setLoadingExisting] = useState(true);
+  const [refreshingExisting, setRefreshingExisting] = useState(false);
   const [lookupError, setLookupError] = useState("");
   const [reason, setReason] = useState("");
   const [requestedDepartmentId, setRequestedDepartmentId] = useState("");
@@ -70,6 +71,24 @@ export function InpatientAdmissionRequestPanel({
       });
     return () => { active = false; };
   }, [isActive, baseUrl, accessToken, tenantId, hospitalId, encounter.id, encounter.status]);
+
+  const refreshStatus = async () => {
+    if (!isActive || loadingExisting || refreshingExisting) return;
+    setRefreshingExisting(true);
+    setLookupError("");
+    setSuccess("");
+    try {
+      const page = await listInpatientAdmissionRequests(
+        baseUrl, accessToken, tenantId, hospitalId, undefined, 1, 1, encounter.id
+      );
+      const found = page.items.find(item => item.encounterId === encounter.id) ?? null;
+      setExistingRequest(found);
+    } catch (error) {
+      setLookupError(errorMessage(error));
+    } finally {
+      setRefreshingExisting(false);
+    }
+  };
 
   const requestIsActive = existingRequest?.status === "Pending" || existingRequest?.status === "Approved";
   const submit = async () => {
@@ -110,7 +129,9 @@ export function InpatientAdmissionRequestPanel({
       existingRequest.status !== "Pending" ||
       !cancelReason.trim() ||
       submitting ||
-      cancelling
+      cancelling ||
+      refreshingExisting ||
+      !!lookupError
     ) return;
     setCancelling(true);
     setSubmitError("");
@@ -146,7 +167,14 @@ export function InpatientAdmissionRequestPanel({
         </div>
       </div>
       {loadingExisting && <p className="inline-status" role="status">Checking this encounter's admission-request history…</p>}
-      {lookupError && <p className="inline-error" role="alert">The request history could not be verified. Reload the encounter before submitting. {lookupError}</p>}
+      {lookupError && (
+        <div className="inline-error" role="alert">
+          <p>The latest admission-request status could not be verified. Do not rely on a possibly out-of-date status or submit another request until it is checked. {lookupError}</p>
+          <button type="button" className="secondary-action" onClick={refreshStatus} disabled={refreshingExisting || loadingExisting}>
+            {refreshingExisting ? "Checking…" : "Try again"}
+          </button>
+        </div>
+      )}
       {existingRequest && (
         <div className="amendment-item">
           <div className="encounter-heading">
@@ -154,6 +182,17 @@ export function InpatientAdmissionRequestPanel({
             <span className={"queue-status queue-status-" + existingRequest.status.toLowerCase()}>{existingRequest.status}</span>
           </div>
           <p>{existingRequest.reason}</p>
+          <div className="registration-actions">
+            <button
+              type="button"
+              className="secondary-action"
+              onClick={refreshStatus}
+              disabled={refreshingExisting || loadingExisting || submitting || cancelling}
+            >
+              {refreshingExisting ? "Refreshing…" : "Refresh status"}
+            </button>
+          </div>
+          {refreshingExisting && <p className="inline-status" role="status">Refreshing the latest admission-request status…</p>}
           {existingRequest.status === "Approved" && existingRequest.admissionId && (
             <p className="inline-status">Inpatient episode created (reference {existingRequest.admissionId.slice(0, 8)}). Bed placement remains a separate operational step.</p>
           )}
@@ -184,14 +223,14 @@ export function InpatientAdmissionRequestPanel({
               type="button"
               className="secondary-action"
               onClick={cancel}
-              disabled={cancelling || submitting || !cancelReason.trim()}
+              disabled={cancelling || submitting || refreshingExisting || !!lookupError || !cancelReason.trim()}
             >
               {cancelling ? "Cancelling…" : "Cancel pending request"}
             </button>
           </div>
         </div>
       )}
-      {!requestIsActive && !loadingExisting && !lookupError && (
+      {!requestIsActive && !loadingExisting && !refreshingExisting && !lookupError && (
         <div className="clinical-note-grid">
           <div>
             <label htmlFor="ipd-request-reason">Clinical reason for admission request *</label>
@@ -209,7 +248,7 @@ export function InpatientAdmissionRequestPanel({
       )}
       {submitError && <p className="inline-error" role="alert">{submitError}</p>}
       {success && <p className="registration-success" role="status">{success}</p>}
-      {!requestIsActive && !loadingExisting && !lookupError && (
+      {!requestIsActive && !loadingExisting && !refreshingExisting && !lookupError && (
         <div className="registration-actions">
           <button type="button" onClick={submit} disabled={submitting || !reason.trim()}>
             {submitting ? "Submitting…" : existingRequest ? "Submit new request" : "Submit admission request"}
