@@ -74,7 +74,7 @@ export function ReceptionWorkspace({
         helperText={!selectedPatientId
           ? "Start by finding a registered patient. For a new patient, complete the duplicate review and registration first."
           : queueEntry
-            ? getQueueJourneyStatusGuidance(queueEntry.status)
+            ? getQueueJourneyStatusGuidance(queueEntry.status, canAccessQueue)
             : appointmentCancelled
             ? "The appointment was cancelled. Book another time or register a walk-in if the patient still needs a visit."
             : bookedAppointment
