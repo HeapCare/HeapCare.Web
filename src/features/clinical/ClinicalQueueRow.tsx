@@ -1,17 +1,20 @@
 import type { QueueEntry } from "../../api/heapcare";
+import { formatTimeInTimeZone } from "../../utils/dateTime";
 
 interface ClinicalQueueRowProps {
   entry: QueueEntry;
   opening?: boolean;
   disabled?: boolean;
   onOpen: (entry: QueueEntry) => void;
+  timeZoneId?: string;
 }
 
 export function ClinicalQueueRow({
   entry,
   opening = false,
   disabled = false,
-  onOpen
+  onOpen,
+  timeZoneId = "Asia/Kolkata"
 }: ClinicalQueueRowProps) {
   const token = String(entry.tokenNumber).padStart(2, "0");
   const description = entry.status === "InProgress"
@@ -30,10 +33,7 @@ export function ClinicalQueueRow({
         <strong>Token #{token}</strong>
         <small>
           {description} · {entry.startedAtUtc
-            ? new Date(entry.startedAtUtc).toLocaleTimeString([], {
-                hour: "2-digit",
-                minute: "2-digit"
-              })
+            ? formatTimeInTimeZone(entry.startedAtUtc, timeZoneId)
             : "Start time unavailable"}
         </small>
       </div>
