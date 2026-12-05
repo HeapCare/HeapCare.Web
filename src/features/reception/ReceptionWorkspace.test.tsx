@@ -184,6 +184,30 @@ describe("ReceptionWorkspace", () => {
     expect(screen.getByText(/Token 07 · Last recorded:/)).toBeInTheDocument();
   });
 
+  it("does not direct Reception users without queue access to refresh a page they cannot open", () => {
+    renderWorkspace({
+      selectedPatientId: "patient-1",
+      queueEntry: {
+        id: "queue-1",
+        hospitalId: "hospital-1",
+        departmentId: "department-1",
+        queueDateLocal: "2026-12-05",
+        tokenNumber: 7,
+        status: "Waiting",
+        checkedInAtUtc: "2026-12-05T04:00:00Z",
+        calledAtUtc: null,
+        startedAtUtc: null,
+        completedAtUtc: null
+      },
+      canAccessQueue: false
+    });
+
+    expect(screen.getByText(
+      "The last recorded queue status is Waiting. Ask staff with department-queue access to refresh the queue before taking the next action."
+    )).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "View department queue" })).not.toBeInTheDocument();
+  });
+
   it("offers queue review without exposing walk-in mutation to a read-only queue user", () => {
     renderWorkspace({
       selectedPatientId: "patient-1",
