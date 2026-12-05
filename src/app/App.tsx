@@ -54,6 +54,7 @@ import {
   type PatientDuplicateCheck,
   type Hospital,
   type Patient,
+  type PatientIdentifier,
   type UserTenantContext,
   type Department,
   type AvailabilitySession,
@@ -142,6 +143,7 @@ function Workspace() {
   const [patientQuery,setPatientQuery] = useState("");
   const [patientSearchMode,setPatientSearchMode] = useState<"name"|"mrn">("name");
   const [patients,setPatients] = useState<Patient[]>([]);
+  const [matchedPatientIdentifier,setMatchedPatientIdentifier] = useState<PatientIdentifier|null>(null);
   const [patientTotal,setPatientTotal] = useState(0);
   const [patientPage,setPatientPage] = useState(1);
   const [patientTotalPages,setPatientTotalPages] = useState(0);
@@ -411,6 +413,7 @@ function Workspace() {
     setHospitalsError("");
     setHospitalPageError("");
     setSelectedHospitalId("");
+    setMatchedPatientIdentifier(null);
     setPatients([]);
     setHasSearched(false);
     getHospitals(apiBaseUrl,user.access_token,selectedTenantId,1)
@@ -538,6 +541,7 @@ function Workspace() {
     setSelectedPatient(null);
     setOpenPatientWorkspaces([]);
     setPatientWorkspaceLimitReached(false);
+    setMatchedPatientIdentifier(null);
     setPatients([]);
     setPatientTotal(0);
     setPatientTotalPages(0);
@@ -779,6 +783,7 @@ function Workspace() {
       setHasSearched(false);
       return;
     }
+    setMatchedPatientIdentifier(null);
     setSearchLoading(true);
     setSearchError("");
     setHasSearched(false);
@@ -787,6 +792,15 @@ function Workspace() {
       if (patientSearchMode === "mrn") {
         const lookup = await findPatientByMrn(
           apiBaseUrl,user.access_token,selectedTenantId,selectedHospitalId,query);
+        if (
+          lookup.patient.hospitalId !== selectedHospitalId ||
+          lookup.identifier.patientId !== lookup.patient.id ||
+          lookup.identifier.hospitalId !== selectedHospitalId ||
+          lookup.identifier.typeCode !== "MRN"
+        ) {
+          throw new Error("The MRN lookup did not match the selected hospital context.");
+        }
+        setMatchedPatientIdentifier(lookup.identifier);
         setPatients([lookup.patient]);
         setPatientTotal(1);
         setPatientTotalPages(1);
@@ -799,6 +813,7 @@ function Workspace() {
       }
       setHasSearched(true);
     } catch (error) {
+      setMatchedPatientIdentifier(null);
       setPatients([]);
       setPatientTotal(0);
       setPatientTotalPages(0);
@@ -881,7 +896,8 @@ function Workspace() {
       } catch {
         setRegistrationSuccess(`Patient ${patientName(patient)} was registered successfully. MRN assignment is pending; ask an authorized administrator to verify the hospital MRN policy and your identifier permissions.`);
       }
-      setPatients([]);
+      setMatchedPatientIdentifier(null);
+    setPatients([]);
       setHasSearched(false);
       setPatientTotal(0);
       setPatientTotalPages(0);
@@ -1090,6 +1106,7 @@ function Workspace() {
     // An open patient workspace is bound to the department under which the
     // patient was selected. Require a fresh selection after scope changes.
     clearPatientWorkspaceContext();
+    setMatchedPatientIdentifier(null);
     setPatients([]);
     setPatientTotal(0);
     setPatientTotalPages(0);
@@ -1428,10 +1445,12 @@ function Workspace() {
             patientTotalPages={patientTotalPages}
             patients={patients}
             selectedPatientId={selectedPatient?.id}
+            matchedPatientIdentifier={matchedPatientIdentifier}
             canBookAppointments={canManageAppointments}
             onSearchModeChange={mode => {
               setPatientSearchMode(mode);
               setPatientQuery("");
+              setMatchedPatientIdentifier(null);
               setHasSearched(false);
               setPatients([]);
               setPatientTotal(0);
@@ -1440,6 +1459,7 @@ function Workspace() {
             }}
             onQueryChange={query => {
               setPatientQuery(query);
+              setMatchedPatientIdentifier(null);
               setHasSearched(false);
               setPatients([]);
               setPatientTotal(0);
