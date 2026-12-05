@@ -397,7 +397,7 @@ for (const roleCase of persistedRoleBrowserCases) {
       });
       const overviewLink = await ensureTaskNavigationLinkVisible(page, "Overview");
       await overviewLink.click();
-      await expect(page.getByRole("heading", { name: "Today at a glance" })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Hospital activity at a glance" })).toBeVisible();
       // Force a real department transition even if the shell restored a prior selection.
       await page.locator("#overview-department").selectOption("");
       await page.locator("#overview-department").selectOption(manifest.departmentAId!);
