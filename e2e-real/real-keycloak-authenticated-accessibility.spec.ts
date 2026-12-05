@@ -229,12 +229,19 @@ for (const roleCase of authenticatedRoleCases) {
     // Check its forced-colors focus style, then verify activation moves focus
     // to main. This executes for each persisted Keycloak role below.
     await page.evaluate(() => {
-      const active = document.activeElement;
-      if (active instanceof HTMLElement) active.blur();
+      // Start keyboard navigation from a deterministic, focusable document
+      // root instead of blurring the active element into browser-dependent
+      // "no focused element" state.
+      document.body.setAttribute("tabindex", "-1");
+      document.body.focus();
+      if (document.activeElement !== document.body) {
+        throw new Error("Could not establish the document body as the keyboard starting point.");
+      }
     });
     const skipLink = page.getByRole("link", { name: "Skip to main content" });
     await page.keyboard.press("Tab");
     await expect(skipLink).toBeFocused();
+    await page.evaluate(() => document.body.removeAttribute("tabindex"));
 
     if (browserName === "chromium") {
       const focusStyle = await skipLink.evaluate(element => {
