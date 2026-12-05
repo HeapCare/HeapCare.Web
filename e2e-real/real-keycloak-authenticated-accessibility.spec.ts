@@ -146,6 +146,17 @@ for (const roleCase of authenticatedRoleCases) {
       expect(fontSize, roleCase.name + " navigation group labels must be at least 11 CSS pixels").toBeGreaterThanOrEqual(11);
     }
 
+    await page.setViewportSize({ width: 390, height: 844 });
+    const visibleNavigationLinks = page.locator(".sidebar nav .nav-group-links a:visible");
+    const navigationLinkCount = await visibleNavigationLinks.count();
+    expect(navigationLinkCount, roleCase.name + " must expose an authorized navigation destination on mobile").toBeGreaterThan(0);
+    for (let index = 0; index < navigationLinkCount; index++) {
+      const link = visibleNavigationLinks.nth(index);
+      const box = await link.boundingBox();
+      expect(box?.height ?? 0, roleCase.name + " mobile navigation links must be at least 40 CSS pixels high").toBeGreaterThanOrEqual(40);
+    }
+    await page.setViewportSize({ width: 1280, height: 900 });
+
     if (roleCase.name === "PlatformOperator") {
       await expect(
         main.getByRole("heading", { name: "Tenant lifecycle administration" }),
