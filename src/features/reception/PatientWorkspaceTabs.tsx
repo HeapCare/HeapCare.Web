@@ -1,9 +1,36 @@
 import type { Patient } from "../../api/heapcare";
 
+export const MAX_OPEN_PATIENT_WORKSPACES = 5;
+
+export interface PatientWorkspaceActivation {
+  patients: Patient[];
+  limitReached: boolean;
+}
+
+/**
+ * Keeps patient shortcuts session-only and prevents a new selection from
+ * silently evicting an already-open patient workspace.
+ */
+export function addOrActivatePatientWorkspace(
+  current: Patient[],
+  patient: Patient
+): PatientWorkspaceActivation {
+  const alreadyOpen = current.some(item => item.id === patient.id);
+  if (!alreadyOpen && current.length >= MAX_OPEN_PATIENT_WORKSPACES) {
+    return { patients: current, limitReached: true };
+  }
+
+  return {
+    patients: [...current.filter(item => item.id !== patient.id), patient],
+    limitReached: false
+  };
+}
+
 export interface PatientWorkspaceTabsProps {
   patients: Patient[];
   activePatientId: string | null;
   disabled?: boolean;
+  limitReached?: boolean;
   onSelectPatient: (patient: Patient) => void;
   onClosePatient: (patientId: string) => void;
 }
@@ -21,6 +48,7 @@ export function PatientWorkspaceTabs({
   patients,
   activePatientId,
   disabled = false,
+  limitReached = false,
   onSelectPatient,
   onClosePatient
 }: PatientWorkspaceTabsProps) {
@@ -30,7 +58,7 @@ export function PatientWorkspaceTabs({
     <nav className="patient-workspace-tabs" aria-label="Open patient workspaces">
       <div className="patient-workspace-tabs-heading">
         <span>OPEN PATIENTS</span>
-        <small>{patients.length} of 5</small>
+        <small>{patients.length} of {MAX_OPEN_PATIENT_WORKSPACES}</small>
       </div>
       <ul>
         {patients.map(patient => {
@@ -63,6 +91,11 @@ export function PatientWorkspaceTabs({
           );
         })}
       </ul>
+      {limitReached && (
+        <p className="patient-workspace-limit-notice" role="status">
+          Five patient workspaces are already open. Close one, then select the patient again. Your current patient context has been kept.
+        </p>
+      )}
       <p className="patient-workspace-tabs-note">Open patient shortcuts stay in this signed-in session and are cleared when your hospital or department context changes.</p>
     </nav>
   );

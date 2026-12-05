@@ -5,7 +5,10 @@ import type { User } from "oidc-client-ts";
 import { isAuthenticationConfigured,userManager } from "../auth/oidc";
 import { BillingWorkspace } from "../features/billing/BillingWorkspace";
 import { ReceptionWorkspace } from "../features/reception/ReceptionWorkspace";
-import { PatientWorkspaceTabs } from "../features/reception/PatientWorkspaceTabs";
+import {
+  addOrActivatePatientWorkspace,
+  PatientWorkspaceTabs
+} from "../features/reception/PatientWorkspaceTabs";
 import { PatientRegistrationWorkspace } from "../features/reception/PatientRegistrationWorkspace";
 import { AppointmentBookingWorkspace } from "../features/appointments/AppointmentBookingWorkspace";
 import { AppointmentManagement } from "../features/appointments/AppointmentManagement";
@@ -171,6 +174,7 @@ function Workspace() {
   const [selectedPatient,setSelectedPatient] = useState<Patient|null>(null);
   // In-memory patient shortcuts are intentionally not persisted to browser storage.
   const [openPatientWorkspaces,setOpenPatientWorkspaces] = useState<Patient[]>([]);
+  const [patientWorkspaceLimitReached,setPatientWorkspaceLimitReached] = useState(false);
 
   const [hospitalTimeZone,setHospitalTimeZone] = useState(DEFAULT_HOSPITAL_TIME_ZONE);
   const [appointmentDate,setAppointmentDate] = useState(() => getTodayBusinessDate(DEFAULT_HOSPITAL_TIME_ZONE));
@@ -533,6 +537,7 @@ function Workspace() {
     if (canReadPatients) return;
     setSelectedPatient(null);
     setOpenPatientWorkspaces([]);
+    setPatientWorkspaceLimitReached(false);
     setPatients([]);
     setPatientTotal(0);
     setPatientTotalPages(0);
@@ -928,15 +933,19 @@ function Workspace() {
   function clearPatientWorkspaceContext() {
     setSelectedPatient(null);
     setOpenPatientWorkspaces([]);
+    setPatientWorkspaceLimitReached(false);
     clearPatientWorkflowProgress();
   }
 
   function activatePatientWorkspace(patient: Patient) {
     if (!canReadPatients) return;
-    setOpenPatientWorkspaces(current => [
-      ...current.filter(item => item.id !== patient.id),
-      patient
-    ].slice(-5));
+    const activation = addOrActivatePatientWorkspace(openPatientWorkspaces, patient);
+    if (activation.limitReached) {
+      setPatientWorkspaceLimitReached(true);
+      return;
+    }
+    setOpenPatientWorkspaces(activation.patients);
+    setPatientWorkspaceLimitReached(false);
     setSelectedPatient(patient);
     clearPatientWorkflowProgress();
   }
@@ -944,6 +953,7 @@ function Workspace() {
   function closePatientWorkspace(patientId: string) {
     const next = openPatientWorkspaces.filter(item => item.id !== patientId);
     setOpenPatientWorkspaces(next);
+    setPatientWorkspaceLimitReached(false);
     if (selectedPatient?.id === patientId) {
       setSelectedPatient(next[next.length - 1] ?? null);
       clearPatientWorkflowProgress();
@@ -1289,6 +1299,7 @@ function Workspace() {
               patients={openPatientWorkspaces}
               activePatientId={selectedPatient?.id ?? null}
               disabled={isWorkflowBusy}
+              limitReached={patientWorkspaceLimitReached}
               onSelectPatient={activatePatientWorkspace}
               onClosePatient={closePatientWorkspace}
             />

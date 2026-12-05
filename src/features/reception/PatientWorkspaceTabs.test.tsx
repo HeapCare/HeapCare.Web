@@ -1,7 +1,11 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { Patient } from "../../api/heapcare";
-import { PatientWorkspaceTabs } from "./PatientWorkspaceTabs";
+import {
+  addOrActivatePatientWorkspace,
+  MAX_OPEN_PATIENT_WORKSPACES,
+  PatientWorkspaceTabs
+} from "./PatientWorkspaceTabs";
 
 const patientA: Patient = {
   id: "patient-a",
@@ -22,6 +26,48 @@ const patientB: Patient = {
 };
 
 describe("PatientWorkspaceTabs", () => {
+  it("does not silently evict an existing patient when the five-workspace limit is reached", () => {
+    const openPatients = Array.from({ length: MAX_OPEN_PATIENT_WORKSPACES }, (_, index) => ({
+      ...patientA,
+      id: `patient-${index + 1}`
+    }));
+
+    const result = addOrActivatePatientWorkspace(openPatients, patientB);
+
+    expect(result.limitReached).toBe(true);
+    expect(result.patients).toEqual(openPatients);
+    expect(result.patients.map(patient => patient.id)).not.toContain(patientB.id);
+  });
+
+  it("reactivates an existing patient even when all five workspaces are open", () => {
+    const openPatients = Array.from({ length: MAX_OPEN_PATIENT_WORKSPACES }, (_, index) => ({
+      ...patientA,
+      id: `patient-${index + 1}`
+    }));
+    const existingPatient = openPatients[1];
+
+    const result = addOrActivatePatientWorkspace(openPatients, existingPatient);
+
+    expect(result.limitReached).toBe(false);
+    expect(result.patients).toHaveLength(MAX_OPEN_PATIENT_WORKSPACES);
+    expect(result.patients[MAX_OPEN_PATIENT_WORKSPACES - 1].id).toBe(existingPatient.id);
+  });
+
+  it("shows an actionable status when the workspace limit blocks a new patient", () => {
+    render(
+      <PatientWorkspaceTabs
+        patients={[patientA]}
+        activePatientId={patientA.id}
+        limitReached
+        onSelectPatient={vi.fn()}
+        onClosePatient={vi.fn()}
+      />
+    );
+
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Five patient workspaces are already open. Close one, then select the patient again."
+    );
+  });
   it("renders only patient names and marks the active workspace", () => {
     render(
       <PatientWorkspaceTabs
