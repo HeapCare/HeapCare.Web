@@ -8,6 +8,7 @@ import {
   getOpdPatientHistoricalEncounter,
   getOpdEncounterForQueue,
   listOpdPatientClinicalHistory,
+  listPatientIdentifiers,
   listOpdPatientPrescriptionHistory,
   listOpdPrescriptionsForEncounter,
   listQueue,
@@ -39,6 +40,7 @@ vi.mock("../../api/heapcare", () => ({
   getOpdPatientHistoricalEncounter: vi.fn(),
   getOpdEncounterForQueue: vi.fn(),
   listOpdPatientClinicalHistory: vi.fn(),
+  listPatientIdentifiers: vi.fn(),
   listOpdPatientPrescriptionHistory: vi.fn(),
   listOpdPrescriptionsForEncounter: vi.fn(),
   listQueue: vi.fn(),
@@ -51,6 +53,7 @@ const getEncounterMock = vi.mocked(getOpdEncounterForQueue);
 const getPatientMock = vi.mocked(getDepartmentPatient);
 const getHistoricalEncounterMock = vi.mocked(getOpdPatientHistoricalEncounter);
 const historyMock = vi.mocked(listOpdPatientClinicalHistory);
+const identifierMock = vi.mocked(listPatientIdentifiers);
 const prescriptionHistoryMock = vi.mocked(listOpdPatientPrescriptionHistory);
 const encounterPrescriptionsMock = vi.mocked(listOpdPrescriptionsForEncounter);
 const updateNoteMock = vi.mocked(updateOpdEncounterNote);
@@ -231,6 +234,7 @@ describe("ClinicalWorkspace clinical privilege denial", () => {
     getEncounterMock.mockResolvedValue(draftEncounter);
     getPatientMock.mockResolvedValue(patient);
     getHistoricalEncounterMock.mockResolvedValue(historicalEncounter);
+    identifierMock.mockResolvedValue([]);
     historyMock.mockResolvedValue({
       items: [],
       page: 1,
@@ -354,6 +358,51 @@ describe("ClinicalWorkspace clinical privilege denial", () => {
     expect(screen.queryByLabelText("I have verified the patient identity before documenting")).not.toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Consultation note" })).not.toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "OPD visit history" })).not.toBeInTheDocument();
+  });
+
+  it("loads the hospital MRN only after explicit patient identity confirmation", async () => {
+    identifierMock.mockResolvedValue([{
+      id: "identifier-a",
+      patientId: patient.id,
+      hospitalId: patient.hospitalId,
+      typeCode: "MRN",
+      value: "HC-CLIN-001",
+      assignedAtUtc: "2026-12-01T03:00:00Z"
+    }]);
+
+    renderWorkspace({
+      permissions: [
+        "encounter.read",
+        "encounter.manage",
+        "encounter.sign",
+        "patient.identity.read",
+        "patient.identifier.read"
+      ]
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Refresh clinical queue" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Open encounter for queue token 7" }));
+
+    expect(screen.getByText("Synthetic Patient")).toBeInTheDocument();
+    expect(screen.queryByText("Medical record number")).not.toBeInTheDocument();
+    expect(identifierMock).not.toHaveBeenCalled();
+
+    const identityConfirmation = await screen.findByLabelText(
+      "I have verified the patient identity before documenting"
+    );
+    fireEvent.click(identityConfirmation);
+
+    expect(await screen.findByText(/HC-CLIN-001/)).toBeInTheDocument();
+    expect(identifierMock).toHaveBeenCalledWith(
+      "https://api.heapcare.test",
+      "synthetic-access-token",
+      "tenant-a",
+      "hospital-a",
+      patient.id
+    );
+
+    fireEvent.click(identityConfirmation);
+    expect(screen.queryByText(/HC-CLIN-001/)).not.toBeInTheDocument();
   });
 
   it("opens a prior signed note read-only after patient identity confirmation and closes it", async () => {
