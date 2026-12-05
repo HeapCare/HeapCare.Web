@@ -47,7 +47,7 @@ describe("PatientIdentifierSummary", () => {
     renderSummary();
 
     expect(await screen.findByText(/HC-000012/)).toBeInTheDocument();
-    expect(screen.getByText("MRN", { exact: true })).toBeInTheDocument();
+    expect(screen.getByText("Medical record number", { exact: true })).toBeInTheDocument();
     expect(readIdentifiers).toHaveBeenCalledWith(
       "https://api.example.test",
       "synthetic-token",
@@ -55,6 +55,17 @@ describe("PatientIdentifierSummary", () => {
       "hospital-1",
       "patient-1"
     );
+  });
+
+  it("does not display identifier types outside the hospital MRN", async () => {
+    readIdentifiers.mockResolvedValueOnce([
+      patientIdentifier,
+      { ...patientIdentifier, id: "identifier-2", typeCode: "NATIONAL-ID", value: "SENSITIVE-12345" }
+    ]);
+    renderSummary();
+
+    expect(await screen.findByText(/HC-000012/)).toBeInTheDocument();
+    expect(screen.queryByText(/SENSITIVE-12345/)).not.toBeInTheDocument();
   });
 
   it("rejects identifiers returned for another patient or hospital", async () => {
