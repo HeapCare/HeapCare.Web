@@ -69,7 +69,7 @@ describe("ReceptionWorkspace", () => {
       matchedPatientIdentifier: identifier
     });
 
-    expect(screen.getByText(/Hospital MRN: HC-000123/)).toBeInTheDocument();
+    expect(screen.getByText("HC-000123", { exact: true })).toBeInTheDocument();
   });
 
   it("requires two characters for name search and exact non-empty text for MRN search", () => {
