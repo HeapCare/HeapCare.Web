@@ -356,6 +356,54 @@ describe("ClinicalWorkspace clinical privilege denial", () => {
     expect(screen.queryByRole("heading", { name: "OPD visit history" })).not.toBeInTheDocument();
   });
 
+  it("clears patient history immediately when identity-read permission is revoked and reloads after it returns", async () => {
+    historyMock.mockResolvedValue({
+      items: [historicalVisit],
+      page: 1,
+      pageSize: 25,
+      totalCount: 1,
+      totalPages: 1
+    });
+
+    const initialPermissions = [
+      "encounter.read",
+      "encounter.manage",
+      "encounter.sign",
+      "patient.identity.read"
+    ];
+    const { rerender, props } = renderWorkspace({ permissions: initialPermissions });
+
+    fireEvent.click(screen.getByRole("button", { name: "Refresh clinical queue" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Open encounter for queue token 7" }));
+    fireEvent.click(await screen.findByLabelText("I have verified the patient identity before documenting"));
+
+    expect(await screen.findByRole("heading", { name: "OPD visit history" })).toBeInTheDocument();
+    expect(historyMock).toHaveBeenCalledTimes(1);
+
+    rerender(<ClinicalWorkspace {...props} permissions={initialPermissions.filter(permission => permission !== "patient.identity.read")} />);
+
+    await waitFor(() => {
+      expect(screen.queryByRole("heading", { name: "OPD visit history" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: /View signed note from/ })).not.toBeInTheDocument();
+    });
+    expect(historyMock).toHaveBeenCalledTimes(1);
+
+    rerender(<ClinicalWorkspace {...props} permissions={initialPermissions} />);
+
+    expect(await screen.findByRole("heading", { name: "OPD visit history" })).toBeInTheDocument();
+    expect(historyMock).toHaveBeenCalledTimes(2);
+    expect(historyMock).toHaveBeenLastCalledWith(
+      "https://api.heapcare.test",
+      "synthetic-access-token",
+      "tenant-a",
+      "hospital-a",
+      patient.id,
+      department.id,
+      1,
+      25
+    );
+  });
+
   it("opens a prior signed note read-only after patient identity confirmation and closes it", async () => {
     historyMock.mockResolvedValue({
       items: [historicalVisit],
