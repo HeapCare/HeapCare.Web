@@ -175,7 +175,7 @@ describe("InpatientAdmissionRequestPanel", () => {
       .mockResolvedValueOnce({ items: [approvedRequest], page: 1, pageSize: 1, totalCount: 1, totalPages: 1 });
 
     renderPanel();
-    expect(await screen.findByText("Pending")).toBeInTheDocument();
+    expect(await screen.findByText("Pending", { selector: ".queue-status" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Refresh status" }));
 
     expect(await screen.findByText("Admission approved")).toBeInTheDocument();
@@ -193,7 +193,7 @@ describe("InpatientAdmissionRequestPanel", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Temporary network failure");
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
 
-    expect(await screen.findByText("Pending")).toBeInTheDocument();
+    expect(await screen.findByText("Pending", { selector: ".queue-status" })).toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(listMock).toHaveBeenCalledTimes(2);
   });
