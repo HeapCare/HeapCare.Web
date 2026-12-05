@@ -25,6 +25,8 @@
 .patient-result strong{font-size:12px;color:#213f53}
 .patient-result span,.patient-result small{font-size:10px;color:#7a8f9d}
 .patient-result small{white-space:nowrap}
+.patient-result-mrn{font-size:10px;color:#365f70}
+.patient-result-mrn strong{font-size:11px;font-weight:800;color:#1d5266;letter-spacing:.02em}
 @media(max-width:900px){.context-panel{grid-template-columns:1fr}.context-scope{grid-column:auto}}
 @media(max-width:600px){.search-row{grid-template-columns:1fr}.search-row button{min-height:42px}.patient-result{align-items:flex-start;flex-direction:column;gap:6px}}
 
