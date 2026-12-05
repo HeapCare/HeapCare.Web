@@ -157,6 +157,33 @@ describe("ReceptionWorkspace", () => {
     expect(screen.queryByRole("link", { name: "Continue appointment and check-in" })).not.toBeInTheDocument();
   });
 
+  it.each([
+    ["Waiting", "The last recorded queue status is Waiting."],
+    ["Completed", "The last recorded queue status is Completed. Refresh the department queue"],
+    ["Cancelled", "The last recorded queue status is Cancelled. This entry is no longer active."],
+    ["NoShow", "The last recorded queue status is No-show. This entry is no longer active."]
+  ])("explains the last recorded %s queue status in Reception", (status, guidance) => {
+    renderWorkspace({
+      selectedPatientId: "patient-1",
+      queueEntry: {
+        id: "queue-1",
+        hospitalId: "hospital-1",
+        departmentId: "department-1",
+        queueDateLocal: "2026-12-05",
+        tokenNumber: 7,
+        status,
+        checkedInAtUtc: "2026-12-05T04:00:00Z",
+        calledAtUtc: null,
+        startedAtUtc: null,
+        completedAtUtc: null
+      },
+      canAccessQueue: true
+    });
+    expect(screen.getByText(guidance, { exact: false })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "View department queue" })).toHaveAttribute("href", "/queue#queue");
+    expect(screen.getByText(/Token 07 · Last recorded:/)).toBeInTheDocument();
+  });
+
   it("offers queue review without exposing walk-in mutation to a read-only queue user", () => {
     renderWorkspace({
       selectedPatientId: "patient-1",
