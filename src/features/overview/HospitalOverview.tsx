@@ -217,22 +217,17 @@ export function HospitalOverview({
 
     const tasks: Promise<SetupCheck>[] = [];
 
-    tasks.push(Promise.resolve(canReadFacilities
-      ? setupCheck(
-          "facility",
-          "Hospital structure",
-          hospitalDepartments.length > 0 ? "review" : "needs-action",
-          hospitalDepartments.length > 0
-            ? `${hospitalDepartments.length} department(s) are visible. This check covers departments only; review other facility requirements separately.`
-            : "No departments are visible for this hospital in your authorized scope.",
-          "#facilities"
-        )
-      : setupCheck(
-          "facility",
-          "Hospital structure",
-          "not-verified",
-          "Facility read access is not assigned; ask an administrator to verify the hospital structure."
-        )));
+    if (canReadFacilities) {
+      tasks.push(Promise.resolve(setupCheck(
+        "facility",
+        "Hospital structure",
+        hospitalDepartments.length > 0 ? "review" : "needs-action",
+        hospitalDepartments.length > 0
+          ? `${hospitalDepartments.length} department(s) are visible. This check covers departments only; review other facility requirements separately.`
+          : "No departments are visible for this hospital in your authorized scope.",
+        "#facilities"
+      )));
+    }
 
     if (canReadIdentifierPolicy) {
       tasks.push(getPatientIdentifierPolicy(baseUrl, accessToken, tenantId, hospitalId)
@@ -246,13 +241,6 @@ export function HospitalOverview({
         .catch(error => error instanceof ApiError && error.status === 404
           ? setupCheck("mrn", "Patient identifier policy", "needs-action", "No MRN policy is configured for this hospital.", "#mrn-policy")
           : setupCheck("mrn", "Patient identifier policy", "not-verified", "The policy could not be verified with the current API response.", "#mrn-policy")));
-    } else {
-      tasks.push(Promise.resolve(setupCheck(
-        "mrn",
-        "Patient identifier policy",
-        "not-verified",
-        "Patient identifier policy read access is not assigned; ask an administrator to verify it."
-      )));
     }
 
     if (canReadStaff) {
@@ -282,13 +270,6 @@ export function HospitalOverview({
           "The staff directory could not be verified with the current API response.",
           "#staff-management"
         )));
-    } else {
-      tasks.push(Promise.resolve(setupCheck(
-        "staff",
-        "Staff and provider assignments",
-        "not-verified",
-        "Staff directory read access is not assigned; ask an administrator to verify staffing."
-      )));
     }
 
     if (canReadBillingCatalogue) {
@@ -312,13 +293,6 @@ export function HospitalOverview({
           "The billing catalogue could not be verified with the current API response.",
           "#billing"
         )));
-    } else {
-      tasks.push(Promise.resolve(setupCheck(
-        "billing",
-        "Billing service catalogue",
-        "not-verified",
-        "Billing catalogue read access is not assigned; ask an authorized billing administrator to verify it."
-      )));
     }
 
     if (canManageMemberships) {
@@ -342,13 +316,6 @@ export function HospitalOverview({
           "Memberships could not be verified with the current API response.",
           "#memberships"
         )));
-    } else {
-      tasks.push(Promise.resolve(setupCheck(
-        "team",
-        "Team access",
-        "not-verified",
-        "Membership administration access is not assigned; ask a tenant administrator to review team access."
-      )));
     }
 
     void Promise.all(tasks).then(results => {
@@ -365,6 +332,8 @@ export function HospitalOverview({
   ]);
 
   const setupRecommendation = getOverviewSetupRecommendation(primaryRole, setupChecks);
+  const hasSetupVisibility = canReadFacilities || canReadIdentifierPolicy || canReadStaff ||
+    canReadBillingCatalogue || canManageMemberships;
 
   const appointmentPreview = [...appointments]
     .sort((left, right) => Date.parse(left.slotStartsAtUtc) - Date.parse(right.slotStartsAtUtc))
@@ -565,12 +534,12 @@ export function HospitalOverview({
       </section>
     )}
 
-    <section className="overview-setup-panel" aria-labelledby="overview-setup-title">
+    {hasSetupVisibility && <section className="overview-setup-panel" aria-labelledby="overview-setup-title">
       <div className="overview-setup-heading">
         <div>
           <span className="overview-setup-eyebrow">GETTING STARTED</span>
           <h3 id="overview-setup-title">Hospital setup checklist</h3>
-          <p>Read-only checks based on the permissions available to your current membership. A visible record is a prompt to review, not a certification that the setup is complete.</p>
+          <p>Only setup areas your current membership can read are shown. A visible record is a prompt to review, not a certification that the setup is complete; areas outside your access are not treated as incomplete.</p>
         </div>
         <span className="overview-setup-count">
           {setupLoading ? "Checking…" : `${setupChecks.filter(item => item.state === "ready").length} configured · ${setupChecks.filter(item => item.state === "review").length} to review · ${setupChecks.filter(item => item.state === "needs-action").length} need attention`}
@@ -594,7 +563,7 @@ export function HospitalOverview({
               </article>
             ))}
           </div>}
-    </section>
+    </section>}
 
     <div className="overview-shortcuts">
       <span>QUICK ACCESS</span>
