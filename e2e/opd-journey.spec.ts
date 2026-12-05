@@ -1148,6 +1148,7 @@ test("clinical encounter start uses selected hospital timezone regardless of bro
     await page.goto("/");
     await expect(page.getByRole("heading", { name: "Clinical workspace" })).toBeVisible();
     await page.getByRole("button", { name: "Refresh clinical queue" }).click();
+    await expect(page.locator(".clinical-queue-row")).toContainText("02:35 pm");
     await page.getByRole("button", { name: /Open encounter for queue token \d+/ }).click();
 
     await expect(page.getByRole("heading", { name: "Consultation note" })).toBeVisible();
