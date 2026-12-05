@@ -155,7 +155,7 @@ for (const roleCase of authenticatedRoleCases) {
       const box = await link.boundingBox();
       const accessibleName = (
         (await link.getAttribute("aria-label")) ?? (await link.innerText())
-      ).replace(/\\s+/g, " ").trim();
+      ).replace(/\s+/g, " ").trim();
       expect(accessibleName, roleCase.name + " mobile navigation destinations must have an accessible name").not.toBe("");
       expect(box?.height ?? 0, roleCase.name + " mobile navigation links must be at least 40 CSS pixels high").toBeGreaterThanOrEqual(40);
     }
