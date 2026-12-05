@@ -41,9 +41,18 @@ export function getQueueJourneyStatusLabel(status: string | null | undefined): s
   return readable.charAt(0).toUpperCase() + readable.slice(1);
 }
 
-export function getQueueJourneyStatusGuidance(status: string | null | undefined): string {
+export function getQueueJourneyStatusGuidance(status: string | null | undefined, canReviewQueue = true): string {
   const label = getQueueJourneyStatusLabel(status);
   const key = status?.replace(/[\s_-]/g, "").toLowerCase();
+  if (!canReviewQueue) {
+    if (key === "cancelled" || key === "noshow") {
+      return `The last recorded queue status is ${label}. This entry is no longer active. Ask staff with department-queue access to verify the queue before creating another visit.`;
+    }
+    if (key === "completed") {
+      return `The last recorded queue status is ${label}. Ask staff with department-queue access to refresh the queue before deciding whether another visit is needed.`;
+    }
+    return `The last recorded queue status is ${label}. Ask staff with department-queue access to refresh the queue before taking the next action.`;
+  }
   if (key === "completed") {
     return "The last recorded queue status is Completed. Refresh the department queue before deciding whether another visit is needed.";
   }
