@@ -121,6 +121,8 @@ describe("PatientJourneyProgress", () => {
     expect(getQueueJourneyStatusLabel("InProgress")).toBe("In progress");
     expect(getQueueJourneyStatusLabel("NoShow")).toBe("No-show");
     expect(getQueueJourneyStatusLabel("Waiting")).toBe("Waiting");
+    expect(getQueueJourneyStatusLabel(" in-progress ")).toBe("In progress");
+    expect(getQueueJourneyStatusLabel("awaiting_review")).toBe("Awaiting review");
   });
 
   it.each([
