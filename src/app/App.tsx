@@ -414,6 +414,8 @@ function Workspace() {
     setHospitalsError("");
     setHospitalPageError("");
     setSelectedHospitalId("");
+    patientSearchRequestId.current += 1;
+    setSearchLoading(false);
     setMatchedPatientIdentifier(null);
     setPatients([]);
     setHasSearched(false);
@@ -540,12 +542,13 @@ function Workspace() {
   useEffect(() => {
     if (canReadPatients) return;
     patientSearchRequestId.current += 1;
+    setSearchLoading(false);
     setMatchedPatientIdentifier(null);
     setSelectedPatient(null);
     setOpenPatientWorkspaces([]);
     setPatientWorkspaceLimitReached(false);
     setMatchedPatientIdentifier(null);
-    setPatients([]);
+      setPatients([]);
     setPatientTotal(0);
     setPatientTotalPages(0);
     setPatientPage(1);
@@ -560,6 +563,9 @@ function Workspace() {
     // department and effective permission set that authorized their selection.
     // Any change invalidates the in-memory context; server authorization remains
     // authoritative for every subsequent request.
+    patientSearchRequestId.current += 1;
+    setSearchLoading(false);
+    setMatchedPatientIdentifier(null);
     clearPatientWorkspaceContext();
   }, [
     user?.profile.iss,
@@ -572,6 +578,9 @@ function Workspace() {
 
   useEffect(() => {
     if (canReadPatientIdentifiers || patientSearchMode !== "mrn") return;
+    patientSearchRequestId.current += 1;
+    setSearchLoading(false);
+    setMatchedPatientIdentifier(null);
     setPatientSearchMode("name");
     setPatientQuery("");
     setMatchedPatientIdentifier(null);
@@ -770,9 +779,12 @@ function Workspace() {
 
   async function handlePatientSearch(pageNumber = 1) {
     if (!user || !apiBaseUrl || !selectedTenantId || !selectedHospitalId) return;
+    const requestId = ++patientSearchRequestId.current;
+    setMatchedPatientIdentifier(null);
     const query = patientQuery.trim();
     if (patientSearchMode === "name" && query.length < 2) {
       setSearchError("Enter at least two characters to search by patient name.");
+      setSearchLoading(false);
       setMatchedPatientIdentifier(null);
       setPatients([]);
       setPatientTotal(0);
@@ -782,6 +794,7 @@ function Workspace() {
     }
     if (patientSearchMode === "mrn" && !query) {
       setSearchError("Enter a medical record number to search.");
+      setSearchLoading(false);
       setMatchedPatientIdentifier(null);
       setPatients([]);
       setPatientTotal(0);
@@ -789,8 +802,6 @@ function Workspace() {
       setHasSearched(false);
       return;
     }
-    const requestId = ++patientSearchRequestId.current;
-    setMatchedPatientIdentifier(null);
     setSearchLoading(true);
     setSearchError("");
     setHasSearched(false);
@@ -907,7 +918,7 @@ function Workspace() {
         setRegistrationSuccess(`Patient ${patientName(patient)} was registered successfully. MRN assignment is pending; ask an authorized administrator to verify the hospital MRN policy and your identifier permissions.`);
       }
       setMatchedPatientIdentifier(null);
-    setPatients([]);
+      setPatients([]);
       setHasSearched(false);
       setPatientTotal(0);
       setPatientTotalPages(0);
@@ -1122,7 +1133,7 @@ function Workspace() {
     // patient was selected. Require a fresh selection after scope changes.
     clearPatientWorkspaceContext();
     setMatchedPatientIdentifier(null);
-    setPatients([]);
+      setPatients([]);
     setPatientTotal(0);
     setPatientTotalPages(0);
     setPatientPage(1);
@@ -1464,23 +1475,23 @@ function Workspace() {
             canBookAppointments={canManageAppointments}
             onSearchModeChange={mode => {
               patientSearchRequestId.current += 1;
+              setSearchLoading(false);
               setPatientSearchMode(mode);
               setPatientQuery("");
               setMatchedPatientIdentifier(null);
               setHasSearched(false);
-              setMatchedPatientIdentifier(null);
-      setPatients([]);
+              setPatients([]);
               setPatientTotal(0);
               setPatientTotalPages(0);
               setSearchError("");
             }}
             onQueryChange={query => {
               patientSearchRequestId.current += 1;
+              setSearchLoading(false);
               setPatientQuery(query);
               setMatchedPatientIdentifier(null);
               setHasSearched(false);
-              setMatchedPatientIdentifier(null);
-      setPatients([]);
+              setPatients([]);
               setPatientTotal(0);
               setPatientTotalPages(0);
               setSearchError("");
