@@ -143,6 +143,36 @@ describe("staff management workspace", () => {
     expect(props.onDirectoryChanged).toHaveBeenCalledTimes(1);
   });
 
+  it("guides a staff manager to create the first profile when the hospital directory is empty", async () => {
+    list.mockResolvedValue({ items: [], page: 1, pageSize: 100, totalCount: 0, totalPages: 0 });
+    render(<StaffManagement {...props} />);
+
+    expect(await screen.findByText("No staff profiles are registered for Akola General Hospital yet. Create a profile when a staff record is needed.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "New staff profile" })).toBeInTheDocument();
+  });
+
+  it("does not tell a read-only user to create a profile when the hospital directory is empty", async () => {
+    list.mockResolvedValue({ items: [], page: 1, pageSize: 100, totalCount: 0, totalPages: 0 });
+    render(<StaffManagement {...props} canManage={false} />);
+
+    expect(await screen.findByText("No staff profiles are available for Akola General Hospital yet. Ask a staff administrator to create a profile or confirm your hospital access.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "New staff profile" })).not.toBeInTheDocument();
+  });
+
+  it("describes a filtered no-match as a search result rather than an empty hospital directory", async () => {
+    list
+      .mockResolvedValueOnce(page)
+      .mockResolvedValueOnce({ items: [], page: 1, pageSize: 100, totalCount: 0, totalPages: 0 });
+    render(<StaffManagement {...props} />);
+
+    expect(await screen.findByText("Asha Patil")).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Search staff"), { target: { value: "Unknown Provider" } });
+    fireEvent.click(screen.getByRole("button", { name: "Search directory" }));
+
+    expect(await screen.findByText('No staff profiles match "Unknown Provider" in Akola General Hospital. Clear or adjust the search to see other records.')).toBeInTheDocument();
+    expect(screen.queryByText(/No staff profiles are registered for Akola General Hospital yet/)).not.toBeInTheDocument();
+  });
+
   it("keeps staff records readable but hides management controls without staff.manage", async () => {
     render(<StaffManagement {...props} canManage={false} />);
 
