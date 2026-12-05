@@ -304,4 +304,63 @@ describe("InpatientAdmissionDesk", () => {
     })).toBeInTheDocument();
   });
 
+
+  it("paginates the bed occupancy board and keeps the current page on refresh", async () => {
+    bedBoardMock
+      .mockResolvedValueOnce({ ...bedBoardPage, totalCount: 101, totalPages: 2 })
+      .mockResolvedValueOnce({ ...bedBoardPage, page: 2, totalCount: 101, totalPages: 2 })
+      .mockResolvedValueOnce({ ...bedBoardPage, page: 2, totalCount: 101, totalPages: 2 });
+
+    renderDesk(["inpatient.read"]);
+
+    expect(await screen.findByText("A-01")).toBeInTheDocument();
+    expect(screen.getByText("Page 1 of 2")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Previous beds" })).toBeDisabled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Next beds" }));
+
+    await waitFor(() => expect(bedBoardMock).toHaveBeenNthCalledWith(
+      2,
+      "https://api.example.test",
+      "synthetic-token",
+      "tenant-1",
+      "hospital-1",
+      2,
+      100
+    ));
+    expect(screen.getByText("Page 2 of 2")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Previous beds" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Next beds" })).toBeDisabled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Refresh bed board" }));
+
+    await waitFor(() => expect(bedBoardMock).toHaveBeenNthCalledWith(
+      3,
+      "https://api.example.test",
+      "synthetic-token",
+      "tenant-1",
+      "hospital-1",
+      2,
+      100
+    ));
+    expect(screen.getByText("Page 2 of 2")).toBeInTheDocument();
+  });
+
+  it("recovers a failed bed-board read through the explicit refresh action", async () => {
+    bedBoardMock
+      .mockRejectedValueOnce(new Error("Bed occupancy service is unavailable."))
+      .mockResolvedValueOnce(bedBoardPage);
+
+    renderDesk(["inpatient.read"]);
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Bed occupancy service is unavailable.");
+    expect(screen.queryByText("A-01")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Refresh bed board" }));
+
+    expect(await screen.findByText("A-01")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(bedBoardMock).toHaveBeenCalledTimes(2);
+  });
+
 });
