@@ -124,7 +124,7 @@ describe("ClinicalJourneyGuide", () => {
     });
 
     expect(screen.getByText("Identity confirmation required")).toBeInTheDocument();
-    expect(screen.getByText(/Verify the patient's identity before viewing history/)).toBeInTheDocument();
+    expect(screen.getByText("Confirm the hospital patient registration before viewing chart details or documenting")).toBeInTheDocument();
     const identityStep = screen.getByText("Confirm patient identity").closest("li");
     const consultationStep = screen.getByText("Consultation note").closest("li");
     expect(identityStep).toHaveAttribute("aria-current", "step");
