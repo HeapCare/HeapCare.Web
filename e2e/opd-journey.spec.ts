@@ -85,7 +85,13 @@ async function installSession(page: Page) {
   });
 }
 
-async function installApi(page: Page, seedRegisteredPatient = false, initialQueueStatus = "Waiting", appointmentsEnabled = false) {
+async function installApi(
+  page: Page,
+  seedRegisteredPatient = false,
+  initialQueueStatus = "Waiting",
+  appointmentsEnabled = false,
+  initialEncounterStatus: string | null = null
+) {
   const state: State = {
     role: "HospitalAdmin",
     permissions: receptionPermissions,
@@ -99,6 +105,30 @@ async function installApi(page: Page, seedRegisteredPatient = false, initialQueu
   };
   if (appointmentsEnabled) {
     state.permissions = [...receptionPermissions, "appointment.read", "appointment.manage", "appointment.availability.read"];
+  }
+  if (initialEncounterStatus) {
+    state.encounter = {
+      id: encounterId,
+      hospitalId,
+      departmentId,
+      patientId,
+      queueEntryId,
+      status: initialEncounterStatus,
+      chiefComplaint: null,
+      history: null,
+      examination: null,
+      assessment: null,
+      plan: null,
+      createdByIssuer: "https://identity.test",
+      createdBySubject: "opd-journey-user",
+      startedAtUtc: "2026-11-25T09:05:00Z",
+      signedByIssuer: null,
+      signedBySubject: null,
+      signedAtUtc: null,
+      closedAtUtc: null,
+      cancellationReason: "Encounter cancelled before identity confirmation",
+      amendments: []
+    };
   }
 
   const patient = {
@@ -773,6 +803,38 @@ test("ClinicalUser can open an OPD encounter from the clinical queue using keybo
   await page.keyboard.press("Enter");
   await expect(page.getByRole("heading", { name: "Consultation note" })).toBeVisible();
   await expect(page.getByRole("checkbox", { name: /I have verified the patient identity/ })).toBeVisible();
+});
+
+test("ClinicalUser sees a cancelled encounter as stopped before identity confirmation", async ({ page }) => {
+  await installSession(page);
+  const api = await installApi(page, true, "InProgress", false, "Cancelled");
+  api.setPermissions(clinicalPermissions);
+
+  const encounterCreateRequests: string[] = [];
+  page.on("request", request => {
+    if (request.method() === "POST" && new URL(request.url()).pathname === queueEncounterPath) {
+      encounterCreateRequests.push(request.url());
+    }
+  });
+
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Clinical workspace" })).toBeVisible();
+  await page.getByRole("button", { name: "Refresh clinical queue" }).click();
+  const openEncounterButton = page.getByRole("button", { name: /Open encounter for queue token \\d+/ });
+  await expect(openEncounterButton).toBeVisible();
+  await openEncounterButton.click();
+
+  const journey = page.getByRole("region", { name: "Clinical consultation journey" });
+  await expect(page.getByRole("heading", { name: "Consultation note" })).toBeVisible();
+  await expect(page.getByRole("checkbox", { name: /I have verified the patient identity/ })).toBeVisible();
+  await expect(journey.getByText("Identity confirmation required")).toBeVisible();
+  await expect(journey.locator(".clinical-journey-step-stopped")).toContainText("Consultation note");
+  await expect(journey.locator(".clinical-journey-step-stopped")).toContainText("Unsigned encounter cancelled; editing and signing are unavailable");
+  await expect(journey.getByText(
+    "This unsigned encounter is cancelled. Do not continue editing or signing it. Patient identity confirmation is still required before viewing chart details."
+  )).toBeVisible();
+  expect(encounterCreateRequests).toHaveLength(0);
+  await expect(page.getByRole("button", { name: /Save draft|Sign encounter/ })).toHaveCount(0);
 });
 
 test("reception can call a waiting token and start consultation using the keyboard", async ({ page }) => {
