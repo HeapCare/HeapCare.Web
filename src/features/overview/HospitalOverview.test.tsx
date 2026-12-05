@@ -284,7 +284,7 @@ describe("hospital operations overview", () => {
     expect(await within(setupPanel).findByText("No MRN policy is configured for this hospital.")).toBeInTheDocument();
   });
 
-  it("does not call setup APIs when the current membership lacks the corresponding permission", async () => {
+  it("hides setup checks when the membership cannot read any setup area", async () => {
     render(<HospitalOverview
       {...props}
       isActive
@@ -295,16 +295,33 @@ describe("hospital operations overview", () => {
       canManageMemberships={false}
     />);
 
-    const setupPanel = screen.getByRole("region", { name: "Hospital setup checklist" });
-    expect(await within(setupPanel).findAllByText("Not verified")).toHaveLength(5);
-    const nextStep = await screen.findByRole("region", { name: "Recommended next step" });
-    expect(within(nextStep).getByText("Not verified")).toBeInTheDocument();
-    expect(within(nextStep).getByText("Ask an administrator")).toBeInTheDocument();
-    expect(within(nextStep).queryByRole("link")).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Hospital setup checklist" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Recommended next step" })).not.toBeInTheDocument();
+    expect(screen.queryByText("Not verified")).not.toBeInTheDocument();
     expect(mrnPolicy).not.toHaveBeenCalled();
     expect(staffProfiles).not.toHaveBeenCalled();
     expect(billingItems).not.toHaveBeenCalled();
     expect(memberships).not.toHaveBeenCalled();
+  });
+
+  it("shows only setup areas the current membership can inspect", async () => {
+    render(<HospitalOverview
+      {...props}
+      primaryRole="PatientRegistrar"
+      isActive
+      canReadFacilities
+      canReadIdentifierPolicy={false}
+      canReadStaff={false}
+      canReadBillingCatalogue={false}
+      canManageMemberships={false}
+    />);
+
+    const setupPanel = screen.getByRole("region", { name: "Hospital setup checklist" });
+    expect(await within(setupPanel).findByText(/department\(s\) are visible/)).toBeInTheDocument();
+    expect(within(setupPanel).queryByText("Patient identifier policy")).not.toBeInTheDocument();
+    expect(within(setupPanel).queryByText("Staff and provider assignments")).not.toBeInTheDocument();
+    expect(within(setupPanel).queryByText("Billing service catalogue")).not.toBeInTheDocument();
+    expect(within(setupPanel).queryByText("Team access")).not.toBeInTheDocument();
   });
 
   it("refreshes metrics when the user returns to the Overview workspace", async () => {
