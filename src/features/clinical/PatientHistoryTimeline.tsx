@@ -1,5 +1,6 @@
 import type { OpdEncounterHistoryItem } from "../../api/heapcare";
 import { formatDateTimeInTimeZone } from "../../utils/dateTime";
+import { formatEncounterStatusLabel } from "../../utils/clinicalStatus";
 
 interface PatientHistoryTimelineProps {
   items: OpdEncounterHistoryItem[];
