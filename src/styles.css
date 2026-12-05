@@ -148,6 +148,10 @@
 .clinical-patient-banner>div{display:grid;gap:5px}.clinical-patient-banner small{font-size:9px;font-weight:800;letter-spacing:1.1px;color:#287d79}.clinical-patient-banner strong{font-size:15px;color:#193247}.clinical-patient-banner span{font-size:11px;color:#617987}
 @media(max-width:600px){.clinical-patient-banner{align-items:flex-start;flex-direction:column}}
 
+.clinical-patient-identifiers{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin-top:4px;font-size:11px;color:#365b68}
+.clinical-patient-identifiers-label{font-weight:700;color:#476b75}
+.clinical-patient-identifier strong{font-weight:800;color:#193247}
+.clinical-patient-identifiers button{border:0;background:transparent;color:#126b68;text-decoration:underline;padding:0;font:inherit;font-weight:700;cursor:pointer}
 .clinical-identity-confirm{display:flex;align-items:center;gap:8px;font-size:11px;font-weight:700;color:#275e59;margin-top:6px}
 .clinical-identity-confirm input{width:16px;height:16px;accent-color:#0e827c}
 
