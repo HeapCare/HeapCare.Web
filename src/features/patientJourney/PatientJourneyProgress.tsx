@@ -23,7 +23,7 @@ type StepState = "complete" | "current" | "upcoming" | "stopped";
 
 export function getQueueJourneyStatusLabel(status: string | null | undefined): string {
   if (!status?.trim()) return "Not recorded";
-  const key = status.replace(/[\\s_-]/g, "").toLowerCase();
+  const key = status.replace(/[\s_-]/g, "").toLowerCase();
   const known: Record<string, string> = {
     waiting: "Waiting",
     called: "Called",
@@ -33,16 +33,17 @@ export function getQueueJourneyStatusLabel(status: string | null | undefined): s
     noshow: "No-show"
   };
   if (known[key]) return known[key];
-  return status
+  const readable = status
     .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
     .replace(/[_-]+/g, " ")
-    .replace(/\\s+/g, " ")
+    .replace(/\s+/g, " ")
     .trim();
+  return readable.charAt(0).toUpperCase() + readable.slice(1);
 }
 
 export function getQueueJourneyStatusGuidance(status: string | null | undefined): string {
   const label = getQueueJourneyStatusLabel(status);
-  const key = status?.replace(/[\\s_-]/g, "").toLowerCase();
+  const key = status?.replace(/[\s_-]/g, "").toLowerCase();
   if (key === "completed") {
     return "The last recorded queue status is Completed. Refresh the department queue before deciding whether another visit is needed.";
   }
