@@ -147,4 +147,20 @@ describe("PatientPrescriptionHistory", () => {
     );
     expect(screen.getByRole("alert")).toHaveTextContent("Prescription history is unavailable.");
   });
+  it("formats prescription timestamps in the selected hospital timezone across midnight", () => {
+    render(
+      <PatientPrescriptionHistory
+        items={[{ ...records[0], signedAtUtc: "2026-12-04T20:00:00Z" }]}
+        totalCount={1}
+        loading={false}
+        loadingMore={false}
+        error=""
+        onLoadMore={vi.fn()}
+        timeZoneId="Asia/Kolkata"
+      />
+    );
+
+    expect(screen.getByText(/Signed 5 Dec 2026/)).toBeInTheDocument();
+  });
+
 });

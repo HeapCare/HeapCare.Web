@@ -1,14 +1,14 @@
 import type { OpdEncounterHistoryNote } from "../../api/heapcare";
+import { formatDateTimeInTimeZone } from "../../utils/dateTime";
 
 interface HistoricalEncounterNoteProps {
   encounter: OpdEncounterHistoryNote;
   onClose: () => void;
+  timeZoneId?: string;
 }
 
-function formatTimestamp(value: string | null): string {
-  if (!value) return "Not recorded";
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? "Date unavailable" : date.toLocaleString();
+function formatTimestamp(value: string | null, timeZoneId: string): string {
+  return formatDateTimeInTimeZone(value, timeZoneId);
 }
 
 const noteSections = [
@@ -19,16 +19,16 @@ const noteSections = [
   ["Plan", "plan"]
 ] as const;
 
-export function HistoricalEncounterNote({ encounter, onClose }: HistoricalEncounterNoteProps) {
+export function HistoricalEncounterNote({ encounter, onClose, timeZoneId = "Asia/Kolkata" }: HistoricalEncounterNoteProps) {
   return (
     <section className="historical-encounter-note" aria-labelledby={`historical-note-title-${encounter.id}`}>
       <header className="historical-encounter-note-heading">
         <div>
           <h4 id={`historical-note-title-${encounter.id}`}>Previous signed encounter note</h4>
           <p className="helper-text">
-            Read-only clinical record · Started {formatTimestamp(encounter.startedAtUtc)}
-            {encounter.signedAtUtc ? ` · Signed ${formatTimestamp(encounter.signedAtUtc)}` : ""}
-            {encounter.closedAtUtc ? ` · Closed ${formatTimestamp(encounter.closedAtUtc)}` : ""}
+            Read-only clinical record · Started {formatTimestamp(encounter.startedAtUtc, timeZoneId)}
+            {encounter.signedAtUtc ? ` · Signed ${formatTimestamp(encounter.signedAtUtc, timeZoneId)}` : ""}
+            {encounter.closedAtUtc ? ` · Closed ${formatTimestamp(encounter.closedAtUtc, timeZoneId)}` : ""}
           </p>
         </div>
         <button type="button" className="clinical-secondary" onClick={onClose}>
@@ -58,7 +58,7 @@ export function HistoricalEncounterNote({ encounter, onClose }: HistoricalEncoun
               <li key={amendment.id}>
                 <div className="historical-encounter-amendment-meta">
                   <strong>{amendment.reason}</strong>
-                  <time dateTime={amendment.createdAtUtc}>{formatTimestamp(amendment.createdAtUtc)}</time>
+                  <time dateTime={amendment.createdAtUtc}>{formatTimestamp(amendment.createdAtUtc, timeZoneId)}</time>
                 </div>
                 <p className="historical-encounter-note-content">{amendment.content}</p>
               </li>

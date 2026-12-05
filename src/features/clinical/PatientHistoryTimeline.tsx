@@ -1,4 +1,5 @@
 import type { OpdEncounterHistoryItem } from "../../api/heapcare";
+import { formatDateTimeInTimeZone } from "../../utils/dateTime";
 
 interface PatientHistoryTimelineProps {
   items: OpdEncounterHistoryItem[];
@@ -13,11 +14,11 @@ interface PatientHistoryTimelineProps {
   openingNoteId?: string | null;
   currentEncounterId?: string | null;
   onViewNote?: (item: OpdEncounterHistoryItem) => void;
+  timeZoneId?: string;
 }
 
-function formatVisitTime(value: string): string {
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? "Date unavailable" : date.toLocaleString();
+function formatVisitTime(value: string, timeZoneId: string): string {
+  return formatDateTimeInTimeZone(value, timeZoneId);
 }
 
 export function PatientHistoryTimeline({
@@ -32,7 +33,8 @@ export function PatientHistoryTimeline({
   canViewNotes = false,
   openingNoteId = null,
   currentEncounterId = null,
-  onViewNote
+  onViewNote,
+  timeZoneId = "Asia/Kolkata"
 }: PatientHistoryTimelineProps) {
   const hasMore = items.length < totalCount;
 
@@ -72,10 +74,10 @@ export function PatientHistoryTimeline({
             return (
               <li className="clinical-history-item" key={item.id}>
                 <div className="clinical-history-item-main">
-                  <strong>{formatVisitTime(item.startedAtUtc)}</strong>
+                  <strong>{formatVisitTime(item.startedAtUtc, timeZoneId)}</strong>
                   <span>{item.departmentName}</span>
-                  {item.signedAtUtc && <small>Signed {formatVisitTime(item.signedAtUtc)}</small>}
-                  {item.closedAtUtc && <small>Closed {formatVisitTime(item.closedAtUtc)}</small>}
+                  {item.signedAtUtc && <small>Signed {formatVisitTime(item.signedAtUtc, timeZoneId)}</small>}
+                  {item.closedAtUtc && <small>Closed {formatVisitTime(item.closedAtUtc, timeZoneId)}</small>}
                 </div>
                 <div className="clinical-history-item-meta">
                   <span className={`queue-status queue-status-${statusClass}`}>{item.status}</span>
@@ -84,7 +86,7 @@ export function PatientHistoryTimeline({
                     <button
                       type="button"
                       className="clinical-history-view-note"
-                      aria-label={`View signed note from ${formatVisitTime(item.startedAtUtc)}`}
+                      aria-label={`View signed note from ${formatVisitTime(item.startedAtUtc, timeZoneId)}`}
                       disabled={openingNoteId === item.id}
                       onClick={() => onViewNote?.(item)}
                     >

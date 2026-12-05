@@ -1,4 +1,5 @@
 import type { OpdPrescriptionHistoryItem } from "../../api/heapcare";
+import { formatDateTimeInTimeZone } from "../../utils/dateTime";
 
 interface PatientPrescriptionHistoryProps {
   items: OpdPrescriptionHistoryItem[];
@@ -9,12 +10,11 @@ interface PatientPrescriptionHistoryProps {
   canRetry?: boolean;
   onRetry?: () => void;
   onLoadMore: () => void;
+  timeZoneId?: string;
 }
 
-function formatTimestamp(value: string | null): string {
-  if (!value) return "Not recorded";
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? "Date unavailable" : date.toLocaleString();
+function formatTimestamp(value: string | null, timeZoneId: string): string {
+  return formatDateTimeInTimeZone(value, timeZoneId);
 }
 
 function statusLabel(status: string): string {
@@ -29,7 +29,8 @@ export function PatientPrescriptionHistory({
   error,
   canRetry = false,
   onRetry,
-  onLoadMore
+  onLoadMore,
+  timeZoneId = "Asia/Kolkata"
 }: PatientPrescriptionHistoryProps) {
   const hasMore = items.length < totalCount;
 
@@ -69,8 +70,8 @@ export function PatientPrescriptionHistory({
                   <span className={`prescription-status prescription-status-${statusClass}`}>{item.status}</span>
                   <small>
                     {item.status === "Cancelled"
-                      ? `Signed ${formatTimestamp(item.signedAtUtc)} · Cancelled ${formatTimestamp(item.cancelledAtUtc)}`
-                      : `Signed ${formatTimestamp(item.signedAtUtc)}`}
+                      ? `Signed ${formatTimestamp(item.signedAtUtc, timeZoneId)} · Cancelled ${formatTimestamp(item.cancelledAtUtc, timeZoneId)}`
+                      : `Signed ${formatTimestamp(item.signedAtUtc, timeZoneId)}`}
                   </small>
                   {item.cancellationReason && (
                     <p className="patient-prescription-cancellation-reason">

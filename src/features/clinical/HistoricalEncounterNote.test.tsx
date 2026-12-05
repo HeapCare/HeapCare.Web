@@ -52,4 +52,28 @@ describe("HistoricalEncounterNote", () => {
     fireEvent.click(screen.getByRole("button", { name: "Close historical note" }));
     expect(onClose).toHaveBeenCalledTimes(1);
   });
+  it("formats historical encounter and amendment timestamps in the selected hospital timezone", () => {
+    render(
+      <HistoricalEncounterNote
+        encounter={{
+          ...encounter,
+          startedAtUtc: "2026-12-04T20:00:00Z",
+          signedAtUtc: "2026-12-04T20:05:00Z",
+          closedAtUtc: "2026-12-04T20:10:00Z",
+          amendments: [{
+            id: "amendment-timezone",
+            reason: "Synthetic timezone check",
+            content: "Synthetic amendment",
+            createdAtUtc: "2026-12-04T20:15:00Z"
+          }]
+        }}
+        onClose={vi.fn()}
+        timeZoneId="Asia/Kolkata"
+      />
+    );
+
+    expect(screen.getByText(/Started 5 Dec 2026/)).toBeInTheDocument();
+    expect(screen.getAllByText(/5 Dec 2026/).length).toBeGreaterThanOrEqual(2);
+  });
+
 });
