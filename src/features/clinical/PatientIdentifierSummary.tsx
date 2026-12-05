@@ -45,7 +45,9 @@ export function PatientIdentifierSummary({
           setError("Hospital identifiers did not match the selected patient context.");
           return;
         }
-        setIdentifiers(result);
+        // Only the currently defined Medical Record Number type belongs in this clinical identity cue.
+        // Other identifier types remain hidden even if the API later supports them.
+        setIdentifiers(result.filter(item => item.typeCode === "MRN"));
       })
       .catch(reason => {
         if (!active) return;
@@ -75,11 +77,11 @@ export function PatientIdentifierSummary({
         </>
       )}
       {!loading && !error && identifiers.length === 0 && (
-        <span>No hospital identifiers are assigned to this registration.</span>
+        <span>No hospital medical record number is assigned to this registration.</span>
       )}
       {!loading && !error && identifiers.map(identifier => (
         <span className="clinical-patient-identifier" key={identifier.id}>
-          <strong>{identifier.typeCode}</strong>: {identifier.value}
+          <strong>Medical record number</strong>: {identifier.value}
         </span>
       ))}
     </div>
