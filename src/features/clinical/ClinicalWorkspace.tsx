@@ -550,6 +550,7 @@ export function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,depar
       {queue.length>0?<div className="clinical-queue" aria-label="Clinical queue and recent completed visits">
         {clinicalQueue.map(entry=><ClinicalQueueRow
           key={entry.id}
+          timeZoneId={timeZoneId}
           entry={entry}
           opening={openingId===entry.id}
           disabled={actionBusy||loadingQueue}
