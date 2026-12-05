@@ -193,6 +193,7 @@ function Workspace() {
   const [walkInError,setWalkInError] = useState("");
   const [queueEntries,setQueueEntries] = useState<QueueEntry[]>([]);
   const [queueLoading,setQueueLoading] = useState(false);
+  const [queueSearchComplete,setQueueSearchComplete] = useState(false);
   const [queueError,setQueueError] = useState("");
   const [queueActionError,setQueueActionError] = useState("");
   const [queueActionLoadingId,setQueueActionLoadingId] = useState("");
@@ -725,10 +726,11 @@ function Workspace() {
 
   const loadQueue = useCallback(async () => {
     if(!user||!apiBaseUrl||!selectedTenantId||!selectedHospitalId||!selectedDepartmentId||!queueDate)return;
-    setQueueLoading(true);setQueueError("");
+    setQueueLoading(true);setQueueSearchComplete(false);setQueueError("");
     try{
       const page=await listQueue(apiBaseUrl,user.access_token,selectedTenantId,selectedHospitalId,selectedDepartmentId,queueDate);
       setQueueEntries(page.items);
+      setQueueSearchComplete(true);
     }
     catch(error){setQueueEntries([]);setQueueError(getErrorMessage(error));}
     finally{setQueueLoading(false);}
@@ -915,6 +917,7 @@ function Workspace() {
     setBookedAppointment(null);
     setQueueEntry(null);
     setQueueEntries([]);
+    setQueueSearchComplete(false);
     setBookingError("");
     setCheckInError("");
     setWalkInError("");
@@ -1095,6 +1098,7 @@ function Workspace() {
     setBookedAppointment(null);
     setQueueEntry(null);
     setQueueEntries([]);
+    setQueueSearchComplete(false);
     setQueueError("");
     setQueueActionError("");
     setQueueActionReason("");
@@ -1439,7 +1443,7 @@ function Workspace() {
 
         {canManageAppointments && <div className="workspace-route" hidden={activeSection !== "appointment-management"}>
           <AppointmentBookingWorkspace hasSelectedPatient={!!selectedPatient && canReadPatients} canReturnToReception={canReadPatients} canStartWalkIn={canManageQueue} selectedPatientName={selectedPatient && canReadPatients ? patientName(selectedPatient) : ""} departments={departments} selectedDepartmentId={selectedDepartmentId} selectedDepartmentName={selectedDepartment?.name || ""} departmentsLoading={departmentsLoading} departmentsError={departmentsError} isWorkflowBusy={isWorkflowBusy} appointmentDate={appointmentDate} availabilityLoading={availabilityLoading} availabilitySearchComplete={availabilitySearchComplete} availabilityError={availabilityError} availabilitySessions={availabilitySessions} selectedSessionId={selectedSessionId} slotsLoading={slotsLoading} slots={slots} selectedSlotStart={selectedSlotStart} selectedSessionTimeZoneId={selectedSession?.timeZoneId} hospitalTimeZoneId={hospitalTimeZone} bookedAppointment={bookedAppointment} appointmentReason={appointmentReason} bookingLoading={bookingLoading} bookingError={bookingError} checkInLoading={checkInLoading} checkInError={checkInError} queueEntry={queueEntry}
-            onDepartmentChange={value=>{changeDepartment(value);setAvailabilitySessions([]);setAvailabilitySearchComplete(false);setAvailabilityError("");setSlots([]);setSelectedSessionId("");setSelectedSlotStart("");setQueueEntries([]);setBookedAppointment(null);setQueueEntry(null);}}
+            onDepartmentChange={value=>{changeDepartment(value);setAvailabilitySessions([]);setAvailabilitySearchComplete(false);setAvailabilityError("");setSlots([]);setSelectedSessionId("");setSelectedSlotStart("");setQueueEntries([]);setQueueSearchComplete(false);setBookedAppointment(null);setQueueEntry(null);}}
             onAppointmentDateChange={value=>{setAppointmentDate(value);setAvailabilitySessions([]);setAvailabilitySearchComplete(false);setAvailabilityError("");setSlots([]);setSelectedSessionId("");setSelectedSlotStart("");}}
             onLoadAvailability={loadAvailability} onSelectSession={selectAvailabilitySession} onSelectSlot={setSelectedSlotStart} onSubmit={handleBookAppointment} onAppointmentReasonChange={setAppointmentReason} onCheckIn={handleAppointmentCheckIn}
           />
@@ -1477,13 +1481,14 @@ function Workspace() {
               setCheckInError("");
               setQueueEntry(null);
               setQueueEntries([]);
+              setQueueSearchComplete(false);
             }
           }}
         /></div>}
 
         {(canManageQueue || canReadQueue) && selectedTenantId && selectedHospitalId && user && apiBaseUrl && <div className="workspace-route" hidden={activeSection !== "queue"}>
-          <QueueWorkspace hasSelectedPatient={!!selectedPatient && canReadPatients} canReturnToReception={canReadPatients} canCheckInAppointment={canManageAppointments} selectedPatientName={selectedPatient && canReadPatients ? patientName(selectedPatient) : ""} selectedDepartmentName={selectedDepartment?.name || ""} selectedDepartmentId={selectedDepartmentId} departments={departments} departmentsLoading={departmentsLoading} isWorkflowBusy={isWorkflowBusy} isActive={activeSection === "queue"} hospitalTimeZone={hospitalTimeZone} walkInLoading={walkInLoading} walkInError={walkInError} queueEntry={queueEntry} bookedAppointment={bookedAppointment} queueDate={queueDate} queueLoading={queueLoading} queueError={queueError} canManageQueue={canManageQueue} canReadQueue={canReadQueue} queueEntries={queueEntries} queueActionReason={queueActionReason} queueActionError={queueActionError} queueActionLoadingId={queueActionLoadingId}
-            onHospitalTimeZoneChange={setHospitalTimeZone} onWalkIn={handleWalkIn} onDepartmentChange={changeDepartment} onQueueDateChange={value=>{setQueueDate(value);setQueueEntries([]);}} onLoadQueue={loadQueue} onQueueActionReasonChange={setQueueActionReason} onQueueAction={handleQueueAction}
+          <QueueWorkspace hasSelectedPatient={!!selectedPatient && canReadPatients} canReturnToReception={canReadPatients} canCheckInAppointment={canManageAppointments} selectedPatientName={selectedPatient && canReadPatients ? patientName(selectedPatient) : ""} selectedDepartmentName={selectedDepartment?.name || ""} selectedDepartmentId={selectedDepartmentId} departments={departments} departmentsLoading={departmentsLoading} isWorkflowBusy={isWorkflowBusy} isActive={activeSection === "queue"} hospitalTimeZone={hospitalTimeZone} walkInLoading={walkInLoading} walkInError={walkInError} queueEntry={queueEntry} bookedAppointment={bookedAppointment} queueDate={queueDate} queueLoading={queueLoading} queueSearchComplete={queueSearchComplete} queueError={queueError} canManageQueue={canManageQueue} canReadQueue={canReadQueue} queueEntries={queueEntries} queueActionReason={queueActionReason} queueActionError={queueActionError} queueActionLoadingId={queueActionLoadingId}
+            onHospitalTimeZoneChange={setHospitalTimeZone} onWalkIn={handleWalkIn} onDepartmentChange={changeDepartment} onQueueDateChange={value=>{setQueueDate(value);setQueueEntries([]);setQueueSearchComplete(false);setQueueError("");}} onLoadQueue={loadQueue} onQueueActionReasonChange={setQueueActionReason} onQueueAction={handleQueueAction}
           />
         </div>}
 

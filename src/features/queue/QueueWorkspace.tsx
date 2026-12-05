@@ -6,12 +6,12 @@ import type { Appointment, Department, QueueAction, QueueEntry } from "../../api
 export interface QueueWorkspaceProps {
   hasSelectedPatient:boolean; canReturnToReception?:boolean; canCheckInAppointment?:boolean; selectedPatientName:string; selectedDepartmentName:string; selectedDepartmentId:string; departments:Department[]; departmentsLoading:boolean; isWorkflowBusy:boolean; isActive:boolean;
   hospitalTimeZone:string; walkInLoading:boolean; walkInError:string; queueEntry:QueueEntry|null; bookedAppointment:Appointment|null; queueDate:string;
-  queueLoading:boolean; queueError:string; canManageQueue:boolean; canReadQueue:boolean; queueEntries:QueueEntry[]; queueActionReason:string; queueActionError:string;
+  queueLoading:boolean; queueSearchComplete:boolean; queueError:string; canManageQueue:boolean; canReadQueue:boolean; queueEntries:QueueEntry[]; queueActionReason:string; queueActionError:string;
   queueActionLoadingId:string|null; onHospitalTimeZoneChange:(value:string)=>void; onWalkIn:()=>void; onDepartmentChange:(value:string)=>void;
   onQueueDateChange:(value:string)=>void; onLoadQueue:()=>void; onQueueActionReasonChange:(value:string)=>void; onQueueAction:(entry:QueueEntry,action:QueueAction)=>void;
 }
 export function QueueWorkspace(props:QueueWorkspaceProps) {
-  const {hasSelectedPatient,canReturnToReception=false,canCheckInAppointment=false,selectedPatientName,selectedDepartmentName,selectedDepartmentId,departments,departmentsLoading,isActive,hospitalTimeZone,walkInLoading,walkInError,queueEntry,bookedAppointment,queueDate,queueLoading,queueError,canManageQueue,canReadQueue,queueEntries,queueActionReason,queueActionError,queueActionLoadingId,onHospitalTimeZoneChange,onWalkIn,onDepartmentChange,onQueueDateChange,onLoadQueue,onQueueActionReasonChange,onQueueAction}=props;
+  const {hasSelectedPatient,canReturnToReception=false,canCheckInAppointment=false,selectedPatientName,selectedDepartmentName,selectedDepartmentId,departments,departmentsLoading,isActive,hospitalTimeZone,walkInLoading,walkInError,queueEntry,bookedAppointment,queueDate,queueLoading,queueSearchComplete,queueError,canManageQueue,canReadQueue,queueEntries,queueActionReason,queueActionError,queueActionLoadingId,onHospitalTimeZoneChange,onWalkIn,onDepartmentChange,onQueueDateChange,onLoadQueue,onQueueActionReasonChange,onQueueAction}=props;
   const appointmentCancelled = bookedAppointment?.status.toLowerCase() === "cancelled";
   const walkInPrerequisite = !hasSelectedPatient
     ? canReturnToReception
@@ -98,7 +98,7 @@ export function QueueWorkspace(props:QueueWorkspaceProps) {
         {queueError&&<p className="inline-error" role="alert">{queueError}</p>}
         {canManageQueue&&queueEntries.some(entry=>entry.status==="Waiting"||entry.status==="Called")&&<div className="queue-reason-field"><label htmlFor="queue-action-reason">Reason for cancellation or no-show (required for those actions)</label><input id="queue-action-reason" value={queueActionReason} maxLength={250} onChange={event=>onQueueActionReasonChange(event.target.value)} placeholder="e.g. Patient confirmed cancellation"/></div>}
         {queueActionError&&<p className="inline-error" role="alert">{queueActionError}</p>}
-        {queueEntries.length>0?<div className="queue-list">{queueEntries.map(entry=><QueueEntryRow key={entry.id} entry={entry} canManageQueue={canManageQueue} actionBusy={!!queueActionLoadingId} saving={queueActionLoadingId===entry.id} cancellationReasonProvided={!!queueActionReason.trim()} onAction={onQueueAction}/>)}</div>:!queueLoading&&!queueError&&<p className="inline-status">Queue is empty or has not been loaded for this department and date.</p>}
+        {queueEntries.length>0?<div className="queue-list">{queueEntries.map(entry=><QueueEntryRow key={entry.id} entry={entry} canManageQueue={canManageQueue} actionBusy={!!queueActionLoadingId} saving={queueActionLoadingId===entry.id} cancellationReasonProvided={!!queueActionReason.trim()} onAction={onQueueAction}/>)}</div>:queueSearchComplete&&!queueLoading&&!queueError&&<p className="inline-status" role="status">No queue entries were found for {selectedDepartmentName} on {queueDate}. Refresh the queue or choose another date or department.</p>}
       </div>
     </section>}
   </>;
