@@ -374,7 +374,7 @@ test("real Keycloak HospitalAdmin can create, edit and manage a custom tenant ro
   await tenantSelect.selectOption(tenantId!);
   await expect(tenantSelect).toHaveValue(tenantId!);
 
-  const roleNavigation = await ensureTaskNavigationLinkVisible(page, "Roles & permissions");
+  const roleNavigation = await ensureTaskNavigationLinkVisible(page, "Roles and permissions");
   await expect(roleNavigation).toBeVisible();
   await roleNavigation.click();
   await expect(page.locator("#tenant-roles").getByRole("heading", { name: "Roles and permissions" })).toBeVisible();

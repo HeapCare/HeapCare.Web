@@ -59,7 +59,7 @@ test.describe.serial("real Keycloak doctor-to-IPD admission desk workflow", () =
     await page.locator("#tenant-select").selectOption(manifest.tenantAId!);
     await expect(page.locator("#hospital-select")).toHaveValue(manifest.hospitalAId!);
 
-    await (await ensureTaskNavigationLinkVisible(page, "Clinical workspace")).click();
+    await (await ensureTaskNavigationLinkVisible(page, "Clinical worklist")).click();
     await page.locator("#clinical-department").selectOption(manifest.departmentAId!);
     await page.locator("#clinical-queue-date").fill(manifest.ipdUiQueueDateLocal!);
 
@@ -217,7 +217,7 @@ test.describe.serial("real Keycloak doctor-to-IPD admission desk workflow", () =
     await admissionShortcut.click();
 
     const desk = page.locator("#admissions");
-    const admissionsLink = await ensureTaskNavigationLinkVisible(page, "IPD admissions");
+    const admissionsLink = await ensureTaskNavigationLinkVisible(page, "Admission decisions");
     await expect(admissionsLink).toBeVisible();
     await expect(desk.getByRole("heading", { name: "Admission requests" })).toBeVisible();
 
@@ -266,7 +266,7 @@ test.describe.serial("real Keycloak doctor-to-IPD admission desk workflow", () =
     await signIn(page, doctor!);
     await page.locator("#tenant-select").selectOption(manifest.tenantAId!);
     await expect(page.locator("#hospital-select")).toHaveValue(manifest.hospitalAId!);
-    await (await ensureTaskNavigationLinkVisible(page, "Clinical workspace")).click();
+    await (await ensureTaskNavigationLinkVisible(page, "Clinical worklist")).click();
     await page.locator("#clinical-department").selectOption(manifest.departmentAId!);
     await page.locator("#clinical-queue-date").fill(manifest.ipdUiQueueDateLocal!);
 
