@@ -27,7 +27,7 @@ import { PlatformTenantManagement } from "../features/platform/PlatformTenantMan
 import { PlatformOnboarding } from "../features/platform/PlatformOnboarding";
 import { DepartmentContextSelector } from "./DepartmentContextSelector";
 import { ContextDirectoryPagination } from "./ContextDirectoryPagination";
-import { mergeDirectoryItems, mergeTenantContextPages, readWorkspaceSelection, resolveDefaultWorkspaceSection, resolveDepartmentSelection, resolveHospitalSelection, resolveTenantSelection, resolveTenantContextPermissions, writeWorkspaceSelection, WORKSPACE_TENANT_SELECTION_KEY, workspaceDepartmentSelectionKey, workspaceHospitalSelectionKey } from "./workspaceSelection";
+import { canViewHospitalOverview, mergeDirectoryItems, mergeTenantContextPages, readWorkspaceSelection, resolveDefaultWorkspaceSection, resolveDepartmentSelection, resolveHospitalSelection, resolveTenantSelection, resolveTenantContextPermissions, writeWorkspaceSelection, WORKSPACE_TENANT_SELECTION_KEY, workspaceDepartmentSelectionKey, workspaceHospitalSelectionKey } from "./workspaceSelection";
 import { getActiveWorkspaceTitle, getCanonicalWorkspaceLocation, getRequestedWorkspaceSection, isWorkspaceModuleSection, isWorkspaceNavigationGroupActive, resolveAuthorizedWorkspaceSection } from "./workspaceRoutes";
 import type { WorkspaceNavigationGroup } from "./workspaceRoutes";
 import {
@@ -581,12 +581,20 @@ function Workspace() {
   const canReadDailyCollection = hasPermission("billing.report.read");
   const canReadQueue = hasPermission("queue.read");
   const canReadInpatientRequests = hasPermission("inpatient.read") || hasPermission("inpatient.admission.approve") || hasPermission("inpatient.admission.request");
-  // Inpatient users can open the read-oriented Overview landing page to reach
-  // the admissions workspace; all metrics and actions inside remain permission-gated.
-  const canViewOverview = canReadAppointments || canReadQueue || canReadDailyCollection ||
-    hasPermission("facility.read") || hasPermission("patient.identifier.policy.read") ||
-    canReadStaff || hasPermission("billing.invoice.read") || hasPermission("billing.invoice.manage") || hasPermission("membership.manage") ||
-    canReadInpatientRequests;
+  // My work is also a read-oriented entry point for clinicians. Every metric
+  // and task panel remains gated by its own existing capability.
+  const canViewOverview = canViewHospitalOverview({
+    canReadAppointments,
+    canReadQueue,
+    canReadDailyCollection,
+    canReadFacilities: hasPermission("facility.read"),
+    canReadIdentifierPolicy: hasPermission("patient.identifier.policy.read"),
+    canReadStaff,
+    canReadBilling: hasPermission("billing.invoice.read") || hasPermission("billing.invoice.manage"),
+    canManageMemberships: hasPermission("membership.manage"),
+    canReadInpatientRequests,
+    canReadClinical: isClinicalWorkspace
+  });
   const canManageQueue = hasPermission("queue.manage");
   const canReadBilling = hasPermission("billing.invoice.read") || hasPermission("billing.invoice.manage");
   const canReadFacilities = hasPermission("facility.read");

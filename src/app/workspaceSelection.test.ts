@@ -1,9 +1,35 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import {
-  mergeDirectoryItems, mergeTenantContextPages, readWorkspaceSelection, resolveDefaultWorkspaceSection, resolveDepartmentSelection, resolveHospitalSelection, resolveTenantSelection,
+  canViewHospitalOverview, mergeDirectoryItems, mergeTenantContextPages, readWorkspaceSelection, resolveDefaultWorkspaceSection, resolveDepartmentSelection, resolveHospitalSelection, resolveTenantSelection,
   resolveTenantContextPermissions, writeWorkspaceSelection, WORKSPACE_TENANT_SELECTION_KEY,
   workspaceDepartmentSelectionKey, workspaceHospitalSelectionKey
 } from "./workspaceSelection";
+
+describe("My work route visibility", () => {
+  const noCapabilities = {
+    canReadAppointments: false,
+    canReadQueue: false,
+    canReadDailyCollection: false,
+    canReadFacilities: false,
+    canReadIdentifierPolicy: false,
+    canReadStaff: false,
+    canReadBilling: false,
+    canManageMemberships: false,
+    canReadInpatientRequests: false,
+    canReadClinical: false
+  };
+
+  it("allows a clinical reader to reach the read-oriented overview without queue.read", () => {
+    expect(canViewHospitalOverview({
+      ...noCapabilities,
+      canReadClinical: true
+    })).toBe(true);
+  });
+
+  it("does not expose My work when no existing workspace capability is present", () => {
+    expect(canViewHospitalOverview(noCapabilities)).toBe(false);
+  });
+});
 
 describe("workspace context selection", () => {
   beforeEach(() => sessionStorage.clear());

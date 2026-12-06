@@ -1,4 +1,25 @@
 
+export interface OverviewVisibilityCapabilities {
+  canReadAppointments: boolean;
+  canReadQueue: boolean;
+  canReadDailyCollection: boolean;
+  canReadFacilities: boolean;
+  canReadIdentifierPolicy: boolean;
+  canReadStaff: boolean;
+  canReadBilling: boolean;
+  canManageMemberships: boolean;
+  canReadInpatientRequests: boolean;
+  canReadClinical: boolean;
+}
+
+/**
+ * Controls only whether the read-oriented My work route is reachable.
+ * Data and actions inside the route continue to use their own permissions.
+ */
+export function canViewHospitalOverview(capabilities: OverviewVisibilityCapabilities): boolean {
+  return Object.values(capabilities).some(Boolean);
+}
+
 export interface ScopedPermissionAssignment {
   status: string;
   effectiveFromUtc: string;
