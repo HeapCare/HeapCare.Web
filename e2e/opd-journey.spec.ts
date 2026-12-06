@@ -736,8 +736,10 @@ test("switching the active patient clears the previous patient's appointment rea
   const tabs = page.getByRole("navigation", { name: "Open patient workspaces" });
   await expect(tabs.getByRole("button", { name: "Open patient Ravi Deshmukh" })).toHaveAttribute("aria-pressed", "true");
   await page.getByRole("link", { name: "Book an appointment" }).click();
-
   await expect(page.getByRole("region", { name: "Selected patient for appointment booking" })).toContainText("Ravi Deshmukh");
+  await page.getByRole("button", { name: "Find available appointments" }).click();
+  await page.getByLabel("Provider availability").selectOption(availabilitySessionId);
+  await page.getByRole("button", { name: /09:30.*Available/ }).click();
   await expect(page.getByLabel("Visit reason (optional)")).toHaveValue("");
 });
 
