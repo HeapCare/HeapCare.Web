@@ -20,17 +20,17 @@ const groupId: Record<TaskNavigationGroup, string> = {
 const groupForLink: Record<string, TaskNavigationGroup> = {
   "Today's work": "My work",
   Reception: "Patient journey",
-  "Patient registration": "Patient journey",
+  "Register a patient": "Patient journey",
   Appointments: "Patient journey",
   Queue: "Patient journey",
-  "Clinical workspace": "Clinical care",
-  "IPD admissions": "Clinical care",
+  "Clinical worklist": "Clinical care",
+  "Admission decisions": "Clinical care",
   Billing: "Hospital operations",
   Facilities: "Hospital operations",
   Staff: "Administration",
-  "MRN policy": "Administration",
+  "Patient identifiers": "Administration",
   Memberships: "Administration",
-  "Roles & permissions": "Administration",
+  "Roles and permissions": "Administration",
   "Tenant lifecycle": "Platform"
 };
 

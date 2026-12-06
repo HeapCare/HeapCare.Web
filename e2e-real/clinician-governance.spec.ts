@@ -56,7 +56,7 @@ async function openStaffGovernance(page: Page, manifest: Manifest, userKey: stri
   await signIn(page, credentials!);
   await page.locator("#tenant-select").selectOption(manifest.tenantAId!);
   await expect(page.locator("#hospital-select")).toHaveValue(manifest.hospitalAId!);
-  await (await ensureTaskNavigationLinkVisible(page, "Staff")).click();
+  await (await ensureTaskNavigationLinkVisible(page, "Staff and providers")).click();
 
   const search = page.getByRole("searchbox", { name: "Search staff" });
   await search.fill(manifest.clinicianGovernanceStaffCode!);
