@@ -167,7 +167,10 @@ describe("BillingWorkspace automatic visit loading", () => {
     expect(await screen.findByText(/could not be matched in the currently loaded Billing list/)).toBeInTheDocument();
     expect(screen.getByLabelText("In-progress or completed visit")).toHaveValue("");
     expect(createInvoiceMock).not.toHaveBeenCalled();
-    await waitFor(() => expect(onHandoffResolved).toHaveBeenCalledWith(target));
+    expect(onHandoffResolved).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Load billable visits" }));
+    await waitFor(() => expect(listQueueMock).toHaveBeenCalledTimes(2));
+    expect(onHandoffResolved).not.toHaveBeenCalled();
   });
 
   it("forwards a manually selected Department to the shared workspace preference", () => {
