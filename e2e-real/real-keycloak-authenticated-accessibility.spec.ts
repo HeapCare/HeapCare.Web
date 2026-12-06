@@ -66,6 +66,17 @@ for (const roleCase of authenticatedRoleCases) {
 
     await signInWithKeycloak(page, credentials!);
 
+    // PlatformOperator navigation is revealed only after the separate
+    // platform-status request resolves. Wait for that authorized group before
+    // counting disclosure controls; do not treat the initial loading state as
+    // a missing permission or weaken the visible-navigation assertion.
+    if (roleCase.name === "PlatformOperator") {
+      await expect(
+        page.locator("#nav-platform"),
+        "PlatformOperator must load its authorized Platform navigation group"
+      ).toBeVisible({ timeout: 10_000 });
+    }
+
     if ("tenant" in roleCase) {
       const tenantId = manifest[roleCase.tenant];
       expect(tenantId, roleCase.name + " tenant fixture must be provisioned").toBeTruthy();
