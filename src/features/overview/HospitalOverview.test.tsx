@@ -144,6 +144,7 @@ describe("hospital operations overview", () => {
       canReadClinical={false}
       canOpenAdmissions={false}
       canReadBilling={false}
+      canManageBilling={false}
       canReadFacilities={false}
       canReadStaff={false}
       canManageMemberships={false}
@@ -161,6 +162,7 @@ describe("hospital operations overview", () => {
       canReadQueue={false}
       canReadClinical={false}
       canReadBilling={false}
+      canManageBilling={false}
       canReadFacilities={false}
       canReadStaff={false}
       canManageMemberships={false}
@@ -179,6 +181,7 @@ describe("hospital operations overview", () => {
       canReadClinical={false}
       canOpenAdmissions
       canReadBilling={false}
+      canManageBilling={false}
       canReadStaff={false}
       canReadFacilities={false}
       canReadIdentifierPolicy={false}
@@ -337,7 +340,8 @@ describe("hospital operations overview", () => {
   });
 
   it("does not show shortcuts for modules the membership cannot read", async () => {
-    render(<HospitalOverview {...props} canReadPatients={false} canReadStaff={false} canReadBilling={false} canReadAppointments={false} canReadQueue={false} canReadCollection />);
+    render(<HospitalOverview {...props} canReadPatients={false} canReadStaff={false} canReadBilling={false}
+      canManageBilling={false} canReadAppointments={false} canReadQueue={false} canReadCollection />);
     expect(await screen.findByText("₹2,500")).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /Appointments/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /Queue/ })).not.toBeInTheDocument();
