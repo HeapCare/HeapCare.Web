@@ -82,6 +82,7 @@ function renderBilling(overrides: Partial<ComponentProps<typeof BillingWorkspace
     permissions: ["billing.invoice.read"],
     preferredDepartmentId: "",
     onDepartmentChange: vi.fn(),
+    onBusinessDateChange: vi.fn(),
     isActive: true,
     ...overrides
   };
@@ -171,6 +172,12 @@ describe("BillingWorkspace automatic visit loading", () => {
     fireEvent.click(screen.getByRole("button", { name: "Load billable visits" }));
     await waitFor(() => expect(listQueueMock).toHaveBeenCalledTimes(2));
     expect(onHandoffResolved).not.toHaveBeenCalled();
+  });
+
+  it("forwards a manually selected business date to the shared workspace preference", () => {
+    const { props } = renderBilling({ isActive: false });
+    fireEvent.change(screen.getByLabelText("Business date"), { target: { value: "2026-12-01" } });
+    expect(props.onBusinessDateChange).toHaveBeenCalledWith("2026-12-01");
   });
 
   it("forwards a manually selected Department to the shared workspace preference", () => {
