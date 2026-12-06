@@ -4,6 +4,7 @@ const tenantId = "11000000-0000-4000-8000-000000000001";
 const hospitalId = "22000000-0000-4000-8000-000000000001";
 const departmentId = "33000000-0000-4000-8000-000000000001";
 const patientId = "44000000-0000-4000-8000-000000000001";
+const secondPatientId = "44000000-0000-4000-8000-000000000002";
 const queueEntryId = "55000000-0000-4000-8000-000000000001";
 const appointmentId = "aa000000-0000-4000-8000-000000000001";
 const availabilitySessionId = "bb000000-0000-4000-8000-000000000001";
@@ -140,6 +141,15 @@ async function installApi(
     dateOfBirth: "1990-04-12",
     hospitalId,
     registeredAtUtc: "2026-11-25T08:55:00Z"
+  };
+  const secondPatient = {
+    id: secondPatientId,
+    givenName: "Ravi",
+    middleName: null,
+    familyName: "Deshmukh",
+    dateOfBirth: "1988-09-21",
+    hospitalId,
+    registeredAtUtc: "2026-11-25T08:56:00Z"
   };
   const visit = () => ({
     id: queueEntryId,
@@ -285,12 +295,18 @@ async function installApi(
     }
 
     if (method === "GET" && path === hospitalPath + "/patients") {
+      const query = (url.searchParams.get("query") ?? "").toLowerCase();
+      const matches = !state.patientRegistered
+        ? []
+        : query.includes("ravi")
+          ? [secondPatient]
+          : [patient];
       return json(route, {
-        items: state.patientRegistered ? [patient] : [],
+        items: matches,
         page: 1,
         pageSize: 25,
-        totalCount: state.patientRegistered ? 1 : 0,
-        totalPages: state.patientRegistered ? 1 : 0
+        totalCount: matches.length,
+        totalPages: matches.length ? 1 : 0
       });
     }
 
@@ -690,6 +706,47 @@ test("staff-assisted OPD journey connects patient registration, walk-in, clinica
   await expect(page.getByText("Invoice fully settled.")).toBeVisible();
   await assertNoHorizontalOverflow(page);
   await expect(page.locator(".invoice-status")).toHaveText("Paid");
+});
+
+test("switching the active patient clears the previous patient's appointment reason draft", async ({ page }) => {
+  await installSession(page);
+  await installApi(page, true, "Waiting", true);
+
+  await page.goto("/reception#reception");
+  await expect(page.getByRole("heading", { name: "Patient desk" })).toBeVisible();
+  await page.getByLabel("Patient name").fill("Asha");
+  await page.getByRole("button", { name: "Search patients" }).click();
+  await expect(page.locator(".patient-result-selectable")).toHaveCount(1);
+  await page.locator(".patient-result-selectable").click();
+
+  await page.getByRole("link", { name: "Book an appointment" }).click();
+  await page.getByRole("button", { name: "Find available appointments" }).click();
+  await page.getByLabel("Provider availability").selectOption(availabilitySessionId);
+  await page.getByRole("button", { name: /09:30.*Available/ }).click();
+  const reason = page.getByLabel("Visit reason (optional)");
+  await expect(reason).toBeVisible();
+  await reason.fill("Follow-up for the previous patient");
+
+  const currentTabs = page.getByRole("navigation", { name: "Open patient workspaces" });
+  const currentPatientTab = currentTabs.getByRole("button", { name: "Open patient Asha R. Patil" });
+  await expect(currentPatientTab).toHaveAttribute("aria-pressed", "true");
+  await currentPatientTab.click();
+  await expect(reason).toHaveValue("Follow-up for the previous patient");
+
+  await page.getByRole("link", { name: "Patient desk", exact: true }).click();
+  await page.getByLabel("Patient name").fill("Ravi");
+  await page.getByRole("button", { name: "Search patients" }).click();
+  await expect(page.locator(".patient-result-selectable")).toHaveCount(1);
+  await page.locator(".patient-result-selectable").click();
+
+  const tabs = page.getByRole("navigation", { name: "Open patient workspaces" });
+  await expect(tabs.getByRole("button", { name: "Open patient Ravi Deshmukh" })).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("link", { name: "Book an appointment" }).click();
+  await expect(page.getByRole("region", { name: "Selected patient for appointment booking" })).toContainText("Ravi Deshmukh");
+  await page.getByRole("button", { name: "Find available appointments" }).click();
+  await page.getByLabel("Provider availability").selectOption(availabilitySessionId);
+  await page.getByRole("button", { name: /09:30.*Available/ }).click();
+  await expect(page.getByLabel("Visit reason (optional)")).toHaveValue("");
 });
 
 test("cancelling a booked appointment updates the selected patient journey and enables a replacement", async ({ page }) => {

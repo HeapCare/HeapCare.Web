@@ -999,6 +999,10 @@ function Workspace() {
     setWalkInError("");
     setQueueError("");
     setQueueActionError("");
+    // Draft reasons belong to the active patient and must never carry over
+    // when Reception switches to another open patient workspace.
+    setAppointmentReason("");
+    setQueueActionReason("");
   }
 
   function clearPatientWorkspaceContext() {
@@ -1015,10 +1019,11 @@ function Workspace() {
       setPatientWorkspaceLimitReached(true);
       return;
     }
+    const patientContextChanged = selectedPatient?.id !== patient.id;
     setOpenPatientWorkspaces(activation.patients);
     setPatientWorkspaceLimitReached(false);
     setSelectedPatient(patient);
-    clearPatientWorkflowProgress();
+    if (patientContextChanged) clearPatientWorkflowProgress();
   }
 
   function closePatientWorkspace(patientId: string) {
