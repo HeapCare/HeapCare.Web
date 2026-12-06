@@ -435,7 +435,7 @@ export function HospitalOverview({
       <div className="overview-attention-heading">
         <div>
           <span className="overview-setup-eyebrow">NEEDS YOUR ACTION</span>
-          <h3 id="overview-attention-title">Queue hand-offs</h3>
+          <h3 id="overview-attention-title">Needs your action</h3>
           <p>Open queue entries for the selected department. This view uses the queue state returned by the API and does not show patient identity or clinical details.</p>
         </div>
         <a href="#queue" aria-label="Open the arrival queue">Open arrival queue</a>
