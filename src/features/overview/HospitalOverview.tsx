@@ -21,6 +21,7 @@ interface Props {
   preferredDepartmentId: string;
   onDepartmentChange: (departmentId: string) => void;
   onOpenClinicalWorkItem: (queueEntryId: string, departmentId: string, businessDate: string) => void;
+  onOpenBillingWorkItem: (departmentId: string, businessDate: string, visit: Pick<PendingInvoiceVisit, "tokenNumber" | "checkedInAtUtc"> | null) => void;
   timeZoneId: string;
   canReadAppointments: boolean;
   canPublishAvailability: boolean;
@@ -81,7 +82,7 @@ function displayStatus(status: string): string {
 }
 
 export function HospitalOverview({
-  baseUrl, accessToken, tenantId, hospitalId, hospitalName, departments, preferredDepartmentId, onDepartmentChange, onOpenClinicalWorkItem, timeZoneId,
+  baseUrl, accessToken, tenantId, hospitalId, hospitalName, departments, preferredDepartmentId, onDepartmentChange, onOpenClinicalWorkItem, onOpenBillingWorkItem, timeZoneId,
   canReadAppointments, canPublishAvailability, canReadQueue, canManageQueue, canReadCollection, canReadBilling, canManageBilling, canReadPatients, canRegisterPatients, canReadClinical, canManageClinicalEncounter, canOpenAdmissions, canReadStaff, primaryRole,
   canReadFacilities, canReadIdentifierPolicy, canReadBillingCatalogue, canManageMemberships, isActive = false
 }: Props) {
@@ -536,7 +537,7 @@ export function HospitalOverview({
           <h3 id="overview-billing-attention-title">Visits awaiting invoice</h3>
           <p>In-progress and completed visits without an invoice in the selected department and business date. Only queue token, state and check-in time are displayed.</p>
         </div>
-        <a href="#billing" aria-label="Open billing workspace">Open billing</a>
+        <a href="#billing" onClick={() => departmentId && onOpenBillingWorkItem(departmentId, date, null)} aria-label="Open billing workspace">Open billing</a>
       </div>
       {!departmentId
         ? <p className="overview-work-message">Select a department to review visits awaiting invoice.</p>
@@ -553,7 +554,7 @@ export function HospitalOverview({
                         <span>{displayStatus(visit.status)}</span>
                       </div>
                       <p>Checked in at {formatTime(visit.checkedInAtUtc, timeZoneId)}</p>
-                      <a href="#billing" aria-label={`Open billing for token ${visit.tokenNumber}`}>Open billing</a>
+                      <a href="#billing" onClick={() => onOpenBillingWorkItem(departmentId, date, { tokenNumber: visit.tokenNumber, checkedInAtUtc: visit.checkedInAtUtc })} aria-label={`Open billing for token ${visit.tokenNumber}`}>Open billing</a>
                     </article>
                   ))}
                 </div>

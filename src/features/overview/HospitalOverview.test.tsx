@@ -38,6 +38,7 @@ const props = {
   preferredDepartmentId: "department-1",
   onDepartmentChange: vi.fn(),
   onOpenClinicalWorkItem: vi.fn(),
+  onOpenBillingWorkItem: vi.fn(),
   timeZoneId: "Asia/Kolkata",
   primaryRole: "HospitalAdmin",
   canReadAppointments: true,
@@ -523,7 +524,12 @@ describe("hospital operations overview", () => {
     expect(within(worklist).getByText("Token 19")).toBeInTheDocument();
     expect(within(worklist).getByText("In Progress")).toBeInTheDocument();
     expect(within(worklist).getByText("Completed")).toBeInTheDocument();
-    expect(within(worklist).getByRole("link", { name: "Open billing for token 18" })).toHaveAttribute("href", "#billing");
+    const billingLink = within(worklist).getByRole("link", { name: "Open billing for token 18" });
+    expect(billingLink).toHaveAttribute("href", "#billing");
+    fireEvent.click(billingLink);
+    expect(props.onOpenBillingWorkItem).toHaveBeenCalledWith("department-1", expect.any(String), {
+      tokenNumber: 18, checkedInAtUtc: "2026-12-06T04:00:00Z"
+    });
     expect(within(worklist).getByText(/2 visits awaiting invoice/)).toBeInTheDocument();
     expect(pendingInvoices).toHaveBeenCalledWith(
       props.baseUrl, props.accessToken, props.tenantId, props.hospitalId,

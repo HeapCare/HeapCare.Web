@@ -1,6 +1,7 @@
 import { useCallback,useEffect,useRef,useState } from "react";
 import type { FormEvent } from "react";
 import { ActionPrerequisiteHint } from "../../components/ActionPrerequisiteHint";
+import { resolveBillingHandoffEntry, type BillingHandoffTarget } from "./billingHandoff";
 import {
   ApiError,
   createBillingInvoice,
@@ -35,7 +36,7 @@ const localBusinessDate=()=>new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolk
 const money=(value:number)=>new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:2}).format(value);
 const errorMessage=(error:unknown)=>error instanceof ApiError?error.message:error instanceof Error?error.message:"The billing request could not be completed.";
 
-export function BillingWorkspace({baseUrl,accessToken,tenantId,hospitalId,hospitalName,departments,departmentsLoading,permissions,preferredDepartmentId,onDepartmentChange,isActive}:{baseUrl:string;accessToken:string;tenantId:string;hospitalId:string;hospitalName:string;departments:Department[];departmentsLoading:boolean;permissions:string[];preferredDepartmentId:string;onDepartmentChange:(departmentId:string)=>void;isActive:boolean}) {
+export function BillingWorkspace({baseUrl,accessToken,tenantId,hospitalId,hospitalName,departments,departmentsLoading,permissions,preferredDepartmentId,preferredBusinessDate,onDepartmentChange,isActive,handoffVisit=null,onHandoffResolved,onBusinessDateChange}:{baseUrl:string;accessToken:string;tenantId:string;hospitalId:string;hospitalName:string;departments:Department[];departmentsLoading:boolean;permissions:string[];preferredDepartmentId:string;preferredBusinessDate?:string;onDepartmentChange:(departmentId:string)=>void;onBusinessDateChange:(businessDate:string)=>void;isActive:boolean;handoffVisit?:BillingHandoffTarget|null;onHandoffResolved?:(target:BillingHandoffTarget)=>void}) {
   const canManageInvoice=permissions.includes("billing.invoice.manage");
   const canReadInvoice=permissions.includes("billing.invoice.read")||canManageInvoice;
   const canManagePayment=permissions.includes("billing.payment.manage");
@@ -63,6 +64,7 @@ export function BillingWorkspace({baseUrl,accessToken,tenantId,hospitalId,hospit
   const [invoiceLookupLoading,setInvoiceLookupLoading]=useState(false);
   const [error,setError]=useState("");
   const [success,setSuccess]=useState("");
+  const [handoffNotice,setHandoffNotice]=useState("");
   const [serviceCode,setServiceCode]=useState("");
   const [serviceName,setServiceName]=useState("");
   const [serviceCategory,setServiceCategory]=useState("Consultation");
@@ -77,6 +79,8 @@ export function BillingWorkspace({baseUrl,accessToken,tenantId,hospitalId,hospit
 
   const lastAutoLoadContext=useRef("");
   const queueLoadVersion=useRef(0);
+  const onHandoffResolvedRef=useRef(onHandoffResolved);
+  useEffect(()=>{onHandoffResolvedRef.current=onHandoffResolved;},[onHandoffResolved]);
 
   useEffect(()=>{
     setDepartmentId(current=>{
@@ -85,6 +89,10 @@ export function BillingWorkspace({baseUrl,accessToken,tenantId,hospitalId,hospit
       return departments.length===1?departments[0].id:"";
     });
   },[departments,preferredDepartmentId]);
+
+  useEffect(()=>{
+    if(preferredBusinessDate&&preferredBusinessDate!==businessDate)setBusinessDate(preferredBusinessDate);
+  },[preferredBusinessDate,businessDate]);
 
   useEffect(()=>{
     let active=true;
@@ -103,7 +111,7 @@ export function BillingWorkspace({baseUrl,accessToken,tenantId,hospitalId,hospit
   },[baseUrl,accessToken,tenantId,hospitalId,canReadInvoice]);
 
   useEffect(()=>{
-    setInvoice(null);setReceipt(null);setPayments([]);setQuantities({});setSelectedQueueEntryId("");setQueueEntries([]);setVisitsLoaded(false);setInvoiceLookupLoading(false);
+    setInvoice(null);setReceipt(null);setPayments([]);setQuantities({});setSelectedQueueEntryId("");setQueueEntries([]);setVisitsLoaded(false);setInvoiceLookupLoading(false);setHandoffNotice("");
   },[departmentId,businessDate]);
 
   useEffect(()=>{
@@ -151,6 +159,8 @@ export function BillingWorkspace({baseUrl,accessToken,tenantId,hospitalId,hospit
     }
     if(!departmentId||!businessDate)return;
     const requestVersion=++queueLoadVersion.current;
+    const requestedHandoff=handoffVisit&&handoffVisit.departmentId===departmentId&&handoffVisit.businessDate===businessDate?handoffVisit:null;
+    setHandoffNotice("");
     setQueueLoading(true);setVisitsLoaded(false);setError("");setSuccess("");setQueueEntries([]);setSelectedQueueEntryId("");setInvoice(null);
     try{
       const page=await listQueue(baseUrl,accessToken,tenantId,hospitalId,departmentId,businessDate);
@@ -158,14 +168,27 @@ export function BillingWorkspace({baseUrl,accessToken,tenantId,hospitalId,hospit
       const eligible=page.items.filter(x=>x.status==="InProgress"||x.status==="Completed");
       setQueueEntries(eligible);
       setVisitsLoaded(true);
+      if(requestedHandoff){
+        const match=resolveBillingHandoffEntry(eligible,requestedHandoff);
+        if(match){
+          setSelectedQueueEntryId(match.id);
+          setHandoffNotice(`Token #${match.tokenNumber} from My work is selected. Review the visit and invoice details; no invoice or payment has been created.`);
+          onHandoffResolvedRef.current?.(requestedHandoff);
+        }else{
+          setHandoffNotice(`Token #${requestedHandoff.tokenNumber} from My work could not be matched in the currently loaded Billing list. Confirm the department and date, then reload visits or select a visit manually. No invoice was issued.`);
+        }
+      }
       if(eligible.length===0)setSuccess("No in-progress or completed visits are available for billing on this date.");
     }catch(error){
-      if(requestVersion===queueLoadVersion.current)setError(errorMessage(error));
+      if(requestVersion===queueLoadVersion.current){
+        setError(errorMessage(error));
+        if(requestedHandoff)setHandoffNotice(`Token #${requestedHandoff.tokenNumber} could not be verified because the Billing visit list failed to load. Retry before issuing an invoice.`);
+      }
     }
     finally{
       if(requestVersion===queueLoadVersion.current)setQueueLoading(false);
     }
-  },[baseUrl,accessToken,tenantId,hospitalId,departmentId,businessDate,canReadInvoice]);
+  },[baseUrl,accessToken,tenantId,hospitalId,departmentId,businessDate,canReadInvoice,handoffVisit]);
 
   useEffect(()=>{
     if(!isActive){
@@ -176,11 +199,13 @@ export function BillingWorkspace({baseUrl,accessToken,tenantId,hospitalId,hospit
       lastAutoLoadContext.current="";
       return;
     }
+    if(preferredDepartmentId&&departments.some(item=>item.id===preferredDepartmentId)&&departmentId!==preferredDepartmentId)return;
+    if(preferredBusinessDate&&businessDate!==preferredBusinessDate)return;
     const contextKey=`${departmentId}:${businessDate}`;
-    if(lastAutoLoadContext.current===contextKey)return;
+    if(lastAutoLoadContext.current===contextKey&&!handoffVisit)return;
     lastAutoLoadContext.current=contextKey;
     void refreshVisits();
-  },[isActive,canReadInvoice,departmentId,businessDate,refreshVisits]);
+  },[isActive,canReadInvoice,departmentId,businessDate,refreshVisits,preferredDepartmentId,departments,preferredBusinessDate,handoffVisit]);
 
   async function refreshCatalogue(){
     setServiceItemsLoading(true);
@@ -387,17 +412,18 @@ export function BillingWorkspace({baseUrl,accessToken,tenantId,hospitalId,hospit
       </ol>
     </div>
       <div className="billing-toolbar">
-        <div><label htmlFor="billing-department">Department</label><select id="billing-department" value={departmentId} disabled={loading||queueLoading} onChange={e=>{setDepartmentId(e.target.value);onDepartmentChange(e.target.value);}}><option value="">Select department</option>{departments.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></div>
-        <div><label htmlFor="billing-date">Business date</label><input id="billing-date" type="date" value={businessDate} disabled={loading||queueLoading} onChange={e=>setBusinessDate(e.target.value)}/></div>
+        <div><label htmlFor="billing-department">Department</label><select id="billing-department" value={departmentId} disabled={loading||queueLoading} onChange={e=>{setDepartmentId(e.target.value);onDepartmentChange(e.target.value);if(handoffVisit)onHandoffResolvedRef.current?.(handoffVisit);}}><option value="">Select department</option>{departments.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></div>
+        <div><label htmlFor="billing-date">Business date</label><input id="billing-date" type="date" value={businessDate} disabled={loading||queueLoading} onChange={e=>{setBusinessDate(e.target.value);onBusinessDateChange(e.target.value);if(handoffVisit)onHandoffResolvedRef.current?.(handoffVisit);}}/></div>
         {visitsPrerequisite && <ActionPrerequisiteHint id="billing-visits-prerequisite">{visitsPrerequisite}</ActionPrerequisiteHint>}<button type="button" aria-describedby={visitsPrerequisite ? "billing-visits-prerequisite" : undefined} onClick={refreshVisits} disabled={!canReadInvoice||!departmentId||queueLoading||loading}>{queueLoading?"Loading visits…":"Load billable visits"}</button>
       </div>
       {error&&<p className="inline-error" role="alert">{error}</p>}
       {success&&<p className="inline-status" role="status">{success}</p>}
+      {handoffNotice&&<p className="inline-status" role="status">{handoffNotice}</p>}
       <div className="billing-grid">
         <div className="billing-card">
           <h3>Visit selection</h3>
           <label htmlFor="billing-visit">In-progress or completed visit</label>
-          <select id="billing-visit" value={selectedQueueEntryId} onChange={e=>setSelectedQueueEntryId(e.target.value)} disabled={queueEntries.length===0}>
+          <select id="billing-visit" value={selectedQueueEntryId} onChange={e=>{setSelectedQueueEntryId(e.target.value);setHandoffNotice("");if(handoffVisit)onHandoffResolvedRef.current?.(handoffVisit);}} disabled={queueEntries.length===0}>
             <option value="">Select a visit</option>{queueEntries.map(x=><option key={x.id} value={x.id}>Token #{String(x.tokenNumber).padStart(2,"0")} · {x.status}</option>)}
           </select>
           <p className="helper-text">Patient identity is not exposed in the billing queue selector. The invoice is linked to the selected OPD visit.</p>
