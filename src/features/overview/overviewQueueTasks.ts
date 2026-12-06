@@ -2,6 +2,32 @@ import type { QueueEntry } from "../../api/heapcare";
 
 export type OpenQueueStatus = "Waiting" | "Called" | "InProgress";
 
+export interface OverviewClinicalTask {
+  id: string;
+  tokenNumber: number;
+  nextStep: string;
+}
+
+const CLINICAL_NEXT_STEP = "Open the Clinical worklist to continue this visit. Confirm patient identity before reviewing chart details.";
+
+/** Creates a status-only hand-off for in-progress visits; no patient or encounter data is copied. */
+export function getOverviewClinicalTasks(
+  entries: readonly QueueEntry[],
+  maximum = 5
+): OverviewClinicalTask[] {
+  const limit = Number.isFinite(maximum) ? Math.max(0, Math.floor(maximum)) : 5;
+  return entries
+    .filter(entry => entry.status === "InProgress")
+    .slice()
+    .sort((left, right) => Date.parse(left.checkedInAtUtc) - Date.parse(right.checkedInAtUtc))
+    .slice(0, limit)
+    .map(entry => ({
+      id: entry.id,
+      tokenNumber: entry.tokenNumber,
+      nextStep: CLINICAL_NEXT_STEP
+    }));
+}
+
 export interface OverviewQueueTask {
   id: string;
   tokenNumber: number;

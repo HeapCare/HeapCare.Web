@@ -6,7 +6,7 @@ import {
 import type { Appointment, DailyCollectionReport, Department, PendingInvoiceVisit, QueueEntry } from "../../api/heapcare";
 import { getTodayBusinessDate } from "../../utils/businessDate";
 import { getOverviewStartActionGroups } from "./overviewStartActions";
-import { getOverviewQueueTasks } from "./overviewQueueTasks";
+import { getOverviewClinicalTasks, getOverviewQueueTasks } from "./overviewQueueTasks";
 import { getOverviewRoleGuidance } from "./overviewRoleGuidance";
 import { getOverviewSetupRecommendation, type SetupCheck, type SetupCheckState } from "./overviewSetupRecommendation";
 import "./overview.css";
@@ -31,6 +31,7 @@ interface Props {
   canReadPatients: boolean;
   canRegisterPatients: boolean;
   canReadClinical: boolean;
+  canManageClinicalEncounter: boolean;
   canOpenAdmissions: boolean;
   canReadStaff: boolean;
   primaryRole: string;
@@ -80,7 +81,7 @@ function displayStatus(status: string): string {
 
 export function HospitalOverview({
   baseUrl, accessToken, tenantId, hospitalId, hospitalName, departments, preferredDepartmentId, onDepartmentChange, timeZoneId,
-  canReadAppointments, canPublishAvailability, canReadQueue, canManageQueue, canReadCollection, canReadBilling, canManageBilling, canReadPatients, canRegisterPatients, canReadClinical, canOpenAdmissions, canReadStaff, primaryRole,
+  canReadAppointments, canPublishAvailability, canReadQueue, canManageQueue, canReadCollection, canReadBilling, canManageBilling, canReadPatients, canRegisterPatients, canReadClinical, canManageClinicalEncounter, canOpenAdmissions, canReadStaff, primaryRole,
   canReadFacilities, canReadIdentifierPolicy, canReadBillingCatalogue, canManageMemberships, isActive = false
 }: Props) {
   const [departmentId, setDepartmentId] = useState("");
@@ -191,9 +192,9 @@ export function HospitalOverview({
       setMyAppointmentsLoading(false);
     }
 
-    if (canReadQueue && departmentId) {
+    if ((canReadQueue || (canReadClinical && canManageClinicalEncounter)) && departmentId) {
       tasks.push(listQueue(baseUrl, accessToken, tenantId, hospitalId, departmentId, date)
-        .then(result => { if (sequence === requestSequence.current) { setQueueCount(result.totalCount); setQueueEntries(result.items); } })
+        .then(result => { if (sequence === requestSequence.current) { setQueueCount(canReadQueue ? result.totalCount : null); setQueueEntries(result.items); } })
         .catch(error => { if (sequence === requestSequence.current) { setQueueCount(null); setQueueEntries([]); setQueueError(failure(error)); } }));
     } else { setQueueCount(null); setQueueEntries([]); }
     if (canManageBilling && departmentId) {
@@ -233,7 +234,7 @@ export function HospitalOverview({
   useEffect(() => {
     void refresh();
     return () => { requestSequence.current++; };
-  }, [baseUrl, accessToken, tenantId, hospitalId, departmentId, date, timeZoneId, canReadAppointments, canReadClinical, canReadQueue, canReadCollection, canManageBilling]);
+  }, [baseUrl, accessToken, tenantId, hospitalId, departmentId, date, timeZoneId, canReadAppointments, canReadClinical, canManageClinicalEncounter, canReadQueue, canReadCollection, canManageBilling]);
 
   useEffect(() => {
     if (isActive && !wasActive.current) void refresh();
@@ -371,6 +372,7 @@ export function HospitalOverview({
     .sort((left, right) => Date.parse(left.slotStartsAtUtc) - Date.parse(right.slotStartsAtUtc))
     .slice(0, 5);
   const queueTasks = getOverviewQueueTasks(queueEntries, 5);
+  const clinicalTasks = getOverviewClinicalTasks(queueEntries, 5);
   const queuePreview = queueTasks;
 
   const startActionGroups = getOverviewStartActionGroups(primaryRole, {
@@ -460,6 +462,38 @@ export function HospitalOverview({
         <p>{collectionError || (collection ? `${collection.paymentCount.toLocaleString("en-IN")} payments · hospital-wide for the selected date` : "Collection summary is not available")}</p>
       </article>}
     </div>
+
+    {canReadClinical && canManageClinicalEncounter && <section className="overview-attention-panel overview-clinical-attention-panel" aria-labelledby="overview-clinical-attention-title">
+      <div className="overview-attention-heading">
+        <div>
+          <span className="overview-setup-eyebrow">CLINICAL HAND-OFF</span>
+          <h3 id="overview-clinical-attention-title">Clinical work in progress</h3>
+          <p>In-progress department visits that can be continued in the Clinical worklist. Patient identity must be confirmed there before chart details are shown; this list does not expose patient identity or clinical notes.</p>
+        </div>
+        <a href="#clinical" aria-label="Open the clinical worklist">Open clinical worklist</a>
+      </div>
+      {!departmentId
+        ? <p className="overview-work-message">Select a department to review in-progress clinical visits.</p>
+        : loading
+          ? <p className="overview-work-message" role="status">Loading clinical work in progress…</p>
+          : queueError
+            ? <p className="overview-work-message inline-error" role="alert">{queueError}</p>
+            : clinicalTasks.length > 0
+              ? <div className="overview-attention-grid">
+                  {clinicalTasks.map(task => (
+                    <article className="overview-attention-card" key={task.id}>
+                      <div className="overview-attention-card-heading">
+                        <strong>Token {task.tokenNumber}</strong>
+                        <span>In Progress</span>
+                      </div>
+                      <p>{task.nextStep}</p>
+                      <a href="#clinical" aria-label={`Open clinical worklist for token ${task.tokenNumber}`}>Continue in clinical worklist</a>
+                    </article>
+                  ))}
+                </div>
+              : <p className="overview-work-message">No in-progress visits appear in the first 50 queue results for this department and date.</p>}
+      <small className="overview-attention-footnote">Department-level hand-off only; the current queue API does not assign visits to an individual clinician.</small>
+    </section>}
 
     {canReadQueue && canManageQueue && <section className="overview-attention-panel" aria-labelledby="overview-attention-title">
       <div className="overview-attention-heading">
