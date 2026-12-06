@@ -727,6 +727,12 @@ test("switching the active patient clears the previous patient's appointment rea
   await expect(reason).toBeVisible();
   await reason.fill("Follow-up for the previous patient");
 
+  const currentTabs = page.getByRole("navigation", { name: "Open patient workspaces" });
+  const currentPatientTab = currentTabs.getByRole("button", { name: "Open patient Asha R. Patil" });
+  await expect(currentPatientTab).toHaveAttribute("aria-pressed", "true");
+  await currentPatientTab.click();
+  await expect(reason).toHaveValue("Follow-up for the previous patient");
+
   await page.getByRole("link", { name: "Patient desk", exact: true }).click();
   await page.getByLabel("Patient name").fill("Ravi");
   await page.getByRole("button", { name: "Search patients" }).click();
