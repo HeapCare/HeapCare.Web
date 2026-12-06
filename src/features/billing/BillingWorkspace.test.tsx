@@ -131,7 +131,7 @@ describe("BillingWorkspace automatic visit loading", () => {
 
   it("matches a My work token in the current Billing queue and never issues an invoice automatically", async () => {
     listQueueMock.mockResolvedValue({ items: [billableVisit], page: 1, pageSize: 50, totalCount: 1, totalPages: 1 });
-    getInvoiceMock.mockRejectedValue(new ApiError("Invoice not found", 404));
+    getInvoiceMock.mockRejectedValue(new ApiError(404));
     const target = {
       tokenNumber: billableVisit.tokenNumber,
       checkedInAtUtc: billableVisit.checkedInAtUtc,
