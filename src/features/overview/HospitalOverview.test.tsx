@@ -37,6 +37,7 @@ const props = {
   departments: [{ id: "department-1", hospitalId: "hospital-1", name: "Medicine", code: "MED" }],
   preferredDepartmentId: "department-1",
   onDepartmentChange: vi.fn(),
+  onOpenClinicalWorkItem: vi.fn(),
   timeZoneId: "Asia/Kolkata",
   primaryRole: "HospitalAdmin",
   canReadAppointments: true,
@@ -458,7 +459,10 @@ describe("hospital operations overview", () => {
     expect(within(worklist).getByText("In Progress")).toBeInTheDocument();
     expect(within(worklist).queryByText("Token 32")).not.toBeInTheDocument();
     expect(within(worklist).queryByText("Token 33")).not.toBeInTheDocument();
-    expect(within(worklist).getByRole("link", { name: "Open clinical worklist for token 31" })).toHaveAttribute("href", "#clinical");
+    const continueLink = within(worklist).getByRole("link", { name: "Open clinical worklist for token 31" });
+    expect(continueLink).toHaveAttribute("href", "#clinical");
+    fireEvent.click(continueLink);
+    expect(props.onOpenClinicalWorkItem).toHaveBeenCalledWith("clinical-visit-1");
     expect(within(worklist).getByText(/Confirm patient identity before reviewing chart details/)).toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "Department activity" })).not.toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "Needs your action" })).not.toBeInTheDocument();
