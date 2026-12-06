@@ -720,6 +720,9 @@ test("switching the active patient clears the previous patient's appointment rea
   await page.locator(".patient-result-selectable").click();
 
   await page.getByRole("link", { name: "Book an appointment" }).click();
+  await page.getByRole("button", { name: "Find available appointments" }).click();
+  await page.getByLabel("Provider availability").selectOption(availabilitySessionId);
+  await page.getByRole("button", { name: /09:30.*Available/ }).click();
   const reason = page.getByLabel("Visit reason (optional)");
   await expect(reason).toBeVisible();
   await reason.fill("Follow-up for the previous patient");
