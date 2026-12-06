@@ -585,7 +585,7 @@ function Workspace() {
   // the admissions workspace; all metrics and actions inside remain permission-gated.
   const canViewOverview = canReadAppointments || canReadQueue || canReadDailyCollection ||
     hasPermission("facility.read") || hasPermission("patient.identifier.policy.read") ||
-    canReadStaff || hasPermission("billing.invoice.read") || hasPermission("membership.manage") ||
+    canReadStaff || hasPermission("billing.invoice.read") || hasPermission("billing.invoice.manage") || hasPermission("membership.manage") ||
     canReadInpatientRequests;
   const canManageQueue = hasPermission("queue.manage");
   const canReadBilling = hasPermission("billing.invoice.read") || hasPermission("billing.invoice.manage");
