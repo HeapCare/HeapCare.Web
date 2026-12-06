@@ -620,14 +620,29 @@ test("staff-assisted OPD journey connects patient registration, walk-in, clinica
   // hospital-local time (Asia/Kolkata), independent of the browser timezone.
   await expect(page.getByText("Started 25 Nov 2026, 2:35 pm")).toBeVisible();
   await assertNoHorizontalOverflow(page);
+  await expect(page.getByRole("navigation", { name: "Patient Chart sections" })).not.toBeVisible();
   await expect(page.getByRole("heading", { name: "OPD visit history" })).not.toBeVisible();
   expect(api.getClinicalHistoryCalls()).toHaveLength(0);
   await page.getByRole("checkbox", { name: /I have verified the patient identity/ }).check();
-  await expect(page.getByRole("heading", { name: "OPD visit history" })).toBeVisible();
+
+  const chartSections = page.getByRole("navigation", { name: "Patient Chart sections" });
+  await expect(chartSections.getByRole("button", { name: "Current consultation" })).toHaveAttribute("aria-pressed", "true");
+  await expect(chartSections.getByRole("button", { name: "Visit history" })).toBeVisible();
+  // The baseline ClinicalUser intentionally has no prescription capabilities.
+  await expect(chartSections.getByRole("button", { name: "Prescriptions" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "OPD visit history" })).not.toBeVisible();
+  await expect(page.getByLabel("Chief complaint *")).toBeVisible();
+  await assertNoHorizontalOverflow(page);
+
+  await chartSections.getByRole("button", { name: "Visit history" }).click();
+  await expect(page.getByRole("heading", { name: "Visit history" })).toBeVisible();
   await expect(page.locator(".clinical-history-item")).toContainText("Medicine");
   await expect(page.locator(".clinical-history-item")).toContainText("In progress");
   expect(api.getClinicalHistoryCalls()).toHaveLength(1);
   expect(api.getClinicalHistoryCalls()[0]).toContain("departmentId=" + departmentId);
+
+  await chartSections.getByRole("button", { name: "Current consultation" }).click();
+  await expect(page.getByRole("heading", { name: "Current consultation" })).toBeVisible();
   await page.getByLabel("Chief complaint *").fill("Intermittent headache");
   await page.getByLabel("Assessment *").fill("Assessment recorded for test journey");
   await page.getByRole("button", { name: "Review and sign" }).click();
