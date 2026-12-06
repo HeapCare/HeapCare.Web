@@ -222,22 +222,6 @@ function Workspace() {
     activeSection: string;
     overrides: Partial<Record<WorkspaceNavigationGroup, boolean>>;
   }>(() => ({ activeSection: "", overrides: {} }));
-  const isNavigationGroupOpen = (group: WorkspaceNavigationGroup): boolean => {
-    if (navigationDisclosureOverrides.activeSection !== activeSection) {
-      return isWorkspaceNavigationGroupActive(group, activeSection);
-    }
-    return navigationDisclosureOverrides.overrides[group]
-      ?? isWorkspaceNavigationGroupActive(group, activeSection);
-  };
-  const setNavigationGroupOpen = (group: WorkspaceNavigationGroup, open: boolean) => {
-    setNavigationDisclosureOverrides(current => ({
-      activeSection,
-      overrides: {
-        ...(current.activeSection === activeSection ? current.overrides : {}),
-        [group]: open
-      }
-    }));
-  };
   const [admissionRequestContext,setAdmissionRequestContext] = useState<{
     encounter: Pick<OpdEncounter, "id" | "status">;
     tenantId: string;
@@ -645,6 +629,25 @@ function Workspace() {
     isPlatformOperator ? "platform-tenants" : ""
   ].filter(Boolean).join("|");
   const defaultActiveSection = resolveDefaultWorkspaceSection(isPlatformOperator ? "PlatformOperator" : selectedContext?.role ?? "", allowedSectionKey ? allowedSectionKey.split("|") : [], effectiveContextPermissions);
+  // During first render, activeSection is empty until the route-resolution effect commits.
+  // Use the already-resolved default so an early disclosure click survives that commit.
+  const navigationDisclosureSection = activeSection || defaultActiveSection;
+  const isNavigationGroupOpen = (group: WorkspaceNavigationGroup): boolean => {
+    if (navigationDisclosureOverrides.activeSection !== navigationDisclosureSection) {
+      return isWorkspaceNavigationGroupActive(group, navigationDisclosureSection);
+    }
+    return navigationDisclosureOverrides.overrides[group]
+      ?? isWorkspaceNavigationGroupActive(group, navigationDisclosureSection);
+  };
+  const setNavigationGroupOpen = (group: WorkspaceNavigationGroup, open: boolean) => {
+    setNavigationDisclosureOverrides(current => ({
+      activeSection: navigationDisclosureSection,
+      overrides: {
+        ...(current.activeSection === navigationDisclosureSection ? current.overrides : {}),
+        [group]: open
+      }
+    }));
+  };
   const activeWorkspaceTitle = getActiveWorkspaceTitle(activeSection, canReadPatients, !!user);
 
   useEffect(() => {
