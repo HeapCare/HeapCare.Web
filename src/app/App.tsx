@@ -1370,6 +1370,7 @@ function Workspace() {
           canReadAppointments={canReadAppointments}
           canPublishAvailability={canPublishAvailability}
           canReadQueue={canReadQueue}
+          canManageQueue={canManageQueue}
           canReadCollection={canReadDailyCollection}
           canReadBilling={canReadBilling}
           canReadPatients={canReadPatients}
