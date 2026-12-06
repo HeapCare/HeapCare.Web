@@ -441,6 +441,30 @@ for (const roleCase of persistedRoleBrowserCases) {
       await expect(personalWorklist).not.toContainText(manifest.clinicalPatientId!);
       await expect(personalWorklist).not.toContainText(manifest.clinicalPatientFamilyName!);
 
+       // Exercise the department-level Clinical hand-off with the real ClinicalUser
+       // token. The card must remain status-only and must not expose patient identity.
+       const overviewClinicalQueueResponsePromise = page.waitForResponse(response => {
+         const url = new URL(response.url());
+         return url.origin === "http://localhost:8081" &&
+           url.pathname === "/api/v1/hospitals/" + manifest.hospitalAId + "/queue" &&
+           response.request().method() === "GET" &&
+           url.searchParams.get("departmentId") === manifest.departmentAId &&
+           url.searchParams.get("date") === manifest.queueDateLocal;
+       });
+       await page.locator("#overview-date").fill(manifest.queueDateLocal!);
+       const overviewClinicalQueueResponse = await overviewClinicalQueueResponsePromise;
+       expect(overviewClinicalQueueResponse.status()).toBe(200);
+       const clinicalHandOff = page.getByRole("region", { name: "Clinical work in progress" });
+       await expect(clinicalHandOff).toBeVisible();
+       await expect(clinicalHandOff).toContainText(`Token ${manifest.queueTokenNumber}`);
+       await expect(clinicalHandOff).toContainText("In Progress");
+       await expect(clinicalHandOff).toContainText("Confirm patient identity before reviewing chart details.");
+       await expect(clinicalHandOff).not.toContainText(manifest.queueEntryId!);
+       await expect(clinicalHandOff).not.toContainText(manifest.patientFamilyName!);
+       await expect(clinicalHandOff.getByRole("link", {
+         name: `Open clinical worklist for token ${manifest.queueTokenNumber}`
+       })).toHaveAttribute("href", "#clinical");
+
       // Ignore queue requests made by Overview so the next assertions describe
       // the ClinicalWorkspace itself, not an earlier dashboard metric request.
       queueRequests.length = 0;
