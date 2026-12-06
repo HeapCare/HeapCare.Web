@@ -5,6 +5,7 @@ import { formatEncounterStatusLabel } from "../../utils/clinicalStatus";
 import { ClinicalJourneyGuide } from "./ClinicalJourneyGuide";
 import { MyAppointmentsPreview } from "./MyAppointmentsPreview";
 import { ClinicalQueueRow } from "./ClinicalQueueRow";
+import { resolveClinicalHandoffEntry } from "./clinicalHandoff";
 import { PatientHistoryTimeline } from "./PatientHistoryTimeline";
 import { HistoricalEncounterNote } from "./HistoricalEncounterNote";
 import { PrescriptionWorkspace } from "./PrescriptionWorkspace";
@@ -48,6 +49,8 @@ interface ClinicalWorkspaceProps {
   onDepartmentChange: (departmentId: string) => void;
   onBusinessDateChange?: (businessDate: string) => void;
   onBusyChange: (busy: boolean) => void;
+  handoffQueueEntryId?: string | null;
+  onHandoffResolved?: (queueEntryId: string) => void;
   onAdmissionRequestEncounterChange?: (encounter: Pick<OpdEncounter, "id" | "status"> | null) => void;
 }
 
@@ -74,13 +77,15 @@ const localDateToday = () => {
   ].join("-");
 };
 
-export function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,departments,departmentsLoading,permissions,isActive=true,preferredDepartmentId,preferredBusinessDate="",timeZoneId="Asia/Kolkata",onDepartmentChange,onBusinessDateChange=()=>{},onBusyChange,onAdmissionRequestEncounterChange}:ClinicalWorkspaceProps) {
+export function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,departments,departmentsLoading,permissions,isActive=true,preferredDepartmentId,preferredBusinessDate="",timeZoneId="Asia/Kolkata",onDepartmentChange,onBusinessDateChange=()=>{},onBusyChange,handoffQueueEntryId=null,onHandoffResolved,onAdmissionRequestEncounterChange}:ClinicalWorkspaceProps) {
   const [departmentId,setDepartmentId]=useState("");
   const [queueDate,setQueueDate]=useState(preferredBusinessDate || localDateToday());
   const [queue,setQueue]=useState<QueueEntry[]>([]);
   const [queueLoaded,setQueueLoaded]=useState(false);
   const [loadingQueue,setLoadingQueue]=useState(false);
   const [queueError,setQueueError]=useState("");
+  const [handoffTargetId,setHandoffTargetId]=useState<string | null>(null);
+  const [handoffNotice,setHandoffNotice]=useState("");
   const lastAutoLoadContext=useRef("");
   const queueRequestVersion=useRef(0);
   const [encounterOpenError,setEncounterOpenError]=useState("");
@@ -126,6 +131,11 @@ export function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,depar
 
   useEffect(()=>{setDepartmentId(current=>departments.some(x=>x.id===preferredDepartmentId)?preferredDepartmentId:departments.some(x=>x.id===current)?current:departments.length===1?departments[0].id:"");},[departments,preferredDepartmentId]);
   useEffect(()=>{if(preferredBusinessDate&&preferredBusinessDate!==queueDate)setQueueDate(preferredBusinessDate);},[preferredBusinessDate,queueDate]);
+  useEffect(()=>{setHandoffTargetId(null);setHandoffNotice("");},[tenantId,hospitalId,departmentId,queueDate]);
+  useEffect(()=>{
+    if(!isActive||!handoffTargetId||!queueLoaded)return;
+    document.getElementById("clinical-handoff-target")?.scrollIntoView?.({block:"center"});
+  },[isActive,handoffTargetId,queueLoaded]);
 
   useEffect(()=>{
     if(!encounter||encounter.hospitalId!==hospitalId||!identityConfirmed||!clinicalPatient||clinicalPatient.hospitalId!==hospitalId||clinicalPatient.id!==encounter.patientId||!canViewHistoricalNotes){
@@ -391,12 +401,30 @@ export function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,depar
 
   async function refreshQueue(){
     const requestVersion=++queueRequestVersion.current;
+    const requestedHandoffId=handoffQueueEntryId;
+    setHandoffTargetId(null);
+    setHandoffNotice(requestedHandoffId ? "Checking the selected visit in the current department worklist…" : "");
     setLoadingQueue(true);setQueueLoaded(false);setQueueError("");clearEncounterContext();
     try{
       const result=await listQueue(baseUrl,accessToken,tenantId,hospitalId,departmentId,queueDate);
-      if(requestVersion===queueRequestVersion.current){setQueue(result.items);setQueueLoaded(true);}
+      if(requestVersion===queueRequestVersion.current){
+        setQueue(result.items);setQueueLoaded(true);
+        if(requestedHandoffId){
+          const target=resolveClinicalHandoffEntry(result.items,requestedHandoffId);
+          if(target){
+            setHandoffTargetId(target.id);
+            setHandoffNotice(`Token ${target.tokenNumber} from My work is highlighted below. Open the row to continue; patient identity must still be confirmed before chart details appear.`);
+          }else{
+            setHandoffNotice("The selected item from My work is no longer in the current clinical worklist. Refresh the worklist and confirm its latest status before continuing.");
+          }
+          onHandoffResolved?.(requestedHandoffId);
+        }
+      }
     }catch(error){
-      if(requestVersion===queueRequestVersion.current){setQueue([]);setQueueLoaded(false);setQueueError(getErrorMessage(error));}
+      if(requestVersion===queueRequestVersion.current){
+        setQueue([]);setQueueLoaded(false);setQueueError(getErrorMessage(error));
+        if(requestedHandoffId)setHandoffNotice("The selected visit could not be matched because the clinical worklist failed to load. Refresh the worklist before continuing.");
+      }
     }finally{
       if(requestVersion===queueRequestVersion.current)setLoadingQueue(false);
     }
@@ -415,14 +443,16 @@ export function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,depar
       return;
     }
     const contextKey=`${tenantId}:${hospitalId}:${departmentId}:${queueDate}`;
-    if(lastAutoLoadContext.current===contextKey)return;
+    if(lastAutoLoadContext.current===contextKey&&!handoffQueueEntryId)return;
     lastAutoLoadContext.current=contextKey;
     void refreshQueue();
-    return ()=>{
-      queueRequestVersion.current++;
-      if(lastAutoLoadContext.current===contextKey)lastAutoLoadContext.current="";
-    };
-  },[isActive,canReadClinicalQueue,departmentsLoading,departmentId,queueDate,tenantId,hospitalId,baseUrl,accessToken]);
+  },[isActive,canReadClinicalQueue,departmentsLoading,departmentId,queueDate,tenantId,hospitalId,baseUrl,accessToken,handoffQueueEntryId]);
+  // Invalidate pending reads on actual context changes/deactivation, but not when a
+  // completed hand-off merely clears its transient queue reference.
+  useEffect(()=>()=>{
+    queueRequestVersion.current++;
+    lastAutoLoadContext.current="";
+  },[isActive,departmentId,queueDate,tenantId,hospitalId]);
   async function openEncounter(entry:QueueEntry){
     setOpeningId(entry.id);setBusy(true);clearEncounterContext();
     try{
@@ -546,6 +576,7 @@ export function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,depar
       </div>
       {clinicalQueuePrerequisite && <ActionPrerequisiteHint id="clinical-queue-prerequisite">{clinicalQueuePrerequisite}</ActionPrerequisiteHint>}<div className="registration-actions"><button type="button" aria-describedby={clinicalQueuePrerequisite ? "clinical-queue-prerequisite" : undefined} onClick={refreshQueue} disabled={!departmentId||loadingQueue||actionBusy}>{loadingQueue?"Loading clinical queue…":"Refresh clinical queue"}</button></div>
       <p className="helper-text">The queue view contains operational tokens only. Patient identity and clinical details are not exposed in queue rows.</p>
+      {handoffNotice&&<p className="clinical-handoff-notice" role="status">{handoffNotice}</p>}
       {queueError&&<p className="inline-error" role="alert">{queueError}</p>}
       {encounterOpenError&&<p className="inline-error" role="alert">{encounterOpenError}</p>}
       {queue.length>0?<div className="clinical-queue" aria-label="Clinical queue and recent completed visits">
@@ -554,6 +585,7 @@ export function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,depar
           timeZoneId={timeZoneId}
           entry={entry}
           opening={openingId===entry.id}
+          isHandoffTarget={handoffTargetId===entry.id}
           disabled={actionBusy||loadingQueue}
           onOpen={openEncounter}
         />)}

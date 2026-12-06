@@ -5,6 +5,7 @@ interface ClinicalQueueRowProps {
   entry: QueueEntry;
   opening?: boolean;
   disabled?: boolean;
+  isHandoffTarget?: boolean;
   onOpen: (entry: QueueEntry) => void;
   timeZoneId?: string;
 }
@@ -13,6 +14,7 @@ export function ClinicalQueueRow({
   entry,
   opening = false,
   disabled = false,
+  isHandoffTarget = false,
   onOpen,
   timeZoneId = "Asia/Kolkata"
 }: ClinicalQueueRowProps) {
@@ -26,7 +28,9 @@ export function ClinicalQueueRow({
 
   return (
     <article
-      className="clinical-queue-row"
+      id={isHandoffTarget ? "clinical-handoff-target" : undefined}
+      className={isHandoffTarget ? "clinical-queue-row clinical-queue-row-handoff" : "clinical-queue-row"}
+      aria-current={isHandoffTarget ? "true" : undefined}
       aria-label={`Clinical queue token ${entry.tokenNumber}`}
     >
       <div>
@@ -36,6 +40,7 @@ export function ClinicalQueueRow({
             ? formatTimeInTimeZone(entry.startedAtUtc, timeZoneId)
             : "Start time unavailable"}
         </small>
+        {isHandoffTarget && <span className="clinical-handoff-indicator">Selected from My work</span>}
       </div>
       <span
         className={`queue-status queue-status-${entry.status.toLowerCase()}`}

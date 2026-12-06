@@ -121,7 +121,7 @@
 /* OPD clinical workspace */
 .clinical-panel,.encounter-panel{margin-top:12px}
 .clinical-queue{display:grid;border-top:1px solid #e8eef1;margin-top:8px}
-.clinical-queue-row{display:grid;grid-template-columns:minmax(140px,1fr) auto auto;gap:14px;align-items:center;padding:13px 4px;border-bottom:1px solid #edf1f3}
+.clinical-queue-row{display:grid;grid-template-columns:minmax(140px,1fr) auto auto;gap:14px;align-items:center;padding:13px 4px;border-bottom:1px solid #edf1f3}.clinical-queue-row-handoff{background:#f0faf8;border:1px solid #4a9e95;border-radius:10px;padding:13px 12px;scroll-margin-block:24px}.clinical-handoff-indicator{display:inline-flex;width:max-content;margin-top:4px;padding:3px 7px;border-radius:999px;background:#e1f4f0;color:#145b56;font-size:10px;font-weight:800}.clinical-handoff-notice{margin:10px 0;padding:10px 12px;border-left:3px solid #2e8b83;background:#f0f8f7;color:#274f54;border-radius:6px}
 .clinical-queue-row>div{display:grid;gap:4px}.clinical-queue-row small,.clinical-note-grid small{font-size:10px;color:#7a8f9d}
 .clinical-queue-row button,.clinical-actions button,.amendment-panel>button{border:0;border-radius:8px;background:#0e827c;color:white;padding:10px 14px;font-size:11px;font-weight:800;cursor:pointer;min-height:40px}
 .clinical-queue-row button:disabled,.clinical-actions button:disabled,.amendment-panel>button:disabled{opacity:.45;cursor:not-allowed}

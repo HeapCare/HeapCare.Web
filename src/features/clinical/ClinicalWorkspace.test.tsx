@@ -1,8 +1,16 @@
-import { fireEvent, render,screen } from "@testing-library/react";
+import { fireEvent, render,screen,within } from "@testing-library/react";
 import type { ComponentProps } from "react";
 import { describe,expect,it,vi } from "vitest";
-import type { Department } from "../../api/heapcare";
+import { listQueue } from "../../api/heapcare";
+import type { Department, QueueEntry } from "../../api/heapcare";
 import { ClinicalWorkspace } from "./ClinicalWorkspace";
+
+vi.mock("../../api/heapcare", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../../api/heapcare")>();
+  return { ...actual, listQueue: vi.fn() };
+});
+
+const listQueueMock = vi.mocked(listQueue);
 
 const departments: Department[] = [
   { id: "department-a", hospitalId: "hospital-a", name: "Medicine", code: "MED" },
@@ -34,6 +42,42 @@ function renderWorkspace(values: Partial<ComponentProps<typeof ClinicalWorkspace
 }
 
 describe("ClinicalWorkspace", () => {
+  it("highlights a My work hand-off token without opening the encounter or bypassing identity confirmation", async () => {
+    const target: QueueEntry = {
+      id: "queue-entry-handoff-1", hospitalId: "hospital-a", departmentId: "department-a",
+      queueDateLocal: "2026-12-04", tokenNumber: 12, status: "InProgress",
+      checkedInAtUtc: "2026-12-04T09:00:00Z", calledAtUtc: "2026-12-04T09:05:00Z",
+      startedAtUtc: "2026-12-04T09:10:00Z", completedAtUtc: null
+    };
+    listQueueMock.mockResolvedValue({ items: [target], page: 1, pageSize: 50, totalCount: 1, totalPages: 1 });
+    const onHandoffResolved = vi.fn();
+
+    renderWorkspace({
+      departments: [departments[0]], preferredDepartmentId: "department-a", isActive: true,
+      handoffQueueEntryId: target.id, onHandoffResolved
+    });
+
+    expect(await screen.findByText(/Token 12 from My work is highlighted below/)).toBeInTheDocument();
+    const row = screen.getByRole("article", { name: "Clinical queue token 12" });
+    expect(row).toHaveAttribute("aria-current", "true");
+    expect(within(row).getByText("Selected from My work")).toBeInTheDocument();
+    expect(within(row).getByRole("button", { name: "Open encounter for queue token 12" })).toBeEnabled();
+    expect(screen.queryByText(/I have verified the patient identity before documenting/)).not.toBeInTheDocument();
+    expect(onHandoffResolved).toHaveBeenCalledWith(target.id);
+  });
+
+  it("explains when a My work hand-off is no longer in the current clinical list", async () => {
+    listQueueMock.mockResolvedValue({ items: [], page: 1, pageSize: 50, totalCount: 0, totalPages: 0 });
+    const onHandoffResolved = vi.fn();
+
+    renderWorkspace({
+      departments: [departments[0]], preferredDepartmentId: "department-a", isActive: true,
+      handoffQueueEntryId: "queue-entry-stale", onHandoffResolved
+    });
+
+    expect(await screen.findByText(/no longer in the current clinical worklist/)).toBeInTheDocument();
+    expect(onHandoffResolved).toHaveBeenCalledWith("queue-entry-stale");
+  });
   it("explains why the clinical queue is unavailable when no departments exist", () => {
     renderWorkspace();
 

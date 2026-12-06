@@ -20,6 +20,7 @@ interface Props {
   departments: Department[];
   preferredDepartmentId: string;
   onDepartmentChange: (departmentId: string) => void;
+  onOpenClinicalWorkItem: (queueEntryId: string, departmentId: string, businessDate: string) => void;
   timeZoneId: string;
   canReadAppointments: boolean;
   canPublishAvailability: boolean;
@@ -80,7 +81,7 @@ function displayStatus(status: string): string {
 }
 
 export function HospitalOverview({
-  baseUrl, accessToken, tenantId, hospitalId, hospitalName, departments, preferredDepartmentId, onDepartmentChange, timeZoneId,
+  baseUrl, accessToken, tenantId, hospitalId, hospitalName, departments, preferredDepartmentId, onDepartmentChange, onOpenClinicalWorkItem, timeZoneId,
   canReadAppointments, canPublishAvailability, canReadQueue, canManageQueue, canReadCollection, canReadBilling, canManageBilling, canReadPatients, canRegisterPatients, canReadClinical, canManageClinicalEncounter, canOpenAdmissions, canReadStaff, primaryRole,
   canReadFacilities, canReadIdentifierPolicy, canReadBillingCatalogue, canManageMemberships, isActive = false
 }: Props) {
@@ -487,7 +488,7 @@ export function HospitalOverview({
                         <span>In Progress</span>
                       </div>
                       <p>{task.nextStep}</p>
-                      <a href="#clinical" aria-label={`Open clinical worklist for token ${task.tokenNumber}`}>Continue in clinical worklist</a>
+                      <a href="#clinical" onClick={() => onOpenClinicalWorkItem(task.id, departmentId, date)} aria-label={`Open clinical worklist for token ${task.tokenNumber}`}>Continue in clinical worklist</a>
                     </article>
                   ))}
                 </div>
