@@ -20,6 +20,7 @@ interface Props {
   departments: Department[];
   preferredDepartmentId: string;
   onDepartmentChange: (departmentId: string) => void;
+  onOpenClinicalWorkItem: (queueEntryId: string) => void;
   timeZoneId: string;
   canReadAppointments: boolean;
   canPublishAvailability: boolean;
@@ -487,7 +488,7 @@ export function HospitalOverview({
                         <span>In Progress</span>
                       </div>
                       <p>{task.nextStep}</p>
-                      <a href="#clinical" aria-label={`Open clinical worklist for token ${task.tokenNumber}`}>Continue in clinical worklist</a>
+                      <a href="#clinical" onClick={() => onOpenClinicalWorkItem(task.id)} aria-label={`Open clinical worklist for token ${task.tokenNumber}`}>Continue in clinical worklist</a>
                     </article>
                   ))}
                 </div>
