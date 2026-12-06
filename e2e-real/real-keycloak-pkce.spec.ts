@@ -674,9 +674,20 @@ for (const roleCase of persistedRoleBrowserCases) {
       await identityConfirmation.focus();
       await page.keyboard.press("Space");
       await expect(identityConfirmation).toBeChecked();
+
+      // ClinicalUser has visit-history access but no prescription capability.
+      // The section navigation follows the persisted Keycloak membership,
+      // and Current consultation remains the default after identity check.
+      const chartSections = page.getByRole("navigation", { name: "Patient Chart sections" });
+      await expect(chartSections).toBeVisible();
+      await expect(chartSections.getByRole("button", { name: "Current consultation" })).toHaveAttribute("aria-pressed", "true");
+      await expect(chartSections.getByRole("button", { name: "Visit history" })).toBeVisible();
+      await expect(chartSections.getByRole("button", { name: "Prescriptions" })).toHaveCount(0);
+      await chartSections.getByRole("button", { name: "Visit history" }).click();
+      await expect(chartSections.getByRole("button", { name: "Visit history" })).toHaveAttribute("aria-pressed", "true");
+
       await expect(page.locator("#clinical-chief")).toHaveValue("");
       await expect(page.getByRole("button", { name: "Review and sign" })).toBeDisabled();
-
       const historyTimeline = page.locator(".clinical-history-panel");
       await expect(historyTimeline.getByRole("heading", { name: "OPD visit history" })).toBeVisible();
       const viewHistoricalNote = historyTimeline.getByRole("button", { name: /View signed note from/ });
@@ -1728,6 +1739,15 @@ test("real Keycloak verified clinician completes the OPD e-prescription composer
   });
   await identityConfirmation.check();
   await expect(identityConfirmation).toBeChecked();
+
+  // This persisted clinician has a separate department-scoped prescription
+  // grant. The Prescriptions section appears only for that authorized context.
+  const chartSections = page.getByRole("navigation", { name: "Patient Chart sections" });
+  await expect(chartSections.getByRole("button", { name: "Current consultation" })).toHaveAttribute("aria-pressed", "true");
+  await expect(chartSections.getByRole("button", { name: "Visit history" })).toBeVisible();
+  await expect(chartSections.getByRole("button", { name: "Prescriptions" })).toBeVisible();
+  await chartSections.getByRole("button", { name: "Prescriptions" }).click();
+  await expect(chartSections.getByRole("button", { name: "Prescriptions" })).toHaveAttribute("aria-pressed", "true");
   expect((await chartHistoryResponse).status()).toBe(200);
 
   const chartHistory = page.locator(".patient-prescription-history");
