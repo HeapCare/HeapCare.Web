@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ComponentProps } from "react";
-import { ApiError, getBillingReceipt, getInvoiceForVisit, listBillingPayments, listBillingServiceItems, listQueue } from "../../api/heapcare";
+import { ApiError, createBillingInvoice, getBillingReceipt, getInvoiceForVisit, listBillingPayments, listBillingServiceItems, listQueue } from "../../api/heapcare";
 import type { BillingInvoice, BillingPayment, BillingReceipt, Department, QueueEntry } from "../../api/heapcare";
 import { BillingWorkspace } from "./BillingWorkspace";
 
@@ -40,6 +40,7 @@ const departmentB: Department = {
 const listQueueMock = vi.mocked(listQueue);
 const listServicesMock = vi.mocked(listBillingServiceItems);
 const getInvoiceMock = vi.mocked(getInvoiceForVisit);
+const createInvoiceMock = vi.mocked(createBillingInvoice);
 const listPaymentsMock = vi.mocked(listBillingPayments);
 const getReceiptMock = vi.mocked(getBillingReceipt);
 
@@ -126,6 +127,47 @@ describe("BillingWorkspace automatic visit loading", () => {
         businessDate.value
       );
     });
+  });
+
+  it("matches a My work token in the current Billing queue and never issues an invoice automatically", async () => {
+    listQueueMock.mockResolvedValue({ items: [billableVisit], page: 1, pageSize: 50, totalCount: 1, totalPages: 1 });
+    getInvoiceMock.mockRejectedValue(new ApiError("Invoice not found", 404));
+    const target = {
+      tokenNumber: billableVisit.tokenNumber,
+      checkedInAtUtc: billableVisit.checkedInAtUtc,
+      departmentId: departmentA.id,
+      businessDate: billableVisit.queueDateLocal
+    };
+    const onHandoffResolved = vi.fn();
+
+    renderBilling({
+      preferredDepartmentId: departmentA.id,
+      preferredBusinessDate: billableVisit.queueDateLocal,
+      handoffVisit: target,
+      onHandoffResolved,
+      permissions: ["billing.invoice.read", "billing.invoice.manage"]
+    });
+
+    expect(await screen.findByText(/Token #17 from My work is selected/)).toBeInTheDocument();
+    expect(screen.getByLabelText("In-progress or completed visit")).toHaveValue(billableVisit.id);
+    expect(listQueueMock).toHaveBeenCalledWith(
+      "https://api.heapcare.test", "test-access-token", "tenant-1", "hospital-1",
+      departmentA.id, billableVisit.queueDateLocal
+    );
+    await waitFor(() => expect(onHandoffResolved).toHaveBeenCalledWith(target));
+    expect(createInvoiceMock).not.toHaveBeenCalled();
+  });
+
+  it("does not guess when a My work token cannot be found in the current Billing page", async () => {
+    listQueueMock.mockResolvedValue({ items: [], page: 1, pageSize: 50, totalCount: 0, totalPages: 0 });
+    const target = { tokenNumber: 17, checkedInAtUtc: billableVisit.checkedInAtUtc, departmentId: departmentA.id, businessDate: billableVisit.queueDateLocal };
+    const onHandoffResolved = vi.fn();
+    renderBilling({ preferredDepartmentId: departmentA.id, preferredBusinessDate: billableVisit.queueDateLocal, handoffVisit: target, onHandoffResolved });
+
+    expect(await screen.findByText(/could not be matched in the currently loaded Billing list/)).toBeInTheDocument();
+    expect(screen.getByLabelText("In-progress or completed visit")).toHaveValue("");
+    expect(createInvoiceMock).not.toHaveBeenCalled();
+    await waitFor(() => expect(onHandoffResolved).toHaveBeenCalledWith(target));
   });
 
   it("forwards a manually selected Department to the shared workspace preference", () => {
