@@ -25,6 +25,15 @@ describe("ClinicalQueueRow", () => {
     expect(screen.getByRole("button", { name: "Open encounter for queue token 12" })).toBeEnabled();
   });
 
+  it("marks a selected My work hand-off without opening the encounter", () => {
+    render(<ClinicalQueueRow entry={entry} isHandoffTarget onOpen={vi.fn()} />);
+
+    const row = screen.getByRole("article", { name: "Clinical queue token 12" });
+    expect(row).toHaveAttribute("id", "clinical-handoff-target");
+    expect(row).toHaveAttribute("aria-current", "true");
+    expect(screen.getByText("Selected from My work")).toBeInTheDocument();
+  });
+
   it("formats the consultation start time in the selected hospital timezone", () => {
     render(<ClinicalQueueRow entry={entry} timeZoneId="Asia/Kolkata" onOpen={vi.fn()} />);
 
