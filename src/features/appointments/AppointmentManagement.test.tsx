@@ -156,6 +156,31 @@ describe("appointment management workspace", () => {
     }
   });
 
+  it("formats reschedule slots in the selected provider session timezone with an accessible label", async () => {
+    const slot: AppointmentSlot = {
+      startsAtUtc: "2026-12-10T03:30:00Z",
+      endsAtUtc: "2026-12-10T03:45:00Z",
+      isAvailable: true
+    };
+    getSlots.mockResolvedValue([slot]);
+
+    render(<AppointmentManagement {...baseProps} preferredDepartmentId="department-1" />);
+    fireEvent.click(await screen.findByRole("button", { name: "Load appointments" }));
+    expect(await screen.findByText("Patient reference · patient- · Provider · provider")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Reschedule" }));
+    await waitFor(() => expect(screen.getByRole("option", { name: /Asha Patil/ })).toBeInTheDocument());
+    fireEvent.change(screen.getByLabelText("Provider session"), { target: { value: rescheduleSession.id } });
+
+    const expectedTime = new Date(slot.startsAtUtc).toLocaleTimeString([], {
+      hour: "2-digit",
+      minute: "2-digit",
+      timeZone: rescheduleSession.timeZoneId
+    });
+    const availableSlot = await screen.findByRole("button", { name: expectedTime + ", Available" });
+    expect(availableSlot).toBeEnabled();
+    expect(availableSlot).toHaveTextContent(expectedTime);
+  });
+
   it("keeps only the newest provider sessions when date lookups resolve out of order", async () => {
     const earlier = { ...rescheduleSession, id: "session-earlier", providerName: "Earlier Provider", localDate: "2026-12-03" };
     const later = { ...rescheduleSession, id: "session-later", providerName: "Later Provider", localDate: "2099-12-08" };

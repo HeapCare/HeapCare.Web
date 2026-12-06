@@ -42,6 +42,14 @@ function formatDateTime(value: string, timeZoneId?: string): string {
   return new Date(value).toLocaleString([], { dateStyle: "medium", timeStyle: "short", ...(timeZoneId ? { timeZone: timeZoneId } : {}) });
 }
 
+function formatSlotTime(value: string, timeZoneId?: string): string {
+  return new Date(value).toLocaleTimeString([], {
+    hour: "2-digit",
+    minute: "2-digit",
+    ...(timeZoneId ? { timeZone: timeZoneId } : {})
+  });
+}
+
 function providerName(staff: StaffProfile): string {
   return [staff.givenName, staff.middleName, staff.familyName].filter(Boolean).join(" ");
 }
@@ -101,6 +109,7 @@ export function AppointmentManagement({
     )
   ), [staff, hospitalId, departmentId, date]);
 
+  const selectedRescheduleSession = rescheduleSessions.find(session => session.id === rescheduleSessionId);
   const searchableProviders = useMemo(() => staff.filter(item =>
     item.isActive && !!item.providerDesignation && item.assignments.some(assignment =>
       assignment.isActive && assignment.hospitalId === hospitalId &&
@@ -452,7 +461,11 @@ export function AppointmentManagement({
             {!rescheduleSessionsLoading && !rescheduleError && rescheduleSessions.length === 0 && <p className="inline-status" role="status">No provider sessions are available for this date. Choose another date or ask an authorized appointments administrator to publish availability.</p>}
             {rescheduleSlotsLoading && <p className="inline-status" role="status">Loading available slots…</p>}
             {rescheduleSessionId && !rescheduleSlotsLoading && !rescheduleError && rescheduleSlots.length === 0 && <p className="inline-status" role="status">No slots are available in this provider session. Choose another session or date.</p>}
-            {rescheduleSlots.length > 0 && <div className="slot-grid" role="group" aria-label="Reschedule appointment slots">{rescheduleSlots.map(slot => <button type="button" key={slot.startsAtUtc} disabled={!slot.isAvailable || rescheduleSlotsLoading || rescheduleLoading} aria-pressed={rescheduleSlotStart === slot.startsAtUtc} className={rescheduleSlotStart === slot.startsAtUtc ? "slot-selected" : ""} onClick={() => setRescheduleSlotStart(slot.startsAtUtc)}><span>{new Date(slot.startsAtUtc).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span><small>{slot.isAvailable ? "Available" : "Unavailable"}</small></button>)}</div>}
+            {rescheduleSlots.length > 0 && <div className="slot-grid" role="group" aria-label="Reschedule appointment slots">{rescheduleSlots.map(slot => {
+              const timeLabel = formatSlotTime(slot.startsAtUtc, selectedRescheduleSession?.timeZoneId);
+              const availabilityLabel = slot.isAvailable ? "Available" : "Unavailable";
+              return <button type="button" key={slot.startsAtUtc} aria-label={`${timeLabel}, ${availabilityLabel}`} disabled={!slot.isAvailable || rescheduleSlotsLoading || rescheduleLoading} aria-pressed={rescheduleSlotStart === slot.startsAtUtc} className={rescheduleSlotStart === slot.startsAtUtc ? "slot-selected" : ""} onClick={() => setRescheduleSlotStart(slot.startsAtUtc)}><span>{timeLabel}</span><small>{availabilityLabel}</small></button>;
+            })}</div>}
             {rescheduleError && <p className="inline-error" role="alert">{rescheduleError}</p>}
             <div className="registration-actions"><button type="button" onClick={() => void saveReschedule()} disabled={!rescheduleSlotStart || rescheduleLoading || rescheduleSessionsLoading || rescheduleSlotsLoading}>{rescheduleLoading ? "Rescheduling…" : "Confirm new slot"}</button><button type="button" className="secondary-action" onClick={closeReschedule} disabled={rescheduleLoading}>Close</button></div>
           </div>}
