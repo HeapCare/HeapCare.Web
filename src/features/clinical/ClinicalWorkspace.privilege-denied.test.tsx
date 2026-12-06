@@ -346,8 +346,8 @@ describe("ClinicalWorkspace clinical privilege denial", () => {
     fireEvent.click(identityConfirmation);
 
     const chartSections = screen.getByRole("navigation", { name: "Patient Chart sections" });
-    expect(chartSections.getByRole("button", { name: "Current consultation" })).toHaveAttribute("aria-pressed", "true");
-    fireEvent.click(chartSections.getByRole("button", { name: "Visit history" }));
+    expect(within(chartSections).getByRole("button", { name: "Current consultation" })).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(within(chartSections).getByRole("button", { name: "Visit history" }));
     expect(await screen.findByRole("heading", { name: "OPD visit history" })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Open encounter for queue token 8" }));
@@ -436,8 +436,8 @@ describe("ClinicalWorkspace clinical privilege denial", () => {
 
     fireEvent.click(identityConfirmation);
     const chartSections = await screen.findByRole("navigation", { name: "Patient Chart sections" });
-    expect(chartSections.getByRole("button", { name: "Current consultation" })).toHaveAttribute("aria-pressed", "true");
-    expect(chartSections.getByRole("button", { name: "Visit history" })).toBeVisible();
+    expect(within(chartSections).getByRole("button", { name: "Current consultation" })).toHaveAttribute("aria-pressed", "true");
+    expect(within(chartSections).getByRole("button", { name: "Visit history" })).toBeVisible();
   });
 
   it("opens a prior signed note read-only after patient identity confirmation and closes it", async () => {
