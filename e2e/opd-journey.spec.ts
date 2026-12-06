@@ -755,7 +755,7 @@ test("appointment check-in shows last-recorded queue status and an authorized qu
   await page.getByLabel("Provider availability").selectOption(availabilitySessionId);
   await page.getByRole("button", { name: /09:30.*Available/ }).click();
   await page.getByRole("button", { name: "Confirm appointment" }).click();
-  await expect(page.getByText("Appointment confirmed", { exact: true })).toBeVisible();
+  await expect(page.locator(".appointment-section .arrival-success")).toContainText("Appointment confirmed");
 
   await page.getByRole("button", { name: "Check in patient" }).click();
   await expect(page.getByRole("button", { name: "Checked in" })).toBeDisabled();
