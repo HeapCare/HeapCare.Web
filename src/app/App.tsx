@@ -1373,6 +1373,7 @@ function Workspace() {
           canManageQueue={canManageQueue}
           canReadCollection={canReadDailyCollection}
           canReadBilling={canReadBilling}
+          canManageBilling={hasPermission("billing.invoice.manage")}
           canReadPatients={canReadPatients}
           canRegisterPatients={canRegisterPatients}
           canReadClinical={isClinicalWorkspace}

@@ -385,6 +385,9 @@
   font-size: 10px;
   line-height: 1.45;
 }
+.overview-billing-attention-panel {
+  border-left: 3px solid #8aa9c2;
+}
 @media (max-width: 600px) {
   .overview-attention-heading {
     display: grid;
