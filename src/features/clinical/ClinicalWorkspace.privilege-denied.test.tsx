@@ -345,6 +345,9 @@ describe("ClinicalWorkspace clinical privilege denial", () => {
     expect(screen.getByText("Synthetic Patient")).toBeInTheDocument();
     fireEvent.click(identityConfirmation);
 
+    const chartSections = screen.getByRole("navigation", { name: "Patient Chart sections" });
+    expect(within(chartSections).getByRole("button", { name: "Current consultation" })).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(within(chartSections).getByRole("button", { name: "Visit history" }));
     expect(await screen.findByRole("heading", { name: "OPD visit history" })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Open encounter for queue token 8" }));
@@ -376,6 +379,7 @@ describe("ClinicalWorkspace clinical privilege denial", () => {
     fireEvent.click(screen.getByRole("button", { name: "Refresh clinical queue" }));
     fireEvent.click(await screen.findByRole("button", { name: "Open encounter for queue token 7" }));
     fireEvent.click(await screen.findByLabelText("I have verified the patient identity before documenting"));
+    fireEvent.click(await screen.findByRole("button", { name: "Visit history" }));
 
     expect(await screen.findByRole("heading", { name: "OPD visit history" })).toBeInTheDocument();
     expect(historyMock).toHaveBeenCalledTimes(1);
@@ -385,11 +389,16 @@ describe("ClinicalWorkspace clinical privilege denial", () => {
     await waitFor(() => {
       expect(screen.queryByRole("heading", { name: "OPD visit history" })).not.toBeInTheDocument();
       expect(screen.queryByRole("button", { name: /View signed note from/ })).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Visit history" })).not.toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Current consultation" })).toHaveAttribute("aria-pressed", "true");
     });
     expect(historyMock).toHaveBeenCalledTimes(1);
 
     rerender(<ClinicalWorkspace {...props} permissions={initialPermissions} />);
 
+    expect(await screen.findByRole("button", { name: "Visit history" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Current consultation" })).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(screen.getByRole("button", { name: "Visit history" }));
     expect(await screen.findByRole("heading", { name: "OPD visit history" })).toBeInTheDocument();
     expect(historyMock).toHaveBeenCalledTimes(2);
     expect(historyMock).toHaveBeenLastCalledWith(
@@ -402,6 +411,33 @@ describe("ClinicalWorkspace clinical privilege denial", () => {
       1,
       25
     );
+  });
+
+  it("returns to Current consultation when patient identity confirmation is removed", async () => {
+    historyMock.mockResolvedValue({
+      items: [historicalVisit],
+      page: 1,
+      pageSize: 25,
+      totalCount: 1,
+      totalPages: 1
+    });
+    renderWorkspace({ permissions: ["encounter.read", "encounter.manage", "encounter.sign", "patient.identity.read"] });
+
+    fireEvent.click(screen.getByRole("button", { name: "Refresh clinical queue" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Open encounter for queue token 7" }));
+    const identityConfirmation = await screen.findByLabelText("I have verified the patient identity before documenting");
+    fireEvent.click(identityConfirmation);
+    fireEvent.click(await screen.findByRole("button", { name: "Visit history" }));
+    expect(screen.getByRole("button", { name: "Visit history" })).toHaveAttribute("aria-pressed", "true");
+
+    fireEvent.click(identityConfirmation);
+    expect(screen.queryByRole("navigation", { name: "Patient Chart sections" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "OPD visit history" })).not.toBeInTheDocument();
+
+    fireEvent.click(identityConfirmation);
+    const chartSections = await screen.findByRole("navigation", { name: "Patient Chart sections" });
+    expect(within(chartSections).getByRole("button", { name: "Current consultation" })).toHaveAttribute("aria-pressed", "true");
+    expect(within(chartSections).getByRole("button", { name: "Visit history" })).toBeVisible();
   });
 
   it("opens a prior signed note read-only after patient identity confirmation and closes it", async () => {
@@ -419,6 +455,7 @@ describe("ClinicalWorkspace clinical privilege denial", () => {
     fireEvent.click(screen.getByRole("button", { name: "Refresh clinical queue" }));
     fireEvent.click(await screen.findByRole("button", { name: "Open encounter for queue token 7" }));
     fireEvent.click(await screen.findByLabelText("I have verified the patient identity before documenting"));
+    fireEvent.click(await screen.findByRole("button", { name: "Visit history" }));
 
     const viewButton = await screen.findByRole("button", { name: /View signed note from/ });
     fireEvent.click(viewButton);
@@ -493,6 +530,7 @@ describe("ClinicalWorkspace clinical privilege denial", () => {
     expect(screen.queryByRole("heading", { name: "Prescription history" })).not.toBeInTheDocument();
 
     fireEvent.click(identityConfirmation);
+    fireEvent.click(await screen.findByRole("button", { name: "Prescriptions" }));
 
     expect(await screen.findByRole("heading", { name: "Prescription history" })).toBeInTheDocument();
     expect(await screen.findByText("Synthetic medicine snapshot")).toBeInTheDocument();
@@ -527,6 +565,7 @@ describe("ClinicalWorkspace clinical privilege denial", () => {
     ));
 
     expect(screen.queryByRole("heading", { name: "Prescription history" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Prescriptions" })).not.toBeInTheDocument();
     expect(prescriptionHistoryMock).not.toHaveBeenCalled();
   });
 
@@ -586,6 +625,7 @@ describe("ClinicalWorkspace clinical privilege denial", () => {
     fireEvent.click(screen.getByRole("button", { name: "Refresh clinical queue" }));
     fireEvent.click(await screen.findByRole("button", { name: "Open encounter for queue token 7" }));
     fireEvent.click(await screen.findByLabelText("I have verified the patient identity before documenting"));
+    fireEvent.click(await screen.findByRole("button", { name: "Visit history" }));
     fireEvent.click(await screen.findByRole("button", { name: /View signed note from/ }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
