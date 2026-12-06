@@ -9,6 +9,34 @@ function entry(id: string, tokenNumber: number, status: QueueEntry["status"], ch
   };
 }
 
+describe("getOverviewClinicalTasks", () => {
+  it("includes only in-progress visits, sorts oldest first and returns no identity or encounter fields", () => {
+    const tasks = getOverviewClinicalTasks([
+      entry("later", 42, "InProgress", "2026-12-06T08:10:00Z"),
+      entry("waiting", 43, "Waiting", "2026-12-06T07:45:00Z"),
+      entry("earlier", 41, "InProgress", "2026-12-06T08:00:00Z"),
+      entry("completed", 44, "Completed", "2026-12-06T07:30:00Z"),
+      entry("no-show", 45, "NoShow", "2026-12-06T07:35:00Z")
+    ]);
+    expect(tasks.map(task => [task.id, task.tokenNumber])).toEqual([
+      ["earlier", 41],
+      ["later", 42]
+    ]);
+    expect(tasks[0].nextStep).toContain("Confirm patient identity");
+    expect(Object.keys(tasks[0]).sort()).toEqual(["id", "nextStep", "tokenNumber"]);
+  });
+
+  it("limits the clinical hand-off list and returns an empty list when no visits are in progress", () => {
+    const entries = Array.from({ length: 7 }, (_, index) =>
+      entry(`clinical-${index}`, index + 1, "InProgress", `2026-12-06T08:${String(index).padStart(2,"0")}:00Z`)
+    );
+    expect(getOverviewClinicalTasks(entries)).toHaveLength(5);
+    expect(getOverviewClinicalTasks(entries, 2).map(task => task.tokenNumber)).toEqual([1, 2]);
+    expect(getOverviewClinicalTasks(entries, 0)).toEqual([]);
+    expect(getOverviewClinicalTasks([entry("waiting", 9, "Waiting", "2026-12-06T08:00:00Z")])).toEqual([]);
+  });
+});
+
 describe("getOverviewQueueTasks", () => {
   it("keeps actionable queue states, sorts oldest first and gives a truthful next step", () => {
     const tasks = getOverviewQueueTasks([

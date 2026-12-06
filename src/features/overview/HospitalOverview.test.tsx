@@ -45,6 +45,7 @@ const props = {
   canManageQueue: true,
   canRegisterPatients: true,
   canReadClinical: true,
+  canManageClinicalEncounter: false,
   canOpenAdmissions: false,
   canReadCollection: true,
   canReadBilling: true,
@@ -409,6 +410,82 @@ describe("hospital operations overview", () => {
     ]) {
       expect(screen.queryByText(privateValue)).not.toBeInTheDocument();
     }
+  });
+
+  it("shows status-only in-progress work to clinical encounter managers without requiring queue.read", async () => {
+    queue.mockResolvedValue({
+      items: [
+        {
+          id: "clinical-visit-1", hospitalId: props.hospitalId, departmentId: "department-1",
+          queueDateLocal: "2026-12-06", tokenNumber: 31, status: "InProgress",
+          checkedInAtUtc: "2026-12-06T04:00:00Z", calledAtUtc: null,
+          startedAtUtc: "2026-12-06T04:05:00Z", completedAtUtc: null
+        },
+        {
+          id: "clinical-visit-completed", hospitalId: props.hospitalId, departmentId: "department-1",
+          queueDateLocal: "2026-12-06", tokenNumber: 32, status: "Completed",
+          checkedInAtUtc: "2026-12-06T04:10:00Z", calledAtUtc: null,
+          startedAtUtc: "2026-12-06T04:12:00Z", completedAtUtc: "2026-12-06T04:30:00Z"
+        },
+        {
+          id: "clinical-visit-waiting", hospitalId: props.hospitalId, departmentId: "department-1",
+          queueDateLocal: "2026-12-06", tokenNumber: 33, status: "Waiting",
+          checkedInAtUtc: "2026-12-06T04:15:00Z", calledAtUtc: null,
+          startedAtUtc: null, completedAtUtc: null
+        }
+      ],
+      page: 1, pageSize: 50, totalCount: 3, totalPages: 1
+    });
+
+    render(<HospitalOverview
+      {...props}
+      canReadAppointments={false}
+      canReadQueue={false}
+      canManageQueue={false}
+      canReadClinical={true}
+      canManageClinicalEncounter={true}
+      canManageBilling={false}
+      canReadCollection={false}
+      canReadStaff={false}
+      canReadFacilities={false}
+      canReadIdentifierPolicy={false}
+      canReadBillingCatalogue={false}
+      canManageMemberships={false}
+    />);
+
+    const worklist = await screen.findByRole("region", { name: "Clinical work in progress" });
+    expect(within(worklist).getByText("Token 31")).toBeInTheDocument();
+    expect(within(worklist).getByText("In Progress")).toBeInTheDocument();
+    expect(within(worklist).queryByText("Token 32")).not.toBeInTheDocument();
+    expect(within(worklist).queryByText("Token 33")).not.toBeInTheDocument();
+    expect(within(worklist).getByRole("link", { name: "Open clinical worklist for token 31" })).toHaveAttribute("href", "#clinical");
+    expect(within(worklist).getByText(/Confirm patient identity before reviewing chart details/)).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Department activity" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Needs your action" })).not.toBeInTheDocument();
+    expect(queue).toHaveBeenCalledWith(
+      props.baseUrl, props.accessToken, props.tenantId, props.hospitalId,
+      "department-1", expect.any(String)
+    );
+  });
+
+  it("does not query or show clinical hand-offs without encounter.manage", async () => {
+    render(<HospitalOverview
+      {...props}
+      canReadAppointments={false}
+      canReadQueue={false}
+      canManageQueue={false}
+      canReadClinical={true}
+      canManageClinicalEncounter={false}
+      canManageBilling={false}
+      canReadCollection={false}
+      canReadStaff={false}
+      canReadFacilities={false}
+      canReadIdentifierPolicy={false}
+      canReadBillingCatalogue={false}
+      canManageMemberships={false}
+    />);
+    expect(screen.queryByRole("region", { name: "Clinical work in progress" })).not.toBeInTheDocument();
+    expect(queue).not.toHaveBeenCalled();
   });
 
   it("does not show actionable queue hand-offs to a read-only queue membership", async () => {
