@@ -387,7 +387,8 @@ describe("hospital operations overview", () => {
     expect(await screen.findByText("Booked")).toBeInTheDocument();
     expect(await screen.findByText(/10:30/)).toBeInTheDocument();
     expect(await screen.findByText("Token 14")).toBeInTheDocument();
-    expect(await screen.findByText("Waiting")).toBeInTheDocument();
+    const activity = screen.getByRole("region", { name: "Department activity" });
+    expect(within(activity).getByText("Waiting")).toBeInTheDocument();
 
     const attention = screen.getByRole("region", { name: "Needs your action" });
     expect(within(attention).getByText("Token 14")).toBeInTheDocument();
