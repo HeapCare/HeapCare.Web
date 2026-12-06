@@ -435,7 +435,7 @@ describe("hospital operations overview", () => {
     const worklist = await screen.findByRole("region", { name: "Visits awaiting invoice" });
     expect(within(worklist).getByText("Token 18")).toBeInTheDocument();
     expect(within(worklist).getByText("Token 19")).toBeInTheDocument();
-    expect(within(worklist).getByText("In progress")).toBeInTheDocument();
+    expect(within(worklist).getByText("In Progress")).toBeInTheDocument();
     expect(within(worklist).getByText("Completed")).toBeInTheDocument();
     expect(within(worklist).getByRole("link", { name: "Open billing for token 18" })).toHaveAttribute("href", "#billing");
     expect(within(worklist).getByText(/2 visits awaiting invoice/)).toBeInTheDocument();
