@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { QueueEntry } from "../../api/heapcare";
-import { getOverviewQueueTasks } from "./overviewQueueTasks";
+import { getOverviewClinicalTasks, getOverviewQueueTasks } from "./overviewQueueTasks";
 
 function entry(id: string, tokenNumber: number, status: QueueEntry["status"], checkedInAtUtc: string): QueueEntry {
   return {
