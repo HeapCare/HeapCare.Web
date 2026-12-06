@@ -508,8 +508,13 @@ for (const roleCase of persistedRoleBrowserCases) {
          })).toBeEnabled();
        }
 
-// Ignore queue requests made by Overview so the next assertions describe
-      // the ClinicalWorkspace itself, not an earlier dashboard metric request.
+// Leave Clinical after the My work hand-off, then re-enter it so the
+      // next request is caused by ClinicalWorkspace's entry effect.
+      await (await ensureTaskNavigationLinkVisible(page, "Today's work")).click();
+      await expect(page.getByRole("heading", { name: "Hospital activity at a glance" })).toBeVisible();
+
+      // Ignore Overview requests; the next evidence belongs to a fresh
+      // ClinicalWorkspace entry, not the already-completed hand-off load.
       queueRequests.length = 0;
       queueResponses.length = 0;
       const clinicalAssignedAppointmentsResponsePromise = page.waitForResponse(response => {
