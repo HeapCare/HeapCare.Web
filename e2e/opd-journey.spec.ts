@@ -549,14 +549,14 @@ test("staff-assisted OPD journey connects patient registration, walk-in, clinica
   const api = await installApi(page);
 
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Reception workspace" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Patient desk" })).toBeVisible();
   await expect(page.getByRole("region", { name: "Outpatient patient journey" })).toBeVisible();
   await expect(page.getByRole("region", { name: "Outpatient patient journey" }).getByText("Find an existing patient or register a new one")).toBeVisible();
   await expect(page.getByRole("region", { name: "Outpatient patient journey" }).getByText("Current step")).toBeVisible();
   await assertNoHorizontalOverflow(page);
 
-  await page.getByRole("link", { name: "Patient registration", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Patient registration" })).toBeVisible();
+  await page.getByRole("link", { name: "Register a patient", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Register a patient" })).toBeVisible();
   await page.getByLabel("Given name *").fill("Asha");
   await page.getByLabel("Middle name").fill("R.");
   await page.getByLabel("Family name").fill("Patil");
@@ -569,7 +569,7 @@ test("staff-assisted OPD journey connects patient registration, walk-in, clinica
   await expect(page.getByText("New patient registered")).toBeVisible();
   await expect(page.getByText(/already selected in this session/)).toBeVisible();
   await page.getByRole("link", { name: "Return to Reception and continue" }).click();
-  await expect(page.getByRole("heading", { name: "Reception workspace" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Patient desk" })).toBeVisible();
   const openPatients = page.getByRole("navigation", { name: "Open patient workspaces" });
   const selectedPatientTab = openPatients.getByRole("button", { name: "Open patient Asha R. Patil" });
   await expect(selectedPatientTab).toHaveAttribute("aria-pressed", "true");
@@ -581,7 +581,7 @@ test("staff-assisted OPD journey connects patient registration, walk-in, clinica
   await expect(page.getByRole("button", { name: "Book appointment with selected patient" })).toHaveCount(0);
 
   await page.getByRole("link", { name: "Register a walk-in" }).click();
-  await expect(page.getByRole("heading", { name: "Queue operations" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Arrival queue" })).toBeVisible();
   await page.getByRole("button", { name: "Add to queue" }).click();
   await expect(page.locator(".token-card")).toContainText("12");
   await expect(page.getByRole("region", { name: "Outpatient patient journey" }).getByText("Walk-in added")).toBeVisible();
@@ -595,7 +595,7 @@ test("staff-assisted OPD journey connects patient registration, walk-in, clinica
 
   api.setPermissions(clinicalPermissions);
   await page.reload();
-  await expect(page.getByRole("heading", { name: "Clinical workspace" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Clinical worklist" })).toBeVisible();
   await assertNoHorizontalOverflow(page);
   await page.getByRole("button", { name: "Refresh clinical queue" }).click();
   await page.getByRole("button", { name: /Open encounter for queue token \d+/ }).click();
@@ -622,8 +622,8 @@ test("staff-assisted OPD journey connects patient registration, walk-in, clinica
 
   api.setPermissions(receptionPermissions);
   await page.reload();
-  await page.getByRole("link", { name: "Queue", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Queue operations" })).toBeVisible();
+  await page.getByRole("link", { name: "Arrival queue", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Arrival queue" })).toBeVisible();
   await page.getByRole("button", { name: "Refresh queue" }).click();
   await expect(page.getByRole("button", { name: "Complete" })).toBeVisible();
   await page.getByRole("button", { name: "Complete" }).click();
@@ -640,7 +640,7 @@ test("staff-assisted OPD journey connects patient registration, walk-in, clinica
     await hospitalOperationsToggle.click();
   }
   await expect(hospitalOperationsToggle).toHaveAttribute("aria-expanded", "true");
-  await page.getByRole("link", { name: "Billing", exact: true }).click();
+  await page.getByRole("link", { name: "Billing and payments", exact: true }).click();
   await expect(page.getByRole("heading", { name: "OPD billing and settlement" })).toBeVisible();
   await assertNoHorizontalOverflow(page);
   await page.getByRole("button", { name: "Load billable visits" }).click();
@@ -663,7 +663,7 @@ test("cancelling a booked appointment updates the selected patient journey and e
   await installApi(page, true, "Waiting", true);
 
   await page.goto("/reception#reception");
-  await expect(page.getByRole("heading", { name: "Reception workspace" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Patient desk" })).toBeVisible();
   await page.getByLabel("Patient name").fill("Asha");
   await page.getByRole("button", { name: "Search patients" }).click();
   await expect(page.locator(".patient-result-selectable")).toHaveCount(1);
@@ -684,7 +684,7 @@ test("cancelling a booked appointment updates the selected patient journey and e
   await page.getByRole("button", { name: "Confirm cancellation" }).click();
   await expect(page.getByText("Appointment cancelled.", { exact: true })).toBeVisible();
 
-  await page.getByRole("link", { name: "Reception", exact: true }).click();
+  await page.getByRole("link", { name: "Patient desk", exact: true }).click();
   const receptionJourney = page.getByRole("region", { name: "Outpatient patient journey" });
   const stoppedVisit = receptionJourney.locator(".patient-journey-step-stopped");
   await expect(stoppedVisit).toHaveCount(1);
@@ -708,14 +708,14 @@ test("cancelling a walk-in updates the selected patient journey to a stopped sta
   await installApi(page, true);
 
   await page.goto("/reception#reception");
-  await expect(page.getByRole("heading", { name: "Reception workspace" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Patient desk" })).toBeVisible();
   await page.getByLabel("Patient name").fill("Asha");
   await page.getByRole("button", { name: "Search patients" }).click();
   await expect(page.locator(".patient-result-selectable")).toHaveCount(1);
   await page.locator(".patient-result-selectable").click();
 
   await page.getByRole("link", { name: "Register a walk-in" }).click();
-  await expect(page.getByRole("heading", { name: "Queue operations" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Arrival queue" })).toBeVisible();
   await page.getByRole("button", { name: "Add to queue" }).click();
 
   const journey = page.getByRole("region", { name: "Outpatient patient journey" });
@@ -737,7 +737,7 @@ test("PatientRegistrar sees only the matched hospital MRN in the Reception resul
   api.setRole("PatientRegistrar");
 
   await page.goto("/reception#reception");
-  await expect(page.getByRole("heading", { name: "Reception workspace" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Patient desk" })).toBeVisible();
   await page.getByLabel("Search by").selectOption("mrn");
   await page.getByLabel("Medical record number (MRN)").fill("CC000001");
   await page.getByRole("button", { name: "Search patients" }).click();
@@ -756,7 +756,7 @@ test("reception patient search supports keyboard selection with a visible focus 
   await installApi(page, true);
 
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Reception workspace" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Patient desk" })).toBeVisible();
   await page.getByLabel("Patient name").fill("Asha");
   const searchButton = page.getByRole("button", { name: "Search patients" });
   await searchButton.click();
@@ -784,7 +784,7 @@ test("ClinicalUser can open an OPD encounter from the clinical queue using keybo
   api.setPermissions(clinicalPermissions);
 
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Clinical workspace" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Clinical worklist" })).toBeVisible();
 
   const refreshButton = page.getByRole("button", { name: "Refresh clinical queue" });
   await refreshButton.click();
@@ -818,7 +818,7 @@ test("ClinicalUser sees a cancelled encounter as stopped before identity confirm
   });
 
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Clinical workspace" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Clinical worklist" })).toBeVisible();
   await page.getByRole("button", { name: "Refresh clinical queue" }).click();
   const openEncounterButton = page.getByRole("button", { name: /Open encounter for queue token \d+/ });
   await expect(openEncounterButton).toBeVisible();
@@ -855,10 +855,10 @@ test("reception can call a waiting token and start consultation using the keyboa
   );
 
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Reception workspace" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Patient desk" })).toBeVisible();
   await overviewQueueResponse;
   const queueReadsBeforeOpening = queueReadRequests.length;
-  await page.getByRole("link", { name: "Queue", exact: true }).click();
+  await page.getByRole("link", { name: "Arrival queue", exact: true }).click();
 
   const department = page.locator("#queue-department");
   await expect(department).toBeVisible();
@@ -894,9 +894,9 @@ test("reception can complete duplicate review and patient MRN registration using
   await installApi(page);
 
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Reception workspace" })).toBeVisible();
-  await page.getByRole("link", { name: "Patient registration", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Patient registration" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Patient desk" })).toBeVisible();
+  await page.getByRole("link", { name: "Register a patient", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Register a patient" })).toBeVisible();
 
   const givenName = page.getByLabel("Given name *");
   await givenName.focus();
@@ -999,7 +999,7 @@ test("authenticated HospitalAdmin workspace keeps visible controls accessible by
   await installApi(page);
   await page.goto("/");
 
-  await expect(page.getByRole("heading", { name: "Reception workspace" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Patient desk" })).toBeVisible();
   const main = page.getByRole("main");
   await expect(main).toHaveCount(1);
 
@@ -1122,10 +1122,11 @@ test("authenticated workspace controls remain accessible across all persisted te
         await patientJourneyToggle.click();
       }
       await expect(patientJourneyToggle).toHaveAttribute("aria-expanded", "true");
-      await expect(patientJourney.getByRole("link", { name: "Reception", exact: true })).toBeVisible();
-      await expect(patientJourney.getByRole("link", { name: "Patient registration", exact: true })).toBeVisible();
+      await expect(patientJourney.getByRole("link", { name: "Patient desk", exact: true })).toBeVisible();
+      await expect(patientJourney.getByRole("link", { name: "Register a patient", exact: true })).toBeVisible();
       await expect(patientJourney.getByRole("link", { name: "Appointments", exact: true })).toBeVisible();
-      await expect(patientJourney.getByRole("link", { name: "Queue", exact: true })).toBeVisible();
+      await expect(patientJourney.getByRole("link", { name: "Arrival queue", exact: true })).toBeVisible();
+      await expect(primaryNavigation.getByText("My work", { exact: true })).toBeVisible();
       await expect(primaryNavigation.getByText("Hospital operations", { exact: true })).toBeVisible();
       await expect(primaryNavigation.getByText("Administration", { exact: true })).toBeVisible();
       await expect(primaryNavigation.locator(".nav-group").filter({
@@ -1158,14 +1159,14 @@ test("authenticated workspace controls remain accessible across all persisted te
       });
       const hospitalOperationsToggle = hospitalOperations.getByRole("button", { name: "Hospital operations" });
       await expect(hospitalOperationsToggle).toHaveAttribute("aria-expanded", "false");
-      await expect(hospitalOperations.getByRole("link", { name: "Billing", exact: true })).toHaveCount(0);
+      await expect(hospitalOperations.getByRole("link", { name: "Billing and payments", exact: true })).toHaveCount(0);
       await hospitalOperationsToggle.focus();
       await page.keyboard.press("Enter");
       await expect(hospitalOperationsToggle).toHaveAttribute("aria-expanded", "true");
-      await expect(hospitalOperations.getByRole("link", { name: "Billing", exact: true })).toBeVisible();
+      await expect(hospitalOperations.getByRole("link", { name: "Billing and payments", exact: true })).toBeVisible();
       await page.keyboard.press("Space");
       await expect(hospitalOperationsToggle).toHaveAttribute("aria-expanded", "false");
-      await expect(hospitalOperations.getByRole("link", { name: "Billing", exact: true })).toHaveCount(0);
+      await expect(hospitalOperations.getByRole("link", { name: "Billing and payments", exact: true })).toHaveCount(0);
       await page.keyboard.press("Enter");
       await expect(hospitalOperationsToggle).toHaveAttribute("aria-expanded", "true");
       await expect(primaryNavigation.locator(".nav-group").filter({
@@ -1179,23 +1180,37 @@ test("authenticated workspace controls remain accessible across all persisted te
       });
       await expect(clinicalCare).toBeVisible();
       await expect(clinicalCare.getByRole("button", { name: "Clinical care" })).toHaveAttribute("aria-expanded", "true");
-      await expect(clinicalCare.getByRole("link", { name: "Clinical workspace", exact: true })).toBeVisible();
+      await expect(clinicalCare.getByRole("link", { name: "Clinical worklist", exact: true })).toBeVisible();
       await expect(primaryNavigation.locator(".nav-group").filter({
         has: page.getByText("Patient journey", { exact: true })
       })).toHaveCount(0);
     }
 
     if (profile.role === "FacilityViewer") {
-      await expect(page.getByRole("link", { name: "Facilities", exact: true })).toBeVisible();
-      await expect(page.getByRole("link", { name: "Reception", exact: true })).toHaveCount(0);
+      const viewerHospitalOperations = primaryNavigation.locator(".nav-group").filter({
+        has: page.getByText("Hospital operations", { exact: true })
+      });
+      const viewerHospitalOperationsToggle = viewerHospitalOperations.getByRole("button", { name: "Hospital operations" });
+      if ((await viewerHospitalOperationsToggle.getAttribute("aria-expanded")) !== "true") {
+        await viewerHospitalOperationsToggle.click();
+      }
+      await expect(viewerHospitalOperations.getByRole("link", { name: "Facility and beds", exact: true })).toBeVisible();
+      await expect(page.getByRole("link", { name: "Patient desk", exact: true })).toHaveCount(0);
 
       // A hidden navigation item is not enough: direct URLs must also be
       // normalized against the active membership's persisted permissions.
       await page.goto("/reception#reception");
       await expect(page).toHaveURL(/\/overview#overview$/);
-      await expect(page.getByRole("heading", { name: "Hospital workspace" })).toBeVisible();
-      await expect(page.getByRole("link", { name: "Reception", exact: true })).toHaveCount(0);
-      await expect(page.getByRole("link", { name: "Facilities", exact: true })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "My work" })).toBeVisible();
+      await expect(page.getByRole("link", { name: "Patient desk", exact: true })).toHaveCount(0);
+      const viewerHospitalOperationsAfterRedirect = primaryNavigation.locator(".nav-group").filter({
+        has: page.getByText("Hospital operations", { exact: true })
+      });
+      const viewerHospitalOperationsAfterRedirectToggle = viewerHospitalOperationsAfterRedirect.getByRole("button", { name: "Hospital operations" });
+      if ((await viewerHospitalOperationsAfterRedirectToggle.getAttribute("aria-expanded")) !== "true") {
+        await viewerHospitalOperationsAfterRedirectToggle.click();
+      }
+      await expect(viewerHospitalOperationsAfterRedirect.getByRole("link", { name: "Facility and beds", exact: true })).toBeVisible();
     }
 
     const main = page.getByRole("main");
@@ -1244,7 +1259,7 @@ test("clinical encounter start uses selected hospital timezone regardless of bro
     api.setPermissions(clinicalPermissions);
 
     await page.goto("/");
-    await expect(page.getByRole("heading", { name: "Clinical workspace" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Clinical worklist" })).toBeVisible();
     await page.getByRole("button", { name: "Refresh clinical queue" }).click();
     await expect(page.locator(".clinical-queue-row")).toContainText("02:35 pm");
     await page.getByRole("button", { name: /Open encounter for queue token \d+/ }).click();

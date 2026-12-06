@@ -137,7 +137,7 @@ test("OIDC silently renews a short-lived session and uses the renewed token for 
   });
 
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Reception workspace" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Patient desk" })).toBeVisible();
   await expect(page.getByText("Session Renewal Test User")).toBeVisible();
 
   await expect.poll(() => refreshGrantCount, { timeout: 15_000 }).toBeGreaterThan(0);
@@ -239,7 +239,7 @@ test("shows a safe reauthentication warning then returns to sign-in when the acc
   });
 
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Reception workspace" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Patient desk" })).toBeVisible();
   await expect(page.getByText("Session Renewal Test User")).toBeVisible();
   await expect.poll(() => refreshGrantCount, { timeout: 15_000 }).toBeGreaterThan(0);
 

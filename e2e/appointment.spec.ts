@@ -231,7 +231,7 @@ test("reception searches a patient, books an appointment and checks in to the se
   });
 
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Reception workspace" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Patient desk" })).toBeVisible();
   await page.getByLabel("Patient name").fill("Asha");
   await page.getByRole("button", { name: "Search patients" }).click();
   const patientResult = page.locator(".patient-result-selectable");

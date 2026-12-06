@@ -1206,37 +1206,42 @@ function Workspace() {
     <aside className="sidebar">
       <div className="brand"><b>C</b><span>HeapCare<small>HOSPITAL WORKSPACE</small></span></div>
       <nav aria-label="Primary navigation">
+        {canViewOverview && <div className="nav-group">
+          <button type="button" id="nav-my-work" className="nav-group-label nav-group-toggle" aria-controls="nav-my-work-links" aria-expanded={isNavigationGroupOpen("my-work")} onClick={() => setNavigationGroupOpen("my-work", !isNavigationGroupOpen("my-work"))}>My work</button>
+          <div className="nav-group-links" id="nav-my-work-links" hidden={!isNavigationGroupOpen("my-work")}>
+            <Link className={activeSection === "overview" ? "selected" : undefined} aria-current={activeSection === "overview" ? "location" : undefined} to="/overview#overview">Today's work</Link>
+          </div>
+        </div>}
         {(canReadPatients || canRegisterPatients || canReadAppointments || canManageAppointments || canPublishAvailability || (canReadQueue && !isClinicalWorkspace)) && <div className="nav-group">
           <button type="button" id="nav-patient-journey" className="nav-group-label nav-group-toggle" aria-controls="nav-patient-journey-links" aria-expanded={isNavigationGroupOpen("patient-journey")} onClick={() => setNavigationGroupOpen("patient-journey", !isNavigationGroupOpen("patient-journey"))}>Patient journey</button>
           <div className="nav-group-links" id="nav-patient-journey-links" hidden={!isNavigationGroupOpen("patient-journey")}>
-            {canReadPatients && <Link className={activeSection === "reception" ? "selected" : undefined} aria-current={activeSection === "reception" ? "location" : undefined} to="/reception#reception">Reception</Link>}
-            {canRegisterPatients && <Link className={activeSection === "patient-registration" ? "selected" : undefined} aria-current={activeSection === "patient-registration" ? "location" : undefined} to="/patient-registration#patient-registration">Patient registration</Link>}
+            {canReadPatients && <Link className={activeSection === "reception" ? "selected" : undefined} aria-current={activeSection === "reception" ? "location" : undefined} to="/reception#reception">Patient desk</Link>}
+            {canRegisterPatients && <Link className={activeSection === "patient-registration" ? "selected" : undefined} aria-current={activeSection === "patient-registration" ? "location" : undefined} to="/patient-registration#patient-registration">Register a patient</Link>}
             {(canReadAppointments || canManageAppointments || canPublishAvailability) && <Link className={activeSection === "appointment-management" ? "selected" : undefined} aria-current={activeSection === "appointment-management" ? "location" : undefined} to="/appointment-management#appointment-management">Appointments</Link>}
-            {canReadQueue && !isClinicalWorkspace && <Link className={activeSection === "queue" ? "selected" : undefined} aria-current={activeSection === "queue" ? "location" : undefined} to="/queue#queue">Queue</Link>}
+            {canReadQueue && !isClinicalWorkspace && <Link className={activeSection === "queue" ? "selected" : undefined} aria-current={activeSection === "queue" ? "location" : undefined} to="/queue#queue">Arrival queue</Link>}
           </div>
         </div>}
         {(isClinicalWorkspace || canReadInpatientRequests) && <div className="nav-group">
           <button type="button" id="nav-clinical-care" className="nav-group-label nav-group-toggle" aria-controls="nav-clinical-care-links" aria-expanded={isNavigationGroupOpen("clinical-care")} onClick={() => setNavigationGroupOpen("clinical-care", !isNavigationGroupOpen("clinical-care"))}>Clinical care</button>
           <div className="nav-group-links" id="nav-clinical-care-links" hidden={!isNavigationGroupOpen("clinical-care")}>
-            {isClinicalWorkspace && <Link className={activeSection === "clinical" ? "selected" : undefined} aria-current={activeSection === "clinical" ? "location" : undefined} to="/clinical#clinical">Clinical workspace</Link>}
-            {canReadInpatientRequests && <Link className={activeSection === "admissions" ? "selected" : undefined} aria-current={activeSection === "admissions" ? "location" : undefined} to="/admissions#admissions">IPD admissions</Link>}
+            {isClinicalWorkspace && <Link className={activeSection === "clinical" ? "selected" : undefined} aria-current={activeSection === "clinical" ? "location" : undefined} to="/clinical#clinical">Clinical worklist</Link>}
+            {canReadInpatientRequests && <Link className={activeSection === "admissions" ? "selected" : undefined} aria-current={activeSection === "admissions" ? "location" : undefined} to="/admissions#admissions">Admission decisions</Link>}
           </div>
         </div>}
-        {(canViewOverview || canReadBilling || canReadFacilities) && <div className="nav-group">
+        {(canReadBilling || canReadFacilities) && <div className="nav-group">
           <button type="button" id="nav-hospital-operations" className="nav-group-label nav-group-toggle" aria-controls="nav-hospital-operations-links" aria-expanded={isNavigationGroupOpen("hospital-operations")} onClick={() => setNavigationGroupOpen("hospital-operations", !isNavigationGroupOpen("hospital-operations"))}>Hospital operations</button>
           <div className="nav-group-links" id="nav-hospital-operations-links" hidden={!isNavigationGroupOpen("hospital-operations")}>
-            {canViewOverview && <Link className={activeSection === "overview" ? "selected" : undefined} aria-current={activeSection === "overview" ? "location" : undefined} to="/overview#overview">Overview</Link>}
-            {canReadBilling && <Link className={activeSection === "billing" ? "selected" : undefined} aria-current={activeSection === "billing" ? "location" : undefined} to="/billing#billing">Billing</Link>}
-            {canReadFacilities && <Link className={activeSection === "facilities" ? "selected" : undefined} aria-current={activeSection === "facilities" ? "location" : undefined} to="/facilities#facilities">Facilities</Link>}
+            {canReadBilling && <Link className={activeSection === "billing" ? "selected" : undefined} aria-current={activeSection === "billing" ? "location" : undefined} to="/billing#billing">Billing and payments</Link>}
+            {canReadFacilities && <Link className={activeSection === "facilities" ? "selected" : undefined} aria-current={activeSection === "facilities" ? "location" : undefined} to="/facilities#facilities">Facility and beds</Link>}
           </div>
         </div>}
         {(canReadStaff || canManageStaff || (canAccessIdentifierPolicy && !!selectedHospitalId) || canManageMemberships || canManageRoleDefinitions) && <div className="nav-group">
           <button type="button" id="nav-administration" className="nav-group-label nav-group-toggle" aria-controls="nav-administration-links" aria-expanded={isNavigationGroupOpen("administration")} onClick={() => setNavigationGroupOpen("administration", !isNavigationGroupOpen("administration"))}>Administration</button>
           <div className="nav-group-links" id="nav-administration-links" hidden={!isNavigationGroupOpen("administration")}>
-            {(canReadStaff || canManageStaff) && <Link className={activeSection === "staff-management" ? "selected" : undefined} aria-current={activeSection === "staff-management" ? "location" : undefined} to="/staff-management#staff-management">Staff</Link>}
-            {canAccessIdentifierPolicy && selectedHospitalId && <Link className={activeSection === "mrn-policy" ? "selected" : undefined} aria-current={activeSection === "mrn-policy" ? "location" : undefined} to="/mrn-policy#mrn-policy">MRN policy</Link>}
-            {canManageMemberships && <Link className={activeSection === "memberships" ? "selected" : undefined} aria-current={activeSection === "memberships" ? "location" : undefined} to="/memberships#memberships">Memberships</Link>}
-            {canManageRoleDefinitions && <Link className={activeSection === "roles" ? "selected" : undefined} aria-current={activeSection === "roles" ? "location" : undefined} to="/roles#roles">Roles &amp; permissions</Link>}
+            {(canReadStaff || canManageStaff) && <Link className={activeSection === "staff-management" ? "selected" : undefined} aria-current={activeSection === "staff-management" ? "location" : undefined} to="/staff-management#staff-management">Staff and providers</Link>}
+            {canAccessIdentifierPolicy && selectedHospitalId && <Link className={activeSection === "mrn-policy" ? "selected" : undefined} aria-current={activeSection === "mrn-policy" ? "location" : undefined} to="/mrn-policy#mrn-policy">Patient identifiers</Link>}
+            {canManageMemberships && <Link className={activeSection === "memberships" ? "selected" : undefined} aria-current={activeSection === "memberships" ? "location" : undefined} to="/memberships#memberships">Team access</Link>}
+            {canManageRoleDefinitions && <Link className={activeSection === "roles" ? "selected" : undefined} aria-current={activeSection === "roles" ? "location" : undefined} to="/roles#roles">Roles and permissions</Link>}
           </div>
         </div>}
         {isPlatformOperator && <div className="nav-group">
@@ -1251,7 +1256,7 @@ function Workspace() {
     </aside>
     <main className="content" id="workspace-main" tabIndex={-1}>
       <header>
-        <div><label>{activeSection==="platform-tenants" ? "HEAPCARE PLATFORM" : "HOSPITAL OPERATIONS"}</label><h1>{activeWorkspaceTitle}</h1></div>
+        <div><label>{activeSection==="platform-tenants" ? "HEAPCARE PLATFORM" : activeSection==="overview" ? "MY WORK" : "HOSPITAL OPERATIONS"}</label><h1>{activeWorkspaceTitle}</h1></div>
         <div className="session">
           {sessionLoading ? "Checking session…" : user ?
             <><span>{String(user.profile.name ?? user.profile.preferred_username ?? "Signed-in user")}</span>
