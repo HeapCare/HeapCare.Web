@@ -1,6 +1,7 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 
 export type TaskNavigationGroup =
+  | "My work"
   | "Patient journey"
   | "Clinical care"
   | "Hospital operations"
@@ -8,6 +9,7 @@ export type TaskNavigationGroup =
   | "Platform";
 
 const groupId: Record<TaskNavigationGroup, string> = {
+  "My work": "nav-my-work",
   "Patient journey": "nav-patient-journey",
   "Clinical care": "nav-clinical-care",
   "Hospital operations": "nav-hospital-operations",
@@ -16,13 +18,13 @@ const groupId: Record<TaskNavigationGroup, string> = {
 };
 
 const groupForLink: Record<string, TaskNavigationGroup> = {
+  "Today's work": "My work",
   Reception: "Patient journey",
   "Patient registration": "Patient journey",
   Appointments: "Patient journey",
   Queue: "Patient journey",
   "Clinical workspace": "Clinical care",
   "IPD admissions": "Clinical care",
-  Overview: "Hospital operations",
   Billing: "Hospital operations",
   Facilities: "Hospital operations",
   Staff: "Administration",

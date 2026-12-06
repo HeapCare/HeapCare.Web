@@ -205,10 +205,10 @@ test.describe.serial("real Keycloak doctor-to-IPD admission desk workflow", () =
     await expect(page.locator("#hospital-select")).toHaveValue(manifest.hospitalAId!);
     expect((await listResponse).status()).toBe(200);
 
-    // The hospital coordinator should start from the role-aware Overview
+    // The hospital coordinator should start from the role-aware My work landing page
     // landing page and follow its IPD task shortcut, not rely on internal module
     // ordering or a direct URL.
-    const overviewLink = await ensureTaskNavigationLinkVisible(page, "Overview");
+    const overviewLink = await ensureTaskNavigationLinkVisible(page, "Today's work");
     await overviewLink.click();
     await expect(page.getByRole("heading", { name: "Start with your work" })).toBeVisible();
 
