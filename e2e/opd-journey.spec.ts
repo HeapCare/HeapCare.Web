@@ -749,6 +749,40 @@ test("switching the active patient clears the previous patient's appointment rea
   await expect(page.getByLabel("Visit reason (optional)")).toHaveValue("");
 });
 
+test("switching patient tabs preserves the department queue and clears its unsaved action reason", async ({ page }) => {
+  await installSession(page);
+  await installApi(page, true, "Waiting");
+
+  await page.goto("/reception#reception");
+  await expect(page.getByRole("heading", { name: "Patient desk" })).toBeVisible();
+  await page.getByLabel("Patient name").fill("Asha");
+  await page.getByRole("button", { name: "Search patients" }).click();
+  await expect(page.locator(".patient-result-selectable")).toHaveCount(1);
+  await page.locator(".patient-result-selectable").click();
+
+  await page.getByLabel("Patient name").fill("Ravi");
+  await page.getByRole("button", { name: "Search patients" }).click();
+  await expect(page.locator(".patient-result-selectable")).toHaveCount(1);
+  await page.locator(".patient-result-selectable").click();
+
+  const tabs = page.getByRole("navigation", { name: "Open patient workspaces" });
+  await expect(tabs.getByRole("button", { name: "Open patient Ravi Deshmukh" })).toHaveAttribute("aria-pressed", "true");
+
+  await page.getByRole("link", { name: "Arrival queue", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Arrival queue" })).toBeVisible();
+
+  const queueRow = page.getByRole("article", { name: "Queue token 12" });
+  await expect(queueRow).toBeVisible();
+  const reason = page.getByLabel("Reason for cancellation or no-show (required for those actions)");
+  await expect(reason).toBeVisible();
+  await reason.fill("Cancellation request recorded for the queue action");
+
+  await tabs.getByRole("button", { name: "Open patient Asha R. Patil" }).click();
+  await expect(tabs.getByRole("button", { name: "Open patient Asha R. Patil" })).toHaveAttribute("aria-pressed", "true");
+  await expect(queueRow).toBeVisible();
+  await expect(reason).toHaveValue("");
+});
+
 test("cancelling a booked appointment updates the selected patient journey and enables a replacement", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await installSession(page);
