@@ -218,8 +218,14 @@ function Workspace() {
   const [tenantRoleRevision,setTenantRoleRevision] = useState(0);
   const [platformBusy,setPlatformBusy] = useState(false);
   const [activeSection,setActiveSection] = useState("");
-  // Queue hand-offs are ephemeral; never put patient or queue identity in a URL or browser storage.
-  const [clinicalQueueHandoffId,setClinicalQueueHandoffId] = useState<string | null>(null);
+  // Queue hand-offs are ephemeral and scoped to the department/date selected in My work.
+  const [clinicalQueueHandoff,setClinicalQueueHandoff] = useState<{
+    queueEntryId: string;
+    departmentId: string;
+    businessDate: string;
+    tenantId: string;
+    hospitalId: string;
+  } | null>(null);
   const [navigationDisclosureOverrides,setNavigationDisclosureOverrides] = useState<{
     activeSection: string;
     overrides: Partial<Record<WorkspaceNavigationGroup, boolean>>;
@@ -661,7 +667,12 @@ function Workspace() {
   const activeWorkspaceTitle = getActiveWorkspaceTitle(activeSection, canReadPatients, !!user);
 
   useEffect(() => {
-    setClinicalQueueHandoffId(null);
+    setClinicalQueueHandoff(current => current && (
+      current.tenantId !== selectedTenantId ||
+      current.hospitalId !== selectedHospitalId ||
+      current.departmentId !== selectedDepartmentId ||
+      current.businessDate !== queueDate
+    ) ? null : current);
   }, [selectedTenantId, selectedHospitalId, selectedDepartmentId, queueDate]);
 
   useEffect(() => {
@@ -1399,7 +1410,11 @@ function Workspace() {
           canReadIdentifierPolicy={canReadIdentifierPolicy}
           canReadBillingCatalogue={hasPermission("billing.invoice.read")}
           canManageMemberships={canManageMemberships}
-          onOpenClinicalWorkItem={setClinicalQueueHandoffId}
+          onOpenClinicalWorkItem={(queueEntryId, departmentId, businessDate) => {
+            changeDepartment(departmentId);
+            setQueueDate(businessDate);
+            setClinicalQueueHandoff({ queueEntryId, departmentId, businessDate, tenantId: selectedTenantId, hospitalId: selectedHospitalId });
+          }}
           isActive={activeSection === "overview"}
         /></div>}
 
@@ -1582,7 +1597,7 @@ function Workspace() {
 
         {canReadBilling && selectedTenantId && selectedHospitalId && user && <div className="workspace-route" hidden={activeSection !== "billing"}><BillingWorkspace key={`${selectedTenantId}:${selectedHospitalId}:${selectedDepartmentId}`} baseUrl={apiBaseUrl} accessToken={user.access_token} tenantId={selectedTenantId} hospitalId={selectedHospitalId} hospitalName={selectedHospital?.name ?? ""} departments={departments} departmentsLoading={departmentsLoading} permissions={effectiveContextPermissions} preferredDepartmentId={selectedDepartmentId} onDepartmentChange={changeDepartment} isActive={activeSection === "billing"}/></div>}
 
-        {isClinicalWorkspace && selectedTenantId && selectedHospitalId && user && <div className="workspace-route" hidden={activeSection !== "clinical"}><ClinicalWorkspace key={`${selectedTenantId}:${selectedHospitalId}:${selectedDepartmentId}`} baseUrl={apiBaseUrl} accessToken={user.access_token} tenantId={selectedTenantId} hospitalId={selectedHospitalId} departments={departments} departmentsLoading={departmentsLoading} permissions={effectiveContextPermissions} isActive={activeSection === "clinical"} preferredDepartmentId={selectedDepartmentId} preferredBusinessDate={queueDate} timeZoneId={hospitalTimeZone} onDepartmentChange={changeDepartment} onBusinessDateChange={setQueueDate} onBusyChange={setClinicalBusy} handoffQueueEntryId={clinicalQueueHandoffId} onHandoffResolved={(queueEntryId) => setClinicalQueueHandoffId(current => current === queueEntryId ? null : current)} onAdmissionRequestEncounterChange={reportAdmissionRequestEncounter}/></div>}
+        {isClinicalWorkspace && selectedTenantId && selectedHospitalId && user && <div className="workspace-route" hidden={activeSection !== "clinical"}><ClinicalWorkspace key={`${selectedTenantId}:${selectedHospitalId}:${selectedDepartmentId}`} baseUrl={apiBaseUrl} accessToken={user.access_token} tenantId={selectedTenantId} hospitalId={selectedHospitalId} departments={departments} departmentsLoading={departmentsLoading} permissions={effectiveContextPermissions} isActive={activeSection === "clinical"} preferredDepartmentId={selectedDepartmentId} preferredBusinessDate={queueDate} timeZoneId={hospitalTimeZone} onDepartmentChange={changeDepartment} onBusinessDateChange={setQueueDate} onBusyChange={setClinicalBusy} handoffQueueEntryId={clinicalQueueHandoff?.queueEntryId ?? null} onHandoffResolved={(queueEntryId) => setClinicalQueueHandoff(current => current?.queueEntryId === queueEntryId ? null : current)} onAdmissionRequestEncounterChange={reportAdmissionRequestEncounter}/></div>}
         {admissionRequestContext &&
           activeSection === "clinical" &&
           isClinicalWorkspace &&
