@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import {
   ApiError, getCurrentUserStaffContext, getDailyCollectionReport, getPatientIdentifierPolicy, listAppointments,
-  listBillingServiceItems, listQueue, listStaffProfiles, listTenantMemberships
+  listBillingServiceItems, listPendingInvoiceVisits, listQueue, listStaffProfiles, listTenantMemberships
 } from "../../api/heapcare";
-import type { Appointment, DailyCollectionReport, Department, QueueEntry } from "../../api/heapcare";
+import type { Appointment, DailyCollectionReport, Department, PendingInvoiceVisit, QueueEntry } from "../../api/heapcare";
 import { getTodayBusinessDate } from "../../utils/businessDate";
 import { getOverviewStartActionGroups } from "./overviewStartActions";
 import { getOverviewQueueTasks } from "./overviewQueueTasks";
@@ -27,6 +27,7 @@ interface Props {
   canManageQueue: boolean;
   canReadCollection: boolean;
   canReadBilling: boolean;
+  canManageBilling: boolean;
   canReadPatients: boolean;
   canRegisterPatients: boolean;
   canReadClinical: boolean;
@@ -79,7 +80,7 @@ function displayStatus(status: string): string {
 
 export function HospitalOverview({
   baseUrl, accessToken, tenantId, hospitalId, hospitalName, departments, preferredDepartmentId, onDepartmentChange, timeZoneId,
-  canReadAppointments, canPublishAvailability, canReadQueue, canManageQueue, canReadCollection, canReadBilling, canReadPatients, canRegisterPatients, canReadClinical, canOpenAdmissions, canReadStaff, primaryRole,
+  canReadAppointments, canPublishAvailability, canReadQueue, canManageQueue, canReadCollection, canReadBilling, canManageBilling, canReadPatients, canRegisterPatients, canReadClinical, canOpenAdmissions, canReadStaff, primaryRole,
   canReadFacilities, canReadIdentifierPolicy, canReadBillingCatalogue, canManageMemberships, isActive = false
 }: Props) {
   const [departmentId, setDepartmentId] = useState("");
@@ -94,6 +95,10 @@ export function HospitalOverview({
   const [myAppointmentsLoading, setMyAppointmentsLoading] = useState(false);
   const [queueCount, setQueueCount] = useState<number | null>(null);
   const [queueEntries, setQueueEntries] = useState<QueueEntry[]>([]);
+  const [pendingInvoiceVisits, setPendingInvoiceVisits] = useState<PendingInvoiceVisit[]>([]);
+  const [pendingInvoiceTotalCount, setPendingInvoiceTotalCount] = useState<number | null>(null);
+  const [pendingInvoiceLoading, setPendingInvoiceLoading] = useState(false);
+  const [pendingInvoiceError, setPendingInvoiceError] = useState("");
   const [collection, setCollection] = useState<DailyCollectionReport | null>(null);
   const [appointmentError, setAppointmentError] = useState("");
   const [queueError, setQueueError] = useState("");
@@ -191,6 +196,31 @@ export function HospitalOverview({
         .then(result => { if (sequence === requestSequence.current) { setQueueCount(result.totalCount); setQueueEntries(result.items); } })
         .catch(error => { if (sequence === requestSequence.current) { setQueueCount(null); setQueueEntries([]); setQueueError(failure(error)); } }));
     } else { setQueueCount(null); setQueueEntries([]); }
+    if (canManageBilling && departmentId) {
+      setPendingInvoiceLoading(true);
+      setPendingInvoiceError("");
+      tasks.push(listPendingInvoiceVisits(
+        baseUrl, accessToken, tenantId, hospitalId, departmentId, date, 1, 5
+      ).then(result => {
+        if (sequence === requestSequence.current) {
+          setPendingInvoiceVisits(result.items);
+          setPendingInvoiceTotalCount(result.totalCount);
+        }
+      }).catch(error => {
+        if (sequence === requestSequence.current) {
+          setPendingInvoiceVisits([]);
+          setPendingInvoiceTotalCount(null);
+          setPendingInvoiceError(failure(error));
+        }
+      }).finally(() => {
+        if (sequence === requestSequence.current) setPendingInvoiceLoading(false);
+      }));
+    } else {
+      setPendingInvoiceVisits([]);
+      setPendingInvoiceTotalCount(null);
+      setPendingInvoiceError("");
+      setPendingInvoiceLoading(false);
+    }
     if (canReadCollection) {
       tasks.push(getDailyCollectionReport(baseUrl, accessToken, tenantId, hospitalId, date, timeZoneId)
         .then(result => { if (sequence === requestSequence.current) setCollection(result); })
@@ -203,7 +233,7 @@ export function HospitalOverview({
   useEffect(() => {
     void refresh();
     return () => { requestSequence.current++; };
-  }, [baseUrl, accessToken, tenantId, hospitalId, departmentId, date, timeZoneId, canReadAppointments, canReadClinical, canReadQueue, canReadCollection]);
+  }, [baseUrl, accessToken, tenantId, hospitalId, departmentId, date, timeZoneId, canReadAppointments, canReadClinical, canReadQueue, canReadCollection, canManageBilling]);
 
   useEffect(() => {
     if (isActive && !wasActive.current) void refresh();
@@ -462,6 +492,39 @@ export function HospitalOverview({
               : <p className="overview-work-message">No waiting, called or in-progress queue entries appear in the first 50 results.</p>}
       {departmentId && !loading && !queueError && queueCount !== null &&
         <small className="overview-attention-footnote">Showing up to 5 active entries from the first 50 queue results · {queueCount.toLocaleString("en-IN")} total queue records. Entries are not assigned to an individual operator in the current API contract.</small>}
+    </section>}
+
+    {canManageBilling && <section className="overview-attention-panel overview-billing-attention-panel" aria-labelledby="overview-billing-attention-title">
+      <div className="overview-attention-heading">
+        <div>
+          <span className="overview-setup-eyebrow">BILLING HAND-OFF</span>
+          <h3 id="overview-billing-attention-title">Visits awaiting invoice</h3>
+          <p>In-progress and completed visits without an invoice in the selected department and business date. Only queue token, state and check-in time are displayed.</p>
+        </div>
+        <a href="#billing" aria-label="Open billing workspace">Open billing</a>
+      </div>
+      {!departmentId
+        ? <p className="overview-work-message">Select a department to review visits awaiting invoice.</p>
+        : pendingInvoiceLoading
+          ? <p className="overview-work-message" role="status">Loading visits awaiting invoice…</p>
+          : pendingInvoiceError
+            ? <p className="overview-work-message inline-error" role="alert">{pendingInvoiceError}</p>
+            : pendingInvoiceVisits.length > 0
+              ? <div className="overview-attention-grid">
+                  {pendingInvoiceVisits.map((visit, index) => (
+                    <article className="overview-attention-card" key={`${visit.tokenNumber}:${visit.checkedInAtUtc}:${index}`}>
+                      <div className="overview-attention-card-heading">
+                        <strong>Token {visit.tokenNumber}</strong>
+                        <span>{displayStatus(visit.status)}</span>
+                      </div>
+                      <p>Checked in at {formatTime(visit.checkedInAtUtc, timeZoneId)}</p>
+                      <a href="#billing" aria-label={`Open billing for token ${visit.tokenNumber}`}>Open billing</a>
+                    </article>
+                  ))}
+                </div>
+              : <p className="overview-work-message">No in-progress or completed visits without an invoice were returned for this department and date.</p>}
+      {departmentId && !pendingInvoiceLoading && !pendingInvoiceError && pendingInvoiceTotalCount !== null &&
+        <small className="overview-attention-footnote">Showing up to {pendingInvoiceVisits.length} of {pendingInvoiceTotalCount.toLocaleString("en-IN")} visits awaiting invoice on this date.</small>}
     </section>}
 
     {(canReadAppointments || canReadQueue) && <section className="overview-work-panel" aria-labelledby="overview-work-title">

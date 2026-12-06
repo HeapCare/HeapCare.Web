@@ -12,6 +12,7 @@ const invoiceId = "70000000-0000-4000-8000-000000000001";
 const paymentId = "80000000-0000-4000-8000-000000000001";
 const hospitalPath = "/api/v1/hospitals/" + hospitalId;
 const visitInvoicePath = hospitalPath + "/billing/visits/" + queueEntryId + "/invoice";
+const pendingInvoicePath = hospitalPath + "/billing/visits/pending-invoice";
 const invoicePath = hospitalPath + "/billing/invoices";
 const paymentsPath = invoicePath + "/" + invoiceId + "/payments";
 const receiptPath = hospitalPath + "/billing/payments/" + paymentId + "/receipt";
@@ -205,6 +206,17 @@ async function installApiMocks(page: Page, permissions: string[] = billingPermis
 
     if (method === "GET" && path === hospitalPath + "/billing/service-items") {
       return json(route, [serviceItem]);
+    }
+
+    if (method === "GET" && path === pendingInvoicePath) {
+      expect(url.searchParams.get("departmentId")).toBe(departmentId);
+      expect(url.searchParams.get("businessDate")).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      return json(route, {
+        items: [{ tokenNumber: visit.tokenNumber, status: visit.status, checkedInAtUtc: visit.checkedInAtUtc }],
+        page: 1,
+        pageSize: 5,
+        totalCount: 1
+      });
     }
 
     if (method === "GET" && path === hospitalPath + "/queue") {

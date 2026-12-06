@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { ApiError, getCurrentUserStaffContext, getDailyCollectionReport, getPatientIdentifierPolicy, listAppointments, listBillingServiceItems, listQueue, listStaffProfiles, listTenantMemberships } from "../../api/heapcare";
+import { ApiError, getCurrentUserStaffContext, getDailyCollectionReport, getPatientIdentifierPolicy, listAppointments, listBillingServiceItems, listPendingInvoiceVisits, listQueue, listStaffProfiles, listTenantMemberships } from "../../api/heapcare";
 import { HospitalOverview } from "./HospitalOverview";
 import { getBusinessDate } from "../../utils/businessDate";
 
@@ -13,6 +13,7 @@ vi.mock("../../api/heapcare", () => ({
   getPatientIdentifierPolicy: vi.fn(),
   listAppointments: vi.fn(),
   listBillingServiceItems: vi.fn(),
+  listPendingInvoiceVisits: vi.fn(),
   listQueue: vi.fn(),
   listStaffProfiles: vi.fn(),
   listTenantMemberships: vi.fn()
@@ -24,6 +25,7 @@ const queue = vi.mocked(listQueue);
 const collection = vi.mocked(getDailyCollectionReport);
 const mrnPolicy = vi.mocked(getPatientIdentifierPolicy);
 const billingItems = vi.mocked(listBillingServiceItems);
+const pendingInvoices = vi.mocked(listPendingInvoiceVisits);
 const staffProfiles = vi.mocked(listStaffProfiles);
 const memberships = vi.mocked(listTenantMemberships);
 const props = {
@@ -46,6 +48,7 @@ const props = {
   canOpenAdmissions: false,
   canReadCollection: true,
   canReadBilling: true,
+  canManageBilling: true,
   canReadPatients: true,
   canReadStaff: true,
   canReadFacilities: true,
@@ -78,6 +81,7 @@ describe("hospital operations overview", () => {
       id: "service-1", hospitalId: "hospital-1", code: "CONSULT", name: "Consultation",
       category: "Clinical", unitPrice: 500, isActive: true
     }]);
+    pendingInvoices.mockResolvedValue({ items: [], page: 1, pageSize: 5, totalCount: 0 });
     memberships.mockResolvedValue({
       items: [{
         id: "membership-1", issuer: "https://id.example.test", subject: "private-subject",
@@ -140,6 +144,7 @@ describe("hospital operations overview", () => {
       canReadClinical={false}
       canOpenAdmissions={false}
       canReadBilling={false}
+      canManageBilling={false}
       canReadFacilities={false}
       canReadStaff={false}
       canManageMemberships={false}
@@ -157,6 +162,7 @@ describe("hospital operations overview", () => {
       canReadQueue={false}
       canReadClinical={false}
       canReadBilling={false}
+      canManageBilling={false}
       canReadFacilities={false}
       canReadStaff={false}
       canManageMemberships={false}
@@ -175,6 +181,7 @@ describe("hospital operations overview", () => {
       canReadClinical={false}
       canOpenAdmissions
       canReadBilling={false}
+      canManageBilling={false}
       canReadStaff={false}
       canReadFacilities={false}
       canReadIdentifierPolicy={false}
@@ -333,7 +340,8 @@ describe("hospital operations overview", () => {
   });
 
   it("does not show shortcuts for modules the membership cannot read", async () => {
-    render(<HospitalOverview {...props} canReadPatients={false} canReadStaff={false} canReadBilling={false} canReadAppointments={false} canReadQueue={false} canReadCollection />);
+    render(<HospitalOverview {...props} canReadPatients={false} canReadStaff={false} canReadBilling={false}
+      canManageBilling={false} canReadAppointments={false} canReadQueue={false} canReadCollection />);
     expect(await screen.findByText("₹2,500")).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /Appointments/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /Queue/ })).not.toBeInTheDocument();
@@ -416,6 +424,39 @@ describe("hospital operations overview", () => {
     await waitFor(() => expect(queue).toHaveBeenCalled());
     expect(screen.queryByRole("region", { name: "Needs your action" })).not.toBeInTheDocument();
     expect(await screen.findByRole("region", { name: "Department activity" })).toBeInTheDocument();
+  });
+
+  it("shows permission-scoped visits awaiting invoice without exposing patient or queue identifiers", async () => {
+    pendingInvoices.mockResolvedValue({
+      items: [
+        { tokenNumber: 18, status: "InProgress", checkedInAtUtc: "2026-12-06T04:00:00Z" },
+        { tokenNumber: 19, status: "Completed", checkedInAtUtc: "2026-12-06T04:10:00Z" }
+      ],
+      page: 1, pageSize: 5, totalCount: 2
+    });
+    render(<HospitalOverview {...props} />);
+
+    const worklist = await screen.findByRole("region", { name: "Visits awaiting invoice" });
+    expect(within(worklist).getByText("Token 18")).toBeInTheDocument();
+    expect(within(worklist).getByText("Token 19")).toBeInTheDocument();
+    expect(within(worklist).getByText("In Progress")).toBeInTheDocument();
+    expect(within(worklist).getByText("Completed")).toBeInTheDocument();
+    expect(within(worklist).getByRole("link", { name: "Open billing for token 18" })).toHaveAttribute("href", "#billing");
+    expect(within(worklist).getByText(/2 visits awaiting invoice/)).toBeInTheDocument();
+    expect(pendingInvoices).toHaveBeenCalledWith(
+      props.baseUrl, props.accessToken, props.tenantId, props.hospitalId,
+      "department-1", expect.any(String), 1, 5
+    );
+    for (const privateValue of ["patient-secret-id", "patientId", "queueEntryId", "provider-secret-id", "MRN-001"]) {
+      expect(within(worklist).queryByText(privateValue)).not.toBeInTheDocument();
+    }
+  });
+
+  it("does not load or show invoice follow-ups for a read-only billing membership", async () => {
+    render(<HospitalOverview {...props} canManageBilling={false} />);
+    await waitFor(() => expect(queue).toHaveBeenCalled());
+    expect(pendingInvoices).not.toHaveBeenCalled();
+    expect(screen.queryByRole("region", { name: "Visits awaiting invoice" })).not.toBeInTheDocument();
   });
 
   it("shows a separate status-only appointment preview for the signed-in clinician's linked staff profile", async () => {

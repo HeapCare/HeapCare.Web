@@ -897,6 +897,18 @@ export interface BillingInvoice {
   issuedAtUtc:string; status:"Issued"|"PartiallyPaid"|"Paid"|string; subtotal:number; amountPaid:number; balanceDue:number; lines:InvoiceLine[];
 }
 export interface BillingPayment { id:string; invoiceId:string; receiptNumber:string; amount:number; method:string; reference:string|null; paidAtUtc:string; }
+export interface PendingInvoiceVisit {
+  tokenNumber: number;
+  status: string;
+  checkedInAtUtc: string;
+}
+export interface PendingInvoiceVisitPage {
+  items: PendingInvoiceVisit[];
+  page: number;
+  pageSize: number;
+  totalCount: number;
+}
+
 export interface BillingReceipt { receiptNumber:string; invoiceNumber:string; hospitalId:string; patientId:string; amount:number; method:string; reference:string|null; paidAtUtc:string; }
 export interface DailyCollectionReport { businessDate:string; timeZoneId:string; totalCollected:number; byMethod:Record<string,number>; paymentCount:number; }
 export interface InvoiceLineInput { serviceItemId:string; quantity:number; }
@@ -912,6 +924,30 @@ export function listBillingServiceItems(baseUrl:string,accessToken:string,tenant
 
 export function createBillingServiceItem(baseUrl:string,accessToken:string,tenantId:string,hospitalId:string,input:{code:string;name:string;category:string;unitPrice:number;isActive:boolean}):Promise<BillingServiceItem> {
   return postJson(baseUrl,`/api/v1/hospitals/${encodeURIComponent(hospitalId)}/billing/service-items`,accessToken,tenantId,input);
+}
+
+export function listPendingInvoiceVisits(
+  baseUrl: string,
+  accessToken: string,
+  tenantId: string,
+  hospitalId: string,
+  departmentId: string,
+  businessDate: string,
+  page = 1,
+  pageSize = 5
+): Promise<PendingInvoiceVisitPage> {
+  const parameters = new URLSearchParams({
+    departmentId,
+    businessDate,
+    page: String(page),
+    pageSize: String(pageSize)
+  });
+  return getJson(
+    baseUrl,
+    `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/billing/visits/pending-invoice?${parameters.toString()}`,
+    accessToken,
+    tenantId
+  );
 }
 
 export function getInvoiceForVisit(baseUrl:string,accessToken:string,tenantId:string,hospitalId:string,queueEntryId:string):Promise<BillingInvoice> {
