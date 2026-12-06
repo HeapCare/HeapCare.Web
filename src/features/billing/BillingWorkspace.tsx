@@ -173,10 +173,10 @@ export function BillingWorkspace({baseUrl,accessToken,tenantId,hospitalId,hospit
         if(match){
           setSelectedQueueEntryId(match.id);
           setHandoffNotice(`Token #${match.tokenNumber} from My work is selected. Review the visit and invoice details; no invoice or payment has been created.`);
+          onHandoffResolvedRef.current?.(requestedHandoff);
         }else{
           setHandoffNotice(`Token #${requestedHandoff.tokenNumber} from My work could not be matched in the currently loaded Billing list. Confirm the department and date, then reload visits or select a visit manually. No invoice was issued.`);
         }
-        onHandoffResolvedRef.current?.(requestedHandoff);
       }
       if(eligible.length===0)setSuccess("No in-progress or completed visits are available for billing on this date.");
     }catch(error){
@@ -423,7 +423,7 @@ export function BillingWorkspace({baseUrl,accessToken,tenantId,hospitalId,hospit
         <div className="billing-card">
           <h3>Visit selection</h3>
           <label htmlFor="billing-visit">In-progress or completed visit</label>
-          <select id="billing-visit" value={selectedQueueEntryId} onChange={e=>{setSelectedQueueEntryId(e.target.value);setHandoffNotice("");}} disabled={queueEntries.length===0}>
+          <select id="billing-visit" value={selectedQueueEntryId} onChange={e=>{setSelectedQueueEntryId(e.target.value);setHandoffNotice("");if(handoffVisit)onHandoffResolvedRef.current?.(handoffVisit);}} disabled={queueEntries.length===0}>
             <option value="">Select a visit</option>{queueEntries.map(x=><option key={x.id} value={x.id}>Token #{String(x.tokenNumber).padStart(2,"0")} · {x.status}</option>)}
           </select>
           <p className="helper-text">Patient identity is not exposed in the billing queue selector. The invoice is linked to the selected OPD visit.</p>
