@@ -1,8 +1,9 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
-  ApiError, cancelAppointment, createAvailabilitySession, listAppointments, listAvailabilitySessions, listStaffProfiles
+  ApiError, cancelAppointment, createAvailabilitySession, getAppointmentSlots, listAppointments, listAvailabilitySessions, listStaffProfiles
 } from "../../api/heapcare";
+import type { AppointmentSlot, AvailabilitySession } from "../../api/heapcare";
 import { AppointmentManagement } from "./AppointmentManagement";
 
 vi.mock("../../api/heapcare", () => ({
@@ -21,6 +22,22 @@ const cancel = vi.mocked(cancelAppointment);
 const createAvailability = vi.mocked(createAvailabilitySession);
 const listStaff = vi.mocked(listStaffProfiles);
 const listAvailability = vi.mocked(listAvailabilitySessions);
+const getSlots = vi.mocked(getAppointmentSlots);
+
+function deferred<T>() {
+  let resolve!: (value: T | PromiseLike<T>) => void;
+  let reject!: (reason?: unknown) => void;
+  const promise = new Promise<T>((resolvePromise, rejectPromise) => {
+    resolve = resolvePromise;
+    reject = rejectPromise;
+  });
+  return { promise, resolve, reject };
+}
+
+function availabilityPage(items: AvailabilitySession[]) {
+  return { items, page: 1, pageSize: 50, totalCount: items.length, totalPages: 1 };
+}
+
 const rescheduleSession = {
   id: "session-1", hospitalId: "hospital-1", departmentId: "department-1",
   providerStaffId: "provider-1", providerName: "Asha Patil", providerDesignation: "Consultant",
@@ -137,6 +154,88 @@ describe("appointment management workspace", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it("keeps only the newest provider sessions when date lookups resolve out of order", async () => {
+    const earlier = { ...rescheduleSession, id: "session-earlier", providerName: "Earlier Provider", localDate: "2026-12-03" };
+    const later = { ...rescheduleSession, id: "session-later", providerName: "Later Provider", localDate: "2099-12-08" };
+    const firstRequest = deferred<ReturnType<typeof availabilityPage>>();
+    const secondRequest = deferred<ReturnType<typeof availabilityPage>>();
+    listAvailability.mockImplementationOnce(() => firstRequest.promise).mockImplementationOnce(() => secondRequest.promise);
+
+    render(<AppointmentManagement {...baseProps} preferredDepartmentId="department-1" />);
+    fireEvent.click(await screen.findByRole("button", { name: "Load appointments" }));
+    expect(await screen.findByText("Patient reference · patient- · Provider · provider")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Reschedule" }));
+    await waitFor(() => expect(listAvailability).toHaveBeenCalledTimes(1));
+    fireEvent.change(screen.getByLabelText("New local date"), { target: { value: "2099-12-08" } });
+    await waitFor(() => expect(listAvailability).toHaveBeenCalledTimes(2));
+
+    await act(async () => {
+      secondRequest.resolve(availabilityPage([later]));
+      await secondRequest.promise;
+    });
+    expect(await screen.findByRole("option", { name: /Later Provider/ })).toBeInTheDocument();
+
+    await act(async () => {
+      firstRequest.resolve(availabilityPage([earlier]));
+      await firstRequest.promise;
+    });
+    expect(screen.getByRole("option", { name: /Later Provider/ })).toBeInTheDocument();
+    expect(screen.queryByRole("option", { name: /Earlier Provider/ })).not.toBeInTheDocument();
+  });
+
+  it("keeps only the newest slot result when provider-session lookups resolve out of order", async () => {
+    const firstSession = { ...rescheduleSession, id: "session-first", providerName: "First Provider" };
+    const secondSession = { ...rescheduleSession, id: "session-second", providerName: "Second Provider" };
+    const firstRequest = deferred<AppointmentSlot[]>();
+    const secondRequest = deferred<AppointmentSlot[]>();
+    getSlots.mockImplementationOnce(() => firstRequest.promise).mockImplementationOnce(() => secondRequest.promise);
+    listAvailability.mockResolvedValue(availabilityPage([firstSession, secondSession]));
+
+    const firstSlot: AppointmentSlot = {
+      startsAtUtc: "2099-12-08T03:30:00Z",
+      endsAtUtc: "2099-12-08T03:45:00Z",
+      isAvailable: true
+    };
+    const laterSlots: AppointmentSlot[] = [
+      {
+        startsAtUtc: "2099-12-08T05:00:00Z",
+        endsAtUtc: "2099-12-08T05:15:00Z",
+        isAvailable: true
+      },
+      {
+        startsAtUtc: "2099-12-08T05:30:00Z",
+        endsAtUtc: "2099-12-08T05:45:00Z",
+        isAvailable: true
+      }
+    ];
+
+    render(<AppointmentManagement {...baseProps} preferredDepartmentId="department-1" />);
+    fireEvent.click(await screen.findByRole("button", { name: "Load appointments" }));
+    expect(await screen.findByText("Patient reference · patient- · Provider · provider")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Reschedule" }));
+    await waitFor(() => expect(screen.getByRole("option", { name: /First Provider/ })).toBeInTheDocument());
+
+    fireEvent.change(screen.getByLabelText("Provider session"), { target: { value: "session-first" } });
+    await waitFor(() => expect(getSlots).toHaveBeenCalledTimes(1));
+    fireEvent.change(screen.getByLabelText("Provider session"), { target: { value: "session-second" } });
+    await waitFor(() => expect(getSlots).toHaveBeenCalledTimes(2));
+
+    await act(async () => {
+      secondRequest.resolve(laterSlots);
+      await secondRequest.promise;
+    });
+    const slotGroup = await screen.findByRole("group", { name: "Reschedule appointment slots" });
+    expect(within(slotGroup).getAllByRole("button")).toHaveLength(2);
+
+    await act(async () => {
+      firstRequest.resolve([firstSlot]);
+      await firstRequest.promise;
+    });
+    expect(screen.getByLabelText("Provider session")).toHaveValue("session-second");
+    expect(within(slotGroup).getAllByRole("button")).toHaveLength(2);
   });
 
   it("lists appointments for the selected department and supports confirmed cancellation", async () => {
