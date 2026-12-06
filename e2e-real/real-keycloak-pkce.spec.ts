@@ -675,14 +675,15 @@ for (const roleCase of persistedRoleBrowserCases) {
       await page.keyboard.press("Space");
       await expect(identityConfirmation).toBeChecked();
 
-      // ClinicalUser has visit-history access but no prescription capability.
-      // The section navigation follows the persisted Keycloak membership,
-      // and Current consultation remains the default after identity check.
+      // This ClinicalUser has a separate, effective Department A prescription
+      // assignment from the real e-prescription acceptance fixture. The section
+      // must therefore be visible after identity confirmation; without that
+      // capability the component tests verify that it is omitted.
       const chartSections = page.getByRole("navigation", { name: "Patient Chart sections" });
       await expect(chartSections).toBeVisible();
       await expect(chartSections.getByRole("button", { name: "Current consultation" })).toHaveAttribute("aria-pressed", "true");
       await expect(chartSections.getByRole("button", { name: "Visit history" })).toBeVisible();
-      await expect(chartSections.getByRole("button", { name: "Prescriptions" })).toHaveCount(0);
+      await expect(chartSections.getByRole("button", { name: "Prescriptions" })).toBeVisible();
       await chartSections.getByRole("button", { name: "Visit history" }).click();
       await expect(chartSections.getByRole("button", { name: "Visit history" })).toHaveAttribute("aria-pressed", "true");
 
