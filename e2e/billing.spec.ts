@@ -210,7 +210,7 @@ async function installApiMocks(page: Page, permissions: string[] = billingPermis
 
     if (method === "GET" && path === pendingInvoicePath) {
       expect(url.searchParams.get("departmentId")).toBe(departmentId);
-      expect(url.searchParams.get("businessDate")).toMatch(/^\\d{4}-\\d{2}-\\d{2}$/);
+      expect(url.searchParams.get("businessDate")).toMatch(/^\d{4}-\d{2}-\d{2}$/);
       return json(route, {
         items: [{ tokenNumber: visit.tokenNumber, status: visit.status, checkedInAtUtc: visit.checkedInAtUtc }],
         page: 1,
