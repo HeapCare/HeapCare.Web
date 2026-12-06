@@ -984,7 +984,7 @@ function Workspace() {
     setAdmissionRequestContext(null);
   }
 
-  function clearPatientWorkflowProgress() {
+  function clearPatientWorkflowProgress(options: { preserveDepartmentQueue?: boolean } = {}) {
     setAvailabilitySessions([]);
     setAvailabilitySearchComplete(false);
     setSelectedSessionId("");
@@ -992,12 +992,14 @@ function Workspace() {
     setSelectedSlotStart("");
     setBookedAppointment(null);
     setQueueEntry(null);
-    setQueueEntries([]);
-    setQueueSearchComplete(false);
+    if (!options.preserveDepartmentQueue) {
+      setQueueEntries([]);
+      setQueueSearchComplete(false);
+      setQueueError("");
+    }
     setBookingError("");
     setCheckInError("");
     setWalkInError("");
-    setQueueError("");
     setQueueActionError("");
     // Draft reasons belong to the active patient and must never carry over
     // when Reception switches to another open patient workspace.
@@ -1023,7 +1025,7 @@ function Workspace() {
     setOpenPatientWorkspaces(activation.patients);
     setPatientWorkspaceLimitReached(false);
     setSelectedPatient(patient);
-    if (patientContextChanged) clearPatientWorkflowProgress();
+    if (patientContextChanged) clearPatientWorkflowProgress({ preserveDepartmentQueue: true });
   }
 
   function closePatientWorkspace(patientId: string) {
@@ -1032,7 +1034,7 @@ function Workspace() {
     setPatientWorkspaceLimitReached(false);
     if (selectedPatient?.id === patientId) {
       setSelectedPatient(next[next.length - 1] ?? null);
-      clearPatientWorkflowProgress();
+      clearPatientWorkflowProgress({ preserveDepartmentQueue: true });
     }
   }
 
