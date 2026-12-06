@@ -236,6 +236,7 @@ describe("BillingWorkspace automatic visit loading", () => {
       permissions={["billing.invoice.manage"]}
       preferredDepartmentId={departmentA.id}
       onDepartmentChange={vi.fn()}
+      onBusinessDateChange={vi.fn()}
       isActive={false}
     />);
     expect(await screen.findByText("Select an eligible OPD visit before issuing an invoice.")).toBeInTheDocument();
