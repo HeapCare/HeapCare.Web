@@ -635,7 +635,7 @@ test("staff-assisted OPD journey connects patient registration, walk-in, clinica
   await assertNoHorizontalOverflow(page);
 
   await chartSections.getByRole("button", { name: "Visit history" }).click();
-  await expect(page.getByRole("heading", { name: "Visit history" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Visit history", exact: true })).toBeVisible();
   await expect(page.locator(".clinical-history-item")).toContainText("Medicine");
   await expect(page.locator(".clinical-history-item")).toContainText("In progress");
   expect(api.getClinicalHistoryCalls()).toHaveLength(1);
