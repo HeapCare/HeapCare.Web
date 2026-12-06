@@ -1,11 +1,11 @@
 import type { FormEvent } from "react";
 import { ActionPrerequisiteHint } from "../../components/ActionPrerequisiteHint";
-import { PatientJourneyProgress } from "../patientJourney/PatientJourneyProgress";
+import { getQueueJourneyStatusGuidance, getQueueJourneyStatusLabel, PatientJourneyProgress } from "../patientJourney/PatientJourneyProgress";
 import { AppointmentSlotGrid } from "./AppointmentSlotGrid";
 import { getTodayBusinessDate } from "../../utils/businessDate";
 import type { Appointment, AppointmentSlot, AvailabilitySession, Department, QueueEntry } from "../../api/heapcare";
 export interface AppointmentBookingWorkspaceProps {
-  hasSelectedPatient:boolean; canReturnToReception?:boolean; canStartWalkIn?:boolean; selectedPatientName:string; departments:Department[]; selectedDepartmentId:string; selectedDepartmentName:string;
+  hasSelectedPatient:boolean; canReturnToReception?:boolean; canStartWalkIn?:boolean; canAccessQueue?:boolean; selectedPatientName:string; departments:Department[]; selectedDepartmentId:string; selectedDepartmentName:string;
   departmentsLoading:boolean; departmentsError:string; isWorkflowBusy:boolean; appointmentDate:string; availabilityLoading:boolean; availabilitySearchComplete:boolean; availabilityError:string;
   availabilitySessions:AvailabilitySession[]; selectedSessionId:string; slotsLoading:boolean; slots:AppointmentSlot[]; selectedSlotStart:string;
   selectedSessionTimeZoneId?:string; hospitalTimeZoneId:string; bookedAppointment:Appointment|null; appointmentReason:string; bookingLoading:boolean; bookingError:string;
@@ -14,7 +14,7 @@ export interface AppointmentBookingWorkspaceProps {
   onAppointmentReasonChange:(value:string)=>void; onCheckIn:()=>void;
 }
 export function AppointmentBookingWorkspace(props:AppointmentBookingWorkspaceProps) {
-  const {hasSelectedPatient,canReturnToReception=false,canStartWalkIn=false,selectedPatientName,departments,selectedDepartmentId,selectedDepartmentName,departmentsLoading,departmentsError,isWorkflowBusy,appointmentDate,availabilityLoading,availabilitySearchComplete,availabilityError,availabilitySessions,selectedSessionId,slotsLoading,slots,selectedSlotStart,selectedSessionTimeZoneId,hospitalTimeZoneId,bookedAppointment,appointmentReason,bookingLoading,bookingError,checkInLoading,checkInError,queueEntry,onDepartmentChange,onAppointmentDateChange,onLoadAvailability,onSelectSession,onSelectSlot,onSubmit,onAppointmentReasonChange,onCheckIn}=props;
+  const {hasSelectedPatient,canReturnToReception=false,canStartWalkIn=false,canAccessQueue=false,selectedPatientName,departments,selectedDepartmentId,selectedDepartmentName,departmentsLoading,departmentsError,isWorkflowBusy,appointmentDate,availabilityLoading,availabilitySearchComplete,availabilityError,availabilitySessions,selectedSessionId,slotsLoading,slots,selectedSlotStart,selectedSessionTimeZoneId,hospitalTimeZoneId,bookedAppointment,appointmentReason,bookingLoading,bookingError,checkInLoading,checkInError,queueEntry,onDepartmentChange,onAppointmentDateChange,onLoadAvailability,onSelectSession,onSelectSlot,onSubmit,onAppointmentReasonChange,onCheckIn}=props;
   const appointmentCancelled = bookedAppointment?.status.toLowerCase() === "cancelled";
   const activeBookedAppointment = !!bookedAppointment && !appointmentCancelled;
 
@@ -51,7 +51,7 @@ export function AppointmentBookingWorkspace(props:AppointmentBookingWorkspacePro
           ? "A patient must be selected before scheduling. Return to Reception and find or register the patient first."
           : "This membership cannot access patient search. Ask a hospital administrator to provide the required patient-read access or select an authorized role."
         : queueEntry
-          ? "The patient has arrived and has a queue token. Follow the live status below."
+          ? getQueueJourneyStatusGuidance(queueEntry.status, canAccessQueue)
           : appointmentCancelled
             ? "The appointment was cancelled. You can choose another available slot or register a walk-in if the patient still needs a visit."
             : bookedAppointment
@@ -59,8 +59,10 @@ export function AppointmentBookingWorkspace(props:AppointmentBookingWorkspacePro
               : "Choose an appointment for a scheduled visit. Walk-ins are also supported and can be added directly from Queue."}
       actions={!hasSelectedPatient && canReturnToReception
         ? [{ label: "Return to Reception", to: "/reception#reception" }]
-        : hasSelectedPatient && appointmentCancelled && canStartWalkIn
-          ? [{ label: "Register a walk-in instead", to: "/queue#queue" }]
+        : queueEntry
+          ? canAccessQueue ? [{ label: "View department queue", to: "/queue#queue" }] : []
+          : hasSelectedPatient && appointmentCancelled && canStartWalkIn
+            ? [{ label: "Register a walk-in instead", to: "/queue#queue" }]
           : hasSelectedPatient && !activeBookedAppointment && !queueEntry && canStartWalkIn
             ? [{ label: "Use the walk-in queue instead", to: "/queue#queue" }]
             : []}
@@ -87,7 +89,7 @@ export function AppointmentBookingWorkspace(props:AppointmentBookingWorkspacePro
       {appointmentCancelled && bookedAppointment && <div className="arrival-success" role="status"><div><strong>Appointment cancelled</strong><span>Reference {bookedAppointment.id.slice(0,8)} · {bookedAppointment.status}</span><span>Search for another slot or register a walk-in when appropriate.</span></div></div>}
       {bookedAppointment && !appointmentCancelled && <div className="arrival-success" role="status"><div><strong>Appointment confirmed</strong><span>Reference {bookedAppointment.id.slice(0,8)} · {bookedAppointment.status}</span></div><button type="button" onClick={onCheckIn} disabled={checkInLoading||!!queueEntry}>{checkInLoading?"Checking in…":queueEntry?"Checked in":"Check in patient"}</button></div>}
       {checkInError&&<p className="inline-error" role="alert">{checkInError}</p>}
-      {queueEntry&&<div className="token-card" role="status"><small>QUEUE TOKEN</small><strong>{queueEntry.tokenNumber.toString().padStart(2,"0")}</strong><span>{queueEntry.status} · {queueEntry.queueDateLocal}</span></div>}
+      {queueEntry&&<div className="token-card" role="status"><small>QUEUE TOKEN</small><strong>{queueEntry.tokenNumber.toString().padStart(2,"0")}</strong><span>Last recorded: {getQueueJourneyStatusLabel(queueEntry.status)} · {queueEntry.queueDateLocal}</span></div>}
     </div>
   </section>;
 }

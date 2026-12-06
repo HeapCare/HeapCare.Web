@@ -336,6 +336,11 @@ async function installApi(
       return json(route, { items, page: 1, pageSize: 25, totalCount: items.length, totalPages: items.length ? 1 : 0 });
     }
 
+    if (method === "POST" && path === hospitalPath + "/appointments/" + appointmentId + "/check-in") {
+      state.queueStatus = "Waiting";
+      return json(route, visit(), 201);
+    }
+
     if (method === "POST" && path === hospitalPath + "/appointments/" + appointmentId + "/cancel") {
       state.appointmentStatus = "Cancelled";
       return json(route, appointment());
@@ -730,6 +735,37 @@ test("cancelling a booked appointment updates the selected patient journey and e
   await page.getByLabel("Provider availability").selectOption(availabilitySessionId);
   await page.getByRole("button", { name: /09:30.*Available/ }).click();
   await expect(page.getByRole("button", { name: "Confirm appointment" })).toBeEnabled();
+});
+
+test("appointment check-in shows last-recorded queue status and an authorized queue hand-off", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await installSession(page);
+  await installApi(page, true, "Waiting", true);
+
+  await page.goto("/reception#reception");
+  await expect(page.getByRole("heading", { name: "Patient desk" })).toBeVisible();
+  await page.getByLabel("Patient name").fill("Asha");
+  await page.getByRole("button", { name: "Search patients" }).click();
+  await expect(page.locator(".patient-result-selectable")).toHaveCount(1);
+  await page.locator(".patient-result-selectable").click();
+
+  await page.getByRole("link", { name: "Book an appointment" }).click();
+  await expect(page.getByRole("heading", { name: "Book a consultation" })).toBeVisible();
+  await page.getByRole("button", { name: "Find available appointments" }).click();
+  await page.getByLabel("Provider availability").selectOption(availabilitySessionId);
+  await page.getByRole("button", { name: /09:30.*Available/ }).click();
+  await page.getByRole("button", { name: "Confirm appointment" }).click();
+  await expect(page.locator(".appointment-section .arrival-success")).toContainText("Appointment confirmed");
+
+  await page.getByRole("button", { name: "Check in patient" }).click();
+  await expect(page.getByRole("button", { name: "Checked in" })).toBeDisabled();
+
+  const journey = page.getByRole("region", { name: "Outpatient patient journey" });
+  await expect(journey.getByText("The last recorded queue status is Waiting. Open the department queue to refresh its current status before taking the next action.")).toBeVisible();
+  await expect(page.locator(".appointment-section .token-card")).toContainText("Last recorded: Waiting");
+  await expect(page.getByRole("link", { name: "View department queue" })).toHaveAttribute("href", "/queue#queue");
+  await expect(page.getByRole("link", { name: "Register a walk-in instead" })).toHaveCount(0);
+  await assertNoHorizontalOverflow(page);
 });
 
 test("cancelling a walk-in updates the selected patient journey to a stopped state", async ({ page }) => {

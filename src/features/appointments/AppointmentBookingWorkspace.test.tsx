@@ -140,6 +140,32 @@ describe("AppointmentBookingWorkspace",()=>{
     expect(screen.queryByText("Asha Patil")).not.toBeInTheDocument();
   });
 
+  it("labels checked-in queue state as last recorded and links to the queue only when permitted", () => {
+    renderWorkspace({ bookedAppointment: appointment, queueEntry, canAccessQueue: true });
+
+    expect(screen.getByText("The last recorded queue status is Waiting. Open the department queue to refresh its current status before taking the next action.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "View department queue" })).toHaveAttribute("href", "/queue#queue");
+    expect(screen.getByText("Last recorded: Waiting · 2026-11-28")).toBeInTheDocument();
+    expect(screen.queryByText(/Follow the live status/)).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ["Cancelled", "Cancelled"],
+    ["NoShow", "No-show"]
+  ])("explains a stopped %s queue entry without implying it is still active or linking to an unauthorized queue", (status, label) => {
+    renderWorkspace({
+      bookedAppointment: appointment,
+      queueEntry: { ...queueEntry, status },
+      canAccessQueue: false
+    });
+
+    const queueStep = screen.getByText("Arrival and queue").closest("li");
+    expect(queueStep).toHaveClass("patient-journey-step-stopped");
+    expect(screen.getByText(new RegExp(`The last recorded queue status is ${label}\\. This entry is no longer active\\. Ask staff with department-queue access`))).toBeInTheDocument();
+    expect(screen.getByText(`Last recorded: ${label} · 2026-11-28`)).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "View department queue" })).not.toBeInTheDocument();
+  });
+
   it("keeps check-in disabled after the appointment has already been checked in",()=>{
     renderWorkspace({availabilitySessions:[session],selectedSessionId:session.id,slots:[slot],selectedSlotStart:slot.startsAtUtc,selectedSessionTimeZoneId:session.timeZoneId,bookedAppointment:appointment,queueEntry});
     expect(screen.getByRole("button",{name:"Checked in"})).toBeDisabled();
