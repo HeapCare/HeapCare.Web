@@ -17,6 +17,7 @@ const encounterPath = hospitalPath + "/opd/encounters/" + encounterId;
 const queueEncounterPath = hospitalPath + "/opd/queue/" + queueEntryId + "/encounter";
 const invoicePath = hospitalPath + "/billing/invoices";
 const visitInvoicePath = hospitalPath + "/billing/visits/" + queueEntryId + "/invoice";
+const pendingInvoicePath = hospitalPath + "/billing/visits/pending-invoice";
 const paymentsPath = invoicePath + "/" + invoiceId + "/payments";
 
 const receptionPermissions = [
@@ -459,6 +460,20 @@ async function installApi(
 
     if (method === "GET" && path === hospitalPath + "/billing/service-items") {
       return json(route, [serviceItem]);
+    }
+
+    if (method === "GET" && path === pendingInvoicePath) {
+      const billable = ["InProgress", "Completed"].includes(state.queueStatus) && !currentInvoice();
+      return json(route, {
+        items: billable ? [{
+          tokenNumber: 12,
+          status: state.queueStatus,
+          checkedInAtUtc: "2026-11-25T09:00:00Z"
+        }] : [],
+        page: 1,
+        pageSize: 5,
+        totalCount: billable ? 1 : 0
+      });
     }
 
     if (method === "GET" && path === visitInvoicePath) {
