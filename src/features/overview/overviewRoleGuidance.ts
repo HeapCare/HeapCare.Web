@@ -56,11 +56,12 @@ export function getOverviewRoleGuidance(
     return "Platform administration is a separate control plane. Do not use tenant-scoped hospital workspaces for platform lifecycle tasks.";
   }
 
-  const roleGuidance = ROLE_GUIDANCE[primaryRole];
-  if (roleGuidance) return roleGuidance;
-
+  // Overview always supplies the effective capabilities for the selected
+  // membership and hospital context. Prefer that live permission picture over
+  // generic copy tied only to a built-in role name; role labels are not grants.
   if (!capabilities) {
-    return "Choose the workspace that best matches today's task. Shortcuts are determined by your active permissions and are not a count of pending work.";
+    return ROLE_GUIDANCE[primaryRole] ??
+      "Choose the workspace that best matches today's task. Shortcuts are determined by your active permissions and are not a count of pending work.";
   }
 
   const areas = availableWorkAreas(capabilities);
@@ -94,5 +95,5 @@ export function getOverviewRoleGuidance(
     return "Use Staff and access administration only for the actions assigned to your membership. Staff management does not grant clinical privileges.";
   }
 
-  return `Your current permissions cover ${formatWorkAreas(areas)}. Choose the task that matches today's responsibility. These shortcuts describe available capabilities, not pending-work counts; every operation remains subject to the selected hospital and department scope and server-side authorization.`;
+  return `Your current permissions cover ${formatWorkAreas(areas)}. Start with the recommended first step below, then choose another task when needed. These shortcuts describe available capabilities, not pending-work counts; every operation remains subject to the selected hospital and department scope and server-side authorization.`;
 }

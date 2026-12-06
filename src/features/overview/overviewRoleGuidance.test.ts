@@ -62,6 +62,26 @@ describe("getOverviewRoleGuidance", () => {
     expect(guidance).toContain("server-side authorization");
   });
 
+  it("uses active capabilities rather than the built-in role label when guiding a Patient Registrar", () => {
+    const guidance = getOverviewRoleGuidance("PatientRegistrar", { canReadQueue: true });
+
+    expect(guidance).toContain("Use Queue to review arrivals");
+    expect(guidance).not.toContain("find or register patients");
+    expect(guidance).not.toContain("arrange visits");
+  });
+
+  it("does not describe clinical work to a Clinical User without clinical-read capability", () => {
+    const guidance = getOverviewRoleGuidance("ClinicalUser", { canReadQueue: true });
+
+    expect(guidance).toContain("Use Queue");
+    expect(guidance).not.toContain("Clinical care");
+    expect(guidance).not.toContain("clinical-privilege checks");
+  });
+
+  it("does not suggest any workspace to a built-in role with no effective capabilities", () => {
+    expect(getOverviewRoleGuidance("HospitalAdmin", {})).toContain("No task shortcuts are available");
+  });
+
   it("does not invent workspace tasks when a custom role has no effective capabilities", () => {
     expect(getOverviewRoleGuidance("CustomRole", {})).toContain("No task shortcuts are available");
   });

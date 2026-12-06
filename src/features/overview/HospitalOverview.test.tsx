@@ -100,7 +100,8 @@ describe("hospital operations overview", () => {
   it("shows role-prioritized start actions based only on the current membership capabilities", () => {
     render(<HospitalOverview {...props} primaryRole="PatientRegistrar" />);
     expect(screen.getByRole("heading", { name: "Start with your work" })).toBeInTheDocument();
-    expect(screen.getByText(/Use the Patient journey shortcuts/)).toBeInTheDocument();
+    expect(screen.getByText(/Your current permissions cover Patient desk, appointment coordination, clinical care, queue operations/)).toBeInTheDocument();
+    expect(screen.getByText(/Start with the recommended first step below/)).toBeInTheDocument();
     expect(screen.getByText("RECOMMENDED FIRST STEP")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Open Find a patient" })).toHaveAttribute("href", "#reception");
     expect(screen.getByRole("link", { name: "Open Register a new patient" })).toHaveAttribute("href", "#patient-registration");
