@@ -284,6 +284,8 @@ for (const roleCase of persistedRoleBrowserCases) {
     const hospitalRequests: Array<{ path: string; tenantId: string; hasBearerToken: boolean }> = [];
     const patientRequests: Array<{ method: string; path: string; tenantId: string; hasBearerToken: boolean }> = [];
     const queueRequests: Array<{ path: string; tenantId: string; hasBearerToken: boolean }> = [];
+    const queueRequestDetails: Array<{ path: string; departmentId: string | null; date: string | null; tenantId: string; hasBearerToken: boolean }> = [];
+    const queueResponseDetails: Array<{ path: string; departmentId: string | null; date: string | null; status: number }> = [];
     const appointmentRequests: Array<{ method: string; path: string; tenantId: string; hasBearerToken: boolean; providerStaffId: string | null }> = [];
     const queueResponses: number[] = [];
 
@@ -298,7 +300,14 @@ for (const roleCase of persistedRoleBrowserCases) {
         hasBearerToken: (headers.authorization ?? "").startsWith("Bearer ")
       };
       if (url.pathname === "/api/v1/hospitals") hospitalRequests.push(evidence);
-      if (url.pathname.includes("/queue")) queueRequests.push(evidence);
+      if (url.pathname.includes("/queue")) {
+        queueRequests.push(evidence);
+        queueRequestDetails.push({
+          ...evidence,
+          departmentId: url.searchParams.get("departmentId"),
+          date: url.searchParams.get("date")
+        });
+      }
       if (url.pathname.includes("/patients")) {
         patientRequests.push({
           method: request.method(),
@@ -320,6 +329,12 @@ for (const roleCase of persistedRoleBrowserCases) {
       const url = new URL(response.url());
       if (url.origin === "http://localhost:8081" && url.pathname.includes("/queue")) {
         queueResponses.push(response.status());
+        queueResponseDetails.push({
+          path: url.pathname,
+          departmentId: url.searchParams.get("departmentId"),
+          date: url.searchParams.get("date"),
+          status: response.status()
+        });
       }
     });
 
@@ -395,7 +410,7 @@ for (const roleCase of persistedRoleBrowserCases) {
           response.request().method() === "GET" &&
           url.searchParams.get("providerStaffId") === manifest.clinicalStaffProfileId;
       });
-      const overviewLink = await ensureTaskNavigationLinkVisible(page, "Overview");
+      const overviewLink = await ensureTaskNavigationLinkVisible(page, "Today's work");
       await overviewLink.click();
       await expect(page.getByRole("heading", { name: "Hospital activity at a glance" })).toBeVisible();
       // Force a real department transition even if the shell restored a prior selection.
@@ -441,31 +456,40 @@ for (const roleCase of persistedRoleBrowserCases) {
       await expect(personalWorklist).not.toContainText(manifest.clinicalPatientId!);
       await expect(personalWorklist).not.toContainText(manifest.clinicalPatientFamilyName!);
 
-       // Exercise the department-level Clinical hand-off with the real ClinicalUser
-       // token. The card must remain status-only and must not expose patient identity.
-       const overviewClinicalQueueResponsePromise = page.waitForResponse(response => {
-         const url = new URL(response.url());
-         return url.origin === "http://localhost:8081" &&
-           url.pathname === "/api/v1/hospitals/" + manifest.hospitalAId + "/queue" &&
-           response.request().method() === "GET" &&
-           url.searchParams.get("departmentId") === manifest.departmentAId &&
-           url.searchParams.get("date") === manifest.queueDateLocal;
-       });
-       await page.locator("#overview-date").fill(manifest.queueDateLocal!);
-       const overviewClinicalQueueResponse = await overviewClinicalQueueResponsePromise;
-       expect(overviewClinicalQueueResponse.status()).toBe(200);
-       const clinicalHandOff = page.getByRole("region", { name: "Clinical work in progress" });
-       await expect(clinicalHandOff).toBeVisible();
-       await expect(clinicalHandOff).toContainText(`Token ${manifest.queueTokenNumber}`);
-       await expect(clinicalHandOff).toContainText("In Progress");
-       await expect(clinicalHandOff).toContainText("Confirm patient identity before reviewing chart details.");
-       await expect(clinicalHandOff).not.toContainText(manifest.queueEntryId!);
-       await expect(clinicalHandOff).not.toContainText(manifest.patientFamilyName!);
-       await expect(clinicalHandOff.getByRole("link", {
-         name: `Open clinical worklist for token ${manifest.queueTokenNumber}`
-       })).toHaveAttribute("href", "#clinical");
+       if (roleCase.key === "clinical-user") {
+         // Exercise the department-level hand-off with the persisted ClinicalUser
+         // token. The card must remain status-only and must not expose patient identity.
+         const overviewDate = page.locator("#overview-date");
+         if (await overviewDate.inputValue() !== manifest.queueDateLocal!) {
+           await overviewDate.fill(manifest.queueDateLocal!);
+         }
+         await expect.poll(() => queueRequestDetails.some(item =>
+           item.path.endsWith("/queue") &&
+           item.departmentId === manifest.departmentAId &&
+           item.date === manifest.queueDateLocal &&
+           item.tenantId === tenantAId &&
+           item.hasBearerToken
+         )).toBe(true);
+         await expect.poll(() => queueResponseDetails.some(item =>
+           item.path.endsWith("/queue") &&
+           item.departmentId === manifest.departmentAId &&
+           item.date === manifest.queueDateLocal &&
+           item.status === 200
+         )).toBe(true);
 
-      // Ignore queue requests made by Overview so the next assertions describe
+         const clinicalHandOff = page.getByRole("region", { name: "Clinical work in progress" });
+         await expect(clinicalHandOff).toBeVisible();
+         await expect(clinicalHandOff).toContainText(`Token ${manifest.queueTokenNumber}`);
+         await expect(clinicalHandOff).toContainText("In Progress");
+         await expect(clinicalHandOff).toContainText("Confirm patient identity before reviewing chart details.");
+         await expect(clinicalHandOff).not.toContainText(manifest.queueEntryId!);
+         await expect(clinicalHandOff).not.toContainText(manifest.patientFamilyName!);
+         await expect(clinicalHandOff.getByRole("link", {
+           name: `Open clinical worklist for token ${manifest.queueTokenNumber}`
+         })).toHaveAttribute("href", "#clinical");
+       }
+
+// Ignore queue requests made by Overview so the next assertions describe
       // the ClinicalWorkspace itself, not an earlier dashboard metric request.
       queueRequests.length = 0;
       queueResponses.length = 0;
