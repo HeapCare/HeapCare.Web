@@ -446,11 +446,13 @@ export function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,depar
     if(lastAutoLoadContext.current===contextKey&&!handoffQueueEntryId)return;
     lastAutoLoadContext.current=contextKey;
     void refreshQueue();
-    return ()=>{
-      queueRequestVersion.current++;
-      if(lastAutoLoadContext.current===contextKey)lastAutoLoadContext.current="";
-    };
   },[isActive,canReadClinicalQueue,departmentsLoading,departmentId,queueDate,tenantId,hospitalId,baseUrl,accessToken,handoffQueueEntryId]);
+  // Invalidate pending reads on actual context changes/deactivation, but not when a
+  // completed hand-off merely clears its transient queue reference.
+  useEffect(()=>()=>{
+    queueRequestVersion.current++;
+    lastAutoLoadContext.current="";
+  },[isActive,departmentId,queueDate,tenantId,hospitalId]);
   async function openEncounter(entry:QueueEntry){
     setOpeningId(entry.id);setBusy(true);clearEncounterContext();
     try{
