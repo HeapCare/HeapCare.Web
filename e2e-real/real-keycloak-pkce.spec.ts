@@ -484,9 +484,28 @@ for (const roleCase of persistedRoleBrowserCases) {
          await expect(clinicalHandOff).toContainText("Confirm patient identity before reviewing chart details.");
          await expect(clinicalHandOff).not.toContainText(manifest.queueEntryId!);
          await expect(clinicalHandOff).not.toContainText(manifest.patientFamilyName!);
-         await expect(clinicalHandOff.getByRole("link", {
+         const clinicalWorklistLink = clinicalHandOff.getByRole("link", {
            name: `Open clinical worklist for token ${manifest.queueTokenNumber}`
-         })).toHaveAttribute("href", "#clinical");
+         });
+         await expect(clinicalWorklistLink).toHaveAttribute("href", "#clinical");
+         await clinicalWorklistLink.click();
+         await expect(page).toHaveURL(/#clinical$/);
+
+         // Resolve the selected token in the current authorized queue without
+         // auto-opening its encounter or exposing patient identity.
+         await expect(page.getByRole("status").filter({
+           hasText: `Token ${manifest.queueTokenNumber} from My work is highlighted below`
+         })).toBeVisible();
+         const handoffRow = page.getByRole("article", {
+           name: `Clinical queue token ${manifest.queueTokenNumber}`
+         });
+         await expect(handoffRow).toHaveAttribute("aria-current", "true");
+         await expect(handoffRow).toContainText("Selected from My work");
+         await expect(handoffRow).not.toContainText(manifest.clinicalPatientId!);
+         await expect(handoffRow).not.toContainText(manifest.clinicalPatientFamilyName!);
+         await expect(handoffRow.getByRole("button", {
+           name: `Open encounter for queue token ${manifest.queueTokenNumber}`
+         })).toBeEnabled();
        }
 
 // Ignore queue requests made by Overview so the next assertions describe
@@ -719,14 +738,76 @@ for (const roleCase of persistedRoleBrowserCases) {
         item.tenantId === tenantAId && item.hasBearerToken
       )).toBe(true);
     } else if (roleCase.name === "PatientRegistrar") {
-      // The Local acceptance harness issues and fully settles a synthetic OPD
-      // invoice using this real persisted PatientRegistrar identity.
+      // The Local acceptance harness provisions both a settled synthetic visit
+      // and a separate in-progress visit awaiting invoice for this persisted identity.
       const manifest = loadBrowserUserManifest();
       expect(manifest.departmentAId).toBeTruthy();
       expect(manifest.queueEntryId).toBeTruthy();
       expect(manifest.queueDateLocal).toBeTruthy();
       expect(manifest.billingInvoiceNumber).toBeTruthy();
       expect(manifest.billingReceiptNumber).toBeTruthy();
+      expect(manifest.clinicalQueueEntryId).toBeTruthy();
+      expect(manifest.clinicalQueueTokenNumber).toBeTruthy();
+      expect(manifest.clinicalQueueDateLocal).toBeTruthy();
+      expect(manifest.clinicalPatientId).toBeTruthy();
+      expect(manifest.clinicalPatientFamilyName).toBeTruthy();
+
+      // Exercise the pending-invoice Overview -> Billing hand-off using the
+      // real PatientRegistrar identity and its currently authorized queue.
+      const billingWriteRequests: string[] = [];
+      page.on("request", request => {
+        const url = new URL(request.url());
+        if (url.origin === "http://localhost:8081" &&
+            request.method() === "POST" &&
+            url.pathname.includes("/billing/")) {
+          billingWriteRequests.push(url.pathname);
+        }
+      });
+
+      await (await ensureTaskNavigationLinkVisible(page, "Today's work")).click();
+      await expect(page.getByRole("heading", { name: "Hospital activity at a glance" })).toBeVisible();
+      const pendingInvoiceResponsePromise = page.waitForResponse(response => {
+        const url = new URL(response.url());
+        return url.origin === "http://localhost:8081" &&
+          url.pathname === `/api/v1/hospitals/${manifest.hospitalAId}/billing/visits/pending-invoice` &&
+          response.request().method() === "GET" &&
+          url.searchParams.get("departmentId") === manifest.departmentAId &&
+          url.searchParams.get("businessDate") === manifest.clinicalQueueDateLocal;
+      });
+      await page.locator("#overview-department").selectOption("");
+      await page.locator("#overview-department").selectOption(manifest.departmentAId!);
+      const overviewBusinessDate = page.locator("#overview-date");
+      if (await overviewBusinessDate.inputValue() !== manifest.clinicalQueueDateLocal!) {
+        await overviewBusinessDate.fill(manifest.clinicalQueueDateLocal!);
+      }
+      const pendingInvoiceResponse = await pendingInvoiceResponsePromise;
+      expect(pendingInvoiceResponse.status()).toBe(200);
+      const pendingInvoicePage = await pendingInvoiceResponse.json() as {
+        items: Array<{ tokenNumber: number; status: string; checkedInAtUtc: string }>;
+      };
+      expect(pendingInvoicePage.items.some(item =>
+        item.tokenNumber === manifest.clinicalQueueTokenNumber &&
+        item.status === "InProgress" &&
+        !!item.checkedInAtUtc
+      )).toBe(true);
+
+      const pendingInvoicePanel = page.getByRole("region", { name: "Visits awaiting invoice" });
+      await expect(pendingInvoicePanel).toBeVisible();
+      await expect(pendingInvoicePanel).toContainText(`Token ${manifest.clinicalQueueTokenNumber}`);
+      await expect(pendingInvoicePanel).toContainText("In Progress");
+      await expect(pendingInvoicePanel).not.toContainText(manifest.clinicalPatientId!);
+      await expect(pendingInvoicePanel).not.toContainText(manifest.clinicalPatientFamilyName!);
+      const billingHandoffLink = pendingInvoicePanel.getByRole("link", {
+        name: `Open billing for token ${manifest.clinicalQueueTokenNumber}`
+      });
+      await expect(billingHandoffLink).toHaveAttribute("href", "#billing");
+      await billingHandoffLink.click();
+      await expect(page).toHaveURL(/#billing$/);
+      await expect(page.getByText(
+        `Token #${manifest.clinicalQueueTokenNumber} from My work is selected.`
+      )).toBeVisible();
+      await expect(page.locator("#billing-visit")).toHaveValue(manifest.clinicalQueueEntryId!);
+      expect(billingWriteRequests).toEqual([]);
       expect(manifest.appointmentDateLocal).toBeTruthy();
       expect(manifest.appointmentSessionId).toBeTruthy();
       expect(manifest.appointmentSlotStartsAtUtc).toBeTruthy();
