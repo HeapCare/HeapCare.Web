@@ -9,6 +9,7 @@ import { PatientHistoryTimeline } from "./PatientHistoryTimeline";
 import { HistoricalEncounterNote } from "./HistoricalEncounterNote";
 import { PrescriptionWorkspace } from "./PrescriptionWorkspace";
 import { PatientPrescriptionHistory } from "./PatientPrescriptionHistory";
+import { PatientChartNavigation, type PatientChartSection } from "./PatientChartNavigation";
 import {
   ApiError,
   listQueue,
@@ -87,6 +88,7 @@ export function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,depar
   const [encounter,setEncounter]=useState<OpdEncounter|null>(null);
   const [clinicalPatient,setClinicalPatient]=useState<Patient|null>(null);
   const [identityConfirmed,setIdentityConfirmed]=useState(false);
+  const [activeChartSection,setActiveChartSection]=useState<PatientChartSection>("consultation");
   const [patientHistoryItems,setPatientHistoryItems]=useState<OpdEncounterHistoryItem[]>([]);
   const [patientHistoryTotalCount,setPatientHistoryTotalCount]=useState(0);
   const [patientHistoryPage,setPatientHistoryPage]=useState(1);
@@ -111,6 +113,11 @@ export function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,depar
   const prescriptionHistoryRequestVersion=useRef(0);
   const canViewHistoricalPrescriptions=permissions.includes("prescription.read")&&permissions.includes("patient.identity.read");
   const canViewHistoricalNotes=permissions.includes("encounter.read")&&permissions.includes("patient.identity.read");
+  const canOpenPrescriptionWorkspace=permissions.includes("prescription.read")||
+    permissions.includes("prescription.manage")||
+    permissions.includes("prescription.sign")||
+    permissions.includes("prescription.cancel");
+  const canViewChartPrescriptions=canViewHistoricalPrescriptions||canOpenPrescriptionWorkspace;
   const [openingId,setOpeningId]=useState("");
   const [actionBusy,setActionBusy]=useState(false);
   const [actionError,setActionError]=useState("");
@@ -261,6 +268,12 @@ export function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,depar
       setHistoricalEncounterError("");
     }
   },[identityConfirmed,canViewHistoricalNotes]);
+  useEffect(()=>{
+    if((activeChartSection==="visits"&&!canViewHistoricalNotes)||
+      (activeChartSection==="prescriptions"&&!canViewChartPrescriptions)){
+      setActiveChartSection("consultation");
+    }
+  },[activeChartSection,canViewHistoricalNotes,canViewChartPrescriptions]);
   const editable=encounter?.status==="InProgress"&&identityConfirmed&&canManageEncounter;
   const setBusy=(busy:boolean)=>{setActionBusy(busy);onBusyChange(busy);};
   function clearHistoricalEncounter(){
@@ -277,6 +290,7 @@ export function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,depar
     setEncounter(null);
     setClinicalPatient(null);
     setIdentityConfirmed(false);
+    setActiveChartSection("consultation");
     setPatientHistoryItems([]);
     setPatientHistoryTotalCount(0);
     setPatientHistoryPage(1);
@@ -296,7 +310,7 @@ export function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,depar
     setEncounterOpenError("");
   }
   function applyEncounter(value:OpdEncounter,patientValue:Patient|null=clinicalPatient,resetIdentity=false){
-    setEncounter(value);setClinicalPatient(patientValue);if(resetIdentity)setIdentityConfirmed(false);setChiefComplaint(value.chiefComplaint??"");setHistory(value.history??"");
+    setEncounter(value);setClinicalPatient(patientValue);setActiveChartSection("consultation");if(resetIdentity)setIdentityConfirmed(false);setChiefComplaint(value.chiefComplaint??"");setHistory(value.history??"");
     setExamination(value.examination??"");setAssessment(value.assessment??"");setPlan(value.plan??"");
     setCancelReason("");setActionError("");setActionSuccess("");
   }
@@ -562,43 +576,39 @@ export function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,depar
     </div>
     {encounter&&<div className="search-panel encounter-panel">
       <div className="encounter-heading"><div><label>ENCOUNTER RECORD</label><h3>Consultation note</h3><p className="helper-text">Started {formatDateTimeInTimeZone(encounter.startedAtUtc,timeZoneId)}</p></div><span className={"queue-status queue-status-"+encounter.status.toLowerCase()}>{formatEncounterStatusLabel(encounter.status)}</span></div>
-      {clinicalPatient&&<div className="clinical-patient-banner"><div><small>HOSPITAL REGISTRATION</small><strong>{patientName(clinicalPatient)}</strong><span>{clinicalPatient.dateOfBirth?"Date of birth: "+clinicalPatient.dateOfBirth:"Date of birth not recorded"}</span></div><span>Patient identity loaded from the selected hospital</span><label className="clinical-identity-confirm"><input type="checkbox" checked={identityConfirmed} onChange={e=>{setIdentityConfirmed(e.target.checked);if(!e.target.checked){clearHistoricalEncounter();clearHistoricalPrescriptionHistory();}}} disabled={actionBusy}/> I have verified the patient identity before documenting</label></div>}
+      {clinicalPatient&&<div className="clinical-patient-banner"><div><small>HOSPITAL REGISTRATION</small><strong>{patientName(clinicalPatient)}</strong><span>{clinicalPatient.dateOfBirth?"Date of birth: "+clinicalPatient.dateOfBirth:"Date of birth not recorded"}</span></div><span>Patient identity loaded from the selected hospital</span><label className="clinical-identity-confirm"><input type="checkbox" checked={identityConfirmed} onChange={e=>{setIdentityConfirmed(e.target.checked);if(!e.target.checked){setActiveChartSection("consultation");clearHistoricalEncounter();clearHistoricalPrescriptionHistory();}}} disabled={actionBusy}/> I have verified the patient identity before documenting</label></div>}
       <p className="helper-text">Patient identity is retrieved through the hospital-scoped patient API. Do not copy clinical note text into general logs, URLs or support messages.</p>
       {!identityConfirmed&&<p className="inline-status" role="status">Verify the patient identity above to view or edit this encounter note.</p>}
       {identityConfirmed&&<>
-      {canViewHistoricalNotes&&<PatientHistoryTimeline
-        items={patientHistoryItems}
-        totalCount={patientHistoryTotalCount}
-        loading={patientHistoryLoading}
-        loadingMore={patientHistoryLoadingMore}
-        error={patientHistoryError}
-        canRetry={patientHistoryRetryableError && patientHistoryItems.length === 0}
-        onRetry={() => setPatientHistoryRetryVersion(current => current + 1)}
-        onLoadMore={loadMorePatientHistory}
-        canViewNotes={canViewHistoricalNotes}
-        openingNoteId={historicalEncounterLoadingId}
-        currentEncounterId={encounter.id}
-        onViewNote={openHistoricalEncounter}
-        timeZoneId={timeZoneId}
-      />}
-      {canViewHistoricalPrescriptions&&<PatientPrescriptionHistory
-        items={prescriptionHistoryItems}
-        totalCount={prescriptionHistoryTotalCount}
-        loading={prescriptionHistoryLoading}
-        loadingMore={prescriptionHistoryLoadingMore}
-        error={prescriptionHistoryError}
-        canRetry={prescriptionHistoryRetryableError && prescriptionHistoryItems.length === 0}
-        onRetry={() => setPrescriptionHistoryRetryVersion(current => current + 1)}
-        onLoadMore={loadMorePrescriptionHistory}
-        timeZoneId={timeZoneId}
-      />}
-      {canViewHistoricalNotes&&historicalEncounterError&&<p className="inline-error" role="alert">{historicalEncounterError}</p>}
-      {canViewHistoricalNotes&&historicalEncounter&&<HistoricalEncounterNote encounter={historicalEncounter} onClose={clearHistoricalEncounter} timeZoneId={timeZoneId}/>}
-      {(permissions.includes("prescription.read") ||
-        permissions.includes("prescription.manage") ||
-        permissions.includes("prescription.sign") ||
-        permissions.includes("prescription.cancel")) && (
-        <PrescriptionWorkspace
+      <PatientChartNavigation
+        activeSection={activeChartSection}
+        onChange={setActiveChartSection}
+        canViewVisits={canViewHistoricalNotes}
+        canViewPrescriptions={canViewChartPrescriptions}
+      />
+      {activeChartSection==="visits"&&canViewHistoricalNotes&&<section className="patient-chart-section" aria-labelledby="patient-chart-visits-title">
+        <h4 id="patient-chart-visits-title">Visit history</h4>
+        <PatientHistoryTimeline
+          items={patientHistoryItems}
+          totalCount={patientHistoryTotalCount}
+          loading={patientHistoryLoading}
+          loadingMore={patientHistoryLoadingMore}
+          error={patientHistoryError}
+          canRetry={patientHistoryRetryableError && patientHistoryItems.length === 0}
+          onRetry={() => setPatientHistoryRetryVersion(current => current + 1)}
+          onLoadMore={loadMorePatientHistory}
+          canViewNotes={canViewHistoricalNotes}
+          openingNoteId={historicalEncounterLoadingId}
+          currentEncounterId={encounter.id}
+          onViewNote={openHistoricalEncounter}
+          timeZoneId={timeZoneId}
+        />
+        {historicalEncounterError&&<p className="inline-error" role="alert">{historicalEncounterError}</p>}
+        {historicalEncounter&&<HistoricalEncounterNote encounter={historicalEncounter} onClose={clearHistoricalEncounter} timeZoneId={timeZoneId}/>}
+      </section>}
+      {activeChartSection==="prescriptions"&&canViewChartPrescriptions&&<section className="patient-chart-section" aria-labelledby="patient-chart-prescriptions-title">
+        <h4 id="patient-chart-prescriptions-title">Prescriptions</h4>
+        {canOpenPrescriptionWorkspace&&<PrescriptionWorkspace
           key={encounter.id}
           baseUrl={baseUrl}
           accessToken={accessToken}
@@ -607,25 +617,39 @@ export function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,depar
           encounter={encounter}
           permissions={permissions}
           onBusyChange={setBusy}
-        />
-      )}
-      <div className="clinical-note-grid">
-        <div><label htmlFor="clinical-chief">Chief complaint *</label><textarea id="clinical-chief" rows={3} maxLength={500} value={chiefComplaint} onChange={e=>setChiefComplaint(e.target.value)} disabled={!editable||actionBusy}/><small>{chiefComplaint.length}/500</small></div>
-        <div><label htmlFor="clinical-history">History</label><textarea id="clinical-history" rows={4} maxLength={4000} value={history} onChange={e=>setHistory(e.target.value)} disabled={!editable||actionBusy}/><small>{history.length}/4000</small></div>
-        <div><label htmlFor="clinical-examination">Examination</label><textarea id="clinical-examination" rows={4} maxLength={4000} value={examination} onChange={e=>setExamination(e.target.value)} disabled={!editable||actionBusy}/><small>{examination.length}/4000</small></div>
-        <div><label htmlFor="clinical-assessment">Assessment *</label><textarea id="clinical-assessment" rows={3} maxLength={2000} value={assessment} onChange={e=>setAssessment(e.target.value)} disabled={!editable||actionBusy}/><small>{assessment.length}/2000</small></div>
-        <div className="clinical-plan"><label htmlFor="clinical-plan">Plan</label><textarea id="clinical-plan" rows={4} maxLength={4000} value={plan} onChange={e=>setPlan(e.target.value)} disabled={!editable||actionBusy}/><small>{plan.length}/4000</small></div>
-      </div>
-      {editable&&<div className="clinical-actions">{canManageEncounter&&<button type="button" className="clinical-secondary" onClick={saveDraft} disabled={actionBusy}>{actionBusy?"Saving…":"Save draft"}</button>}{canSignEncounter&&<><div className="clinical-sign-action">{signEncounterPrerequisite && <ActionPrerequisiteHint id="clinical-sign-prerequisite">{signEncounterPrerequisite}</ActionPrerequisiteHint>}<button type="button" aria-describedby={signEncounterPrerequisite ? "clinical-sign-prerequisite" : undefined} onClick={signEncounter} disabled={actionBusy||!chiefComplaint.trim()||!assessment.trim()}>Review and sign</button></div></>}</div>}
-      {editable&&<div className="clinical-cancel"><label htmlFor="clinical-cancel-reason">Cancellation reason (required to cancel an unsigned encounter)</label><input id="clinical-cancel-reason" value={cancelReason} maxLength={250} onChange={e=>setCancelReason(e.target.value)} disabled={actionBusy}/><button type="button" className="queue-action-danger" onClick={cancelEncounter} disabled={actionBusy||!cancelReason.trim()}>Cancel encounter</button></div>}
-      {encounter.status==="Signed"&&canManageEncounter&&<div className="clinical-actions"><button type="button" onClick={closeEncounter} disabled={actionBusy}>{actionBusy?"Closing…":"Close encounter"}</button></div>}
-      {(encounter.status==="Signed"||encounter.status==="Closed")&&<div className="amendment-panel">
-        <h4>Amendment history</h4>
-        {encounter.amendments.length>0?encounter.amendments.map(item=><article className="amendment-item" key={item.id}><strong>{item.reason}</strong><p>{item.content}</p><small>Added {formatDateTimeInTimeZone(item.createdAtUtc,timeZoneId)}</small></article>):<p className="inline-status">No amendments have been added.</p>}
-        {canAmendEncounter&&<><label htmlFor="amendment-reason">Amendment reason</label><input id="amendment-reason" value={amendmentReason} maxLength={250} onChange={e=>setAmendmentReason(e.target.value)} disabled={actionBusy}/>
-        <label htmlFor="amendment-content">Addendum / correction</label><textarea id="amendment-content" rows={3} maxLength={4000} value={amendmentContent} onChange={e=>setAmendmentContent(e.target.value)} disabled={actionBusy}/>
-        <button type="button" onClick={addAmendment} disabled={actionBusy||!amendmentReason.trim()||!amendmentContent.trim()}>Add append-only amendment</button></>}
-      </div>}
+        />}
+        {canViewHistoricalPrescriptions&&<PatientPrescriptionHistory
+          items={prescriptionHistoryItems}
+          totalCount={prescriptionHistoryTotalCount}
+          loading={prescriptionHistoryLoading}
+          loadingMore={prescriptionHistoryLoadingMore}
+          error={prescriptionHistoryError}
+          canRetry={prescriptionHistoryRetryableError && prescriptionHistoryItems.length === 0}
+          onRetry={() => setPrescriptionHistoryRetryVersion(current => current + 1)}
+          onLoadMore={loadMorePrescriptionHistory}
+          timeZoneId={timeZoneId}
+        />}
+      </section>}
+      {activeChartSection==="consultation"&&<section className="patient-chart-section" aria-labelledby="patient-chart-consultation-title">
+        <h4 id="patient-chart-consultation-title">Current consultation</h4>
+        <div className="clinical-note-grid">
+          <div><label htmlFor="clinical-chief">Chief complaint *</label><textarea id="clinical-chief" rows={3} maxLength={500} value={chiefComplaint} onChange={e=>setChiefComplaint(e.target.value)} disabled={!editable||actionBusy}/><small>{chiefComplaint.length}/500</small></div>
+          <div><label htmlFor="clinical-history">History</label><textarea id="clinical-history" rows={4} maxLength={4000} value={history} onChange={e=>setHistory(e.target.value)} disabled={!editable||actionBusy}/><small>{history.length}/4000</small></div>
+          <div><label htmlFor="clinical-examination">Examination</label><textarea id="clinical-examination" rows={4} maxLength={4000} value={examination} onChange={e=>setExamination(e.target.value)} disabled={!editable||actionBusy}/><small>{examination.length}/4000</small></div>
+          <div><label htmlFor="clinical-assessment">Assessment *</label><textarea id="clinical-assessment" rows={3} maxLength={2000} value={assessment} onChange={e=>setAssessment(e.target.value)} disabled={!editable||actionBusy}/><small>{assessment.length}/2000</small></div>
+          <div className="clinical-plan"><label htmlFor="clinical-plan">Plan</label><textarea id="clinical-plan" rows={4} maxLength={4000} value={plan} onChange={e=>setPlan(e.target.value)} disabled={!editable||actionBusy}/><small>{plan.length}/4000</small></div>
+        </div>
+        {editable&&<div className="clinical-actions">{canManageEncounter&&<button type="button" className="clinical-secondary" onClick={saveDraft} disabled={actionBusy}>{actionBusy?"Saving…":"Save draft"}</button>}{canSignEncounter&&<><div className="clinical-sign-action">{signEncounterPrerequisite && <ActionPrerequisiteHint id="clinical-sign-prerequisite">{signEncounterPrerequisite}</ActionPrerequisiteHint>}<button type="button" aria-describedby={signEncounterPrerequisite ? "clinical-sign-prerequisite" : undefined} onClick={signEncounter} disabled={actionBusy||!chiefComplaint.trim()||!assessment.trim()}>Review and sign</button></div></>}</div>}
+        {editable&&<div className="clinical-cancel"><label htmlFor="clinical-cancel-reason">Cancellation reason (required to cancel an unsigned encounter)</label><input id="clinical-cancel-reason" value={cancelReason} maxLength={250} onChange={e=>setCancelReason(e.target.value)} disabled={actionBusy}/><button type="button" className="queue-action-danger" onClick={cancelEncounter} disabled={actionBusy||!cancelReason.trim()}>Cancel encounter</button></div>}
+        {encounter.status==="Signed"&&canManageEncounter&&<div className="clinical-actions"><button type="button" onClick={closeEncounter} disabled={actionBusy}>{actionBusy?"Closing…":"Close encounter"}</button></div>}
+        {(encounter.status==="Signed"||encounter.status==="Closed")&&<div className="amendment-panel">
+          <h4>Amendment history</h4>
+          {encounter.amendments.length>0?encounter.amendments.map(item=><article className="amendment-item" key={item.id}><strong>{item.reason}</strong><p>{item.content}</p><small>Added {formatDateTimeInTimeZone(item.createdAtUtc,timeZoneId)}</small></article>):<p className="inline-status">No amendments have been added.</p>}
+          {canAmendEncounter&&<><label htmlFor="amendment-reason">Amendment reason</label><input id="amendment-reason" value={amendmentReason} maxLength={250} onChange={e=>setAmendmentReason(e.target.value)} disabled={actionBusy}/>
+          <label htmlFor="amendment-content">Addendum / correction</label><textarea id="amendment-content" rows={3} maxLength={4000} value={amendmentContent} onChange={e=>setAmendmentContent(e.target.value)} disabled={actionBusy}/>
+          <button type="button" onClick={addAmendment} disabled={actionBusy||!amendmentReason.trim()||!amendmentContent.trim()}>Add append-only amendment</button></>}
+        </div>}
+      </section>}
       </>}
       {actionError&&<p className="inline-error" role="alert">{actionError}</p>}
       {actionSuccess&&<p className="registration-success" role="status">{actionSuccess}</p>}

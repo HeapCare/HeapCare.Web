@@ -344,6 +344,7 @@ describe("ClinicalWorkspace clinical privilege denial", () => {
     );
     expect(screen.getByText("Synthetic Patient")).toBeInTheDocument();
     fireEvent.click(identityConfirmation);
+    fireEvent.click(await screen.findByRole("button", { name: "Visit history" }));
 
     expect(await screen.findByRole("heading", { name: "OPD visit history" })).toBeInTheDocument();
 
@@ -376,6 +377,7 @@ describe("ClinicalWorkspace clinical privilege denial", () => {
     fireEvent.click(screen.getByRole("button", { name: "Refresh clinical queue" }));
     fireEvent.click(await screen.findByRole("button", { name: "Open encounter for queue token 7" }));
     fireEvent.click(await screen.findByLabelText("I have verified the patient identity before documenting"));
+    fireEvent.click(await screen.findByRole("button", { name: "Visit history" }));
 
     expect(await screen.findByRole("heading", { name: "OPD visit history" })).toBeInTheDocument();
     expect(historyMock).toHaveBeenCalledTimes(1);
@@ -389,6 +391,7 @@ describe("ClinicalWorkspace clinical privilege denial", () => {
     expect(historyMock).toHaveBeenCalledTimes(1);
 
     rerender(<ClinicalWorkspace {...props} permissions={initialPermissions} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Visit history" }));
 
     expect(await screen.findByRole("heading", { name: "OPD visit history" })).toBeInTheDocument();
     expect(historyMock).toHaveBeenCalledTimes(2);
@@ -419,6 +422,7 @@ describe("ClinicalWorkspace clinical privilege denial", () => {
     fireEvent.click(screen.getByRole("button", { name: "Refresh clinical queue" }));
     fireEvent.click(await screen.findByRole("button", { name: "Open encounter for queue token 7" }));
     fireEvent.click(await screen.findByLabelText("I have verified the patient identity before documenting"));
+    fireEvent.click(await screen.findByRole("button", { name: "Visit history" }));
 
     const viewButton = await screen.findByRole("button", { name: /View signed note from/ });
     fireEvent.click(viewButton);
@@ -493,6 +497,7 @@ describe("ClinicalWorkspace clinical privilege denial", () => {
     expect(screen.queryByRole("heading", { name: "Prescription history" })).not.toBeInTheDocument();
 
     fireEvent.click(identityConfirmation);
+    fireEvent.click(await screen.findByRole("button", { name: "Prescriptions" }));
 
     expect(await screen.findByRole("heading", { name: "Prescription history" })).toBeInTheDocument();
     expect(await screen.findByText("Synthetic medicine snapshot")).toBeInTheDocument();
@@ -586,6 +591,7 @@ describe("ClinicalWorkspace clinical privilege denial", () => {
     fireEvent.click(screen.getByRole("button", { name: "Refresh clinical queue" }));
     fireEvent.click(await screen.findByRole("button", { name: "Open encounter for queue token 7" }));
     fireEvent.click(await screen.findByLabelText("I have verified the patient identity before documenting"));
+    fireEvent.click(await screen.findByRole("button", { name: "Visit history" }));
     fireEvent.click(await screen.findByRole("button", { name: /View signed note from/ }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(

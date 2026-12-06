@@ -605,14 +605,24 @@ test("staff-assisted OPD journey connects patient registration, walk-in, clinica
   // hospital-local time (Asia/Kolkata), independent of the browser timezone.
   await expect(page.getByText("Started 25 Nov 2026, 2:35 pm")).toBeVisible();
   await assertNoHorizontalOverflow(page);
+  await expect(page.getByRole("navigation", { name: "Patient Chart sections" })).not.toBeVisible();
   await expect(page.getByRole("heading", { name: "OPD visit history" })).not.toBeVisible();
   expect(api.getClinicalHistoryCalls()).toHaveLength(0);
   await page.getByRole("checkbox", { name: /I have verified the patient identity/ }).check();
-  await expect(page.getByRole("heading", { name: "OPD visit history" })).toBeVisible();
+  const chartSections = page.getByRole("navigation", { name: "Patient Chart sections" });
+  await expect(chartSections.getByRole("button", { name: "Current consultation" })).toHaveAttribute("aria-pressed", "true");
+  await expect(chartSections.getByRole("button", { name: "Visit history" })).toBeVisible();
+  // The baseline ClinicalUser intentionally has no prescription permissions.
+  await expect(chartSections.getByRole("button", { name: "Prescriptions" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "OPD visit history" })).not.toBeVisible();
+  await expect(page.getByLabel("Chief complaint *")).toBeVisible();
+  await chartSections.getByRole("button", { name: "Visit history" }).click();
+  await expect(page.getByRole("heading", { name: "Visit history" })).toBeVisible();
   await expect(page.locator(".clinical-history-item")).toContainText("Medicine");
   await expect(page.locator(".clinical-history-item")).toContainText("In progress");
   expect(api.getClinicalHistoryCalls()).toHaveLength(1);
   expect(api.getClinicalHistoryCalls()[0]).toContain("departmentId=" + departmentId);
+  await chartSections.getByRole("button", { name: "Current consultation" }).click();
   await page.getByLabel("Chief complaint *").fill("Intermittent headache");
   await page.getByLabel("Assessment *").fill("Assessment recorded for test journey");
   await page.getByRole("button", { name: "Review and sign" }).click();
@@ -1111,6 +1121,7 @@ test("authenticated workspace controls remain accessible across all persisted te
       await expect(page.getByText("Department: Cardiology")).toBeVisible();
       await page.getByRole("combobox", { name: "Working department" }).selectOption(departmentId);
       await expect(page.getByText("Department: Medicine")).toBeVisible();
+      await expect(primaryNavigation.getByText("My work", { exact: true })).toBeVisible();
 
       const patientJourney = primaryNavigation.locator(".nav-group").filter({
         has: page.getByText("Patient journey", { exact: true })
@@ -1126,7 +1137,6 @@ test("authenticated workspace controls remain accessible across all persisted te
       await expect(patientJourney.getByRole("link", { name: "Register a patient", exact: true })).toBeVisible();
       await expect(patientJourney.getByRole("link", { name: "Appointments", exact: true })).toBeVisible();
       await expect(patientJourney.getByRole("link", { name: "Arrival queue", exact: true })).toBeVisible();
-      await expect(primaryNavigation.getByText("My work", { exact: true })).toBeVisible();
       await expect(primaryNavigation.getByText("Hospital operations", { exact: true })).toBeVisible();
       await expect(primaryNavigation.getByText("Administration", { exact: true })).toBeVisible();
       await expect(primaryNavigation.locator(".nav-group").filter({
@@ -1187,14 +1197,14 @@ test("authenticated workspace controls remain accessible across all persisted te
     }
 
     if (profile.role === "FacilityViewer") {
-      const viewerHospitalOperations = primaryNavigation.locator(".nav-group").filter({
+      const viewerOperations = primaryNavigation.locator(".nav-group").filter({
         has: page.getByText("Hospital operations", { exact: true })
       });
-      const viewerHospitalOperationsToggle = viewerHospitalOperations.getByRole("button", { name: "Hospital operations" });
-      if ((await viewerHospitalOperationsToggle.getAttribute("aria-expanded")) !== "true") {
-        await viewerHospitalOperationsToggle.click();
+      const viewerOperationsToggle = viewerOperations.getByRole("button", { name: "Hospital operations" });
+      if ((await viewerOperationsToggle.getAttribute("aria-expanded")) !== "true") {
+        await viewerOperationsToggle.click();
       }
-      await expect(viewerHospitalOperations.getByRole("link", { name: "Facility and beds", exact: true })).toBeVisible();
+      await expect(viewerOperations.getByRole("link", { name: "Facility and beds", exact: true })).toBeVisible();
       await expect(page.getByRole("link", { name: "Patient desk", exact: true })).toHaveCount(0);
 
       // A hidden navigation item is not enough: direct URLs must also be
@@ -1203,14 +1213,14 @@ test("authenticated workspace controls remain accessible across all persisted te
       await expect(page).toHaveURL(/\/overview#overview$/);
       await expect(page.getByRole("heading", { name: "My work" })).toBeVisible();
       await expect(page.getByRole("link", { name: "Patient desk", exact: true })).toHaveCount(0);
-      const viewerHospitalOperationsAfterRedirect = primaryNavigation.locator(".nav-group").filter({
+      const operationsAfterRedirect = primaryNavigation.locator(".nav-group").filter({
         has: page.getByText("Hospital operations", { exact: true })
       });
-      const viewerHospitalOperationsAfterRedirectToggle = viewerHospitalOperationsAfterRedirect.getByRole("button", { name: "Hospital operations" });
-      if ((await viewerHospitalOperationsAfterRedirectToggle.getAttribute("aria-expanded")) !== "true") {
-        await viewerHospitalOperationsAfterRedirectToggle.click();
+      const operationsAfterRedirectToggle = operationsAfterRedirect.getByRole("button", { name: "Hospital operations" });
+      if ((await operationsAfterRedirectToggle.getAttribute("aria-expanded")) !== "true") {
+        await operationsAfterRedirectToggle.click();
       }
-      await expect(viewerHospitalOperationsAfterRedirect.getByRole("link", { name: "Facility and beds", exact: true })).toBeVisible();
+      await expect(operationsAfterRedirect.getByRole("link", { name: "Facility and beds", exact: true })).toBeVisible();
     }
 
     const main = page.getByRole("main");

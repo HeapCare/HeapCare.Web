@@ -147,3 +147,70 @@
     align-items: center;
   }
 }
+
+
+/* Patient Chart section navigation separates the active consultation from read-only history. */
+.patient-chart-section-navigation {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin: 13px 0 16px;
+  padding: 5px;
+  border: 1px solid #dce8ec;
+  border-radius: 11px;
+  background: #f5f8f9;
+}
+
+.patient-chart-section-navigation button {
+  min-height: 40px;
+  padding: 8px 13px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: #456273;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.patient-chart-section-navigation button:hover {
+  border-color: #cbdde2;
+  background: #fff;
+}
+
+.patient-chart-section-navigation button.patient-chart-section-selected,
+.patient-chart-section-navigation button[aria-pressed="true"] {
+  border-color: #8dcfc6;
+  background: #fff;
+  color: #0b746e;
+  box-shadow: 0 0 0 2px rgba(14, 130, 124, .08);
+}
+
+.patient-chart-section-navigation button:focus-visible {
+  outline: 3px solid #147d8c;
+  outline-offset: 2px;
+}
+
+.patient-chart-section {
+  min-width: 0;
+}
+
+.patient-chart-section > h4 {
+  margin: 0 0 12px;
+  color: #24465b;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+@media (max-width: 520px) {
+  .patient-chart-section-navigation {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+
+  .patient-chart-section-navigation button {
+    width: 100%;
+    text-align: left;
+  }
+}
