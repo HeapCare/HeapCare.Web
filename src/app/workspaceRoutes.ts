@@ -18,6 +18,7 @@ export const WORKSPACE_MODULE_SECTIONS = [
 export type WorkspaceModuleSection = typeof WORKSPACE_MODULE_SECTIONS[number];
 
 export type WorkspaceNavigationGroup =
+  | "my-work"
   | "patient-journey"
   | "clinical-care"
   | "hospital-operations"
@@ -25,9 +26,10 @@ export type WorkspaceNavigationGroup =
   | "platform";
 
 const WORKSPACE_NAVIGATION_GROUP_SECTIONS: Record<WorkspaceNavigationGroup, readonly string[]> = {
+  "my-work": ["overview"],
   "patient-journey": ["reception", "patient-registration", "appointment-management", "queue"],
   "clinical-care": ["clinical", "admissions"],
-  "hospital-operations": ["overview", "billing", "facilities"],
+  "hospital-operations": ["billing", "facilities"],
   administration: ["staff-management", "mrn-policy", "memberships", "roles"],
   platform: ["platform-tenants"]
 };
@@ -48,20 +50,21 @@ export function getWorkspaceNavigationGroupForSection(
 }
 
 const WORKSPACE_SECTION_TITLES: Record<string, string> = {
-  overview: "Hospital workspace",
+  overview: "My work",
+  reception: "Patient desk",
   "staff-management": "Staff and providers",
   "appointment-management": "Appointments",
   appointments: "Appointment booking",
-  queue: "Queue operations",
-  billing: "Billing",
-  facilities: "Facility management",
-  "mrn-policy": "MRN policy administration",
-  memberships: "Membership administration",
+  queue: "Arrival queue",
+  billing: "Billing and payments",
+  facilities: "Facility and beds",
+  "mrn-policy": "Patient identifiers",
+  memberships: "Team access",
   roles: "Roles and permissions",
-  "platform-tenants": "Platform tenant administration",
-  "patient-registration": "Patient registration",
-  admissions: "IPD admission requests",
-  clinical: "Clinical workspace"
+  "platform-tenants": "Tenant lifecycle",
+  "patient-registration": "Register a patient",
+  admissions: "Admission decisions",
+  clinical: "Clinical worklist"
 };
 
 /**

@@ -10,12 +10,16 @@ import {
 } from "./workspaceRoutes";
 
 describe("route-level workspace navigation", () => {
-  it("labels Reception from the active route even when clinical permission is also present", () => {
-    expect(getActiveWorkspaceTitle("reception", true, true)).toBe("Reception workspace");
+  it("labels the patient desk from the active route even when clinical permission is also present", () => {
+    expect(getActiveWorkspaceTitle("reception", true, true)).toBe("Patient desk");
   });
 
-  it("labels the Clinical workspace only when the Clinical route is active", () => {
-    expect(getActiveWorkspaceTitle("clinical", true, true)).toBe("Clinical workspace");
+  it("labels the clinical worklist only when the Clinical route is active", () => {
+    expect(getActiveWorkspaceTitle("clinical", true, true)).toBe("Clinical worklist");
+  });
+
+  it("labels the overview route as My work", () => {
+    expect(getActiveWorkspaceTitle("overview", false, true)).toBe("My work");
   });
 
   it("keeps sign-in and unknown-route fallbacks understandable", () => {
@@ -48,6 +52,7 @@ describe("route-level workspace navigation", () => {
   });
 
   it("resolves the active workspace to one navigation disclosure group", () => {
+    expect(getWorkspaceNavigationGroupForSection("overview")).toBe("my-work");
     expect(getWorkspaceNavigationGroupForSection("reception")).toBe("patient-journey");
     expect(getWorkspaceNavigationGroupForSection("clinical")).toBe("clinical-care");
     expect(getWorkspaceNavigationGroupForSection("billing")).toBe("hospital-operations");
@@ -58,6 +63,8 @@ describe("route-level workspace navigation", () => {
   });
 
   it("opens only the navigation group containing the active workspace by default", () => {
+    expect(isWorkspaceNavigationGroupActive("my-work", "overview")).toBe(true);
+    expect(isWorkspaceNavigationGroupActive("hospital-operations", "overview")).toBe(false);
     expect(isWorkspaceNavigationGroupActive("patient-journey", "reception")).toBe(true);
     expect(isWorkspaceNavigationGroupActive("patient-journey", "appointment-management")).toBe(true);
     expect(isWorkspaceNavigationGroupActive("clinical-care", "admissions")).toBe(true);
