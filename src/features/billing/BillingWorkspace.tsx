@@ -36,7 +36,7 @@ const localBusinessDate=()=>new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolk
 const money=(value:number)=>new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:2}).format(value);
 const errorMessage=(error:unknown)=>error instanceof ApiError?error.message:error instanceof Error?error.message:"The billing request could not be completed.";
 
-export function BillingWorkspace({baseUrl,accessToken,tenantId,hospitalId,hospitalName,departments,departmentsLoading,permissions,preferredDepartmentId,preferredBusinessDate,onDepartmentChange,isActive,handoffVisit=null,onHandoffResolved}:{baseUrl:string;accessToken:string;tenantId:string;hospitalId:string;hospitalName:string;departments:Department[];departmentsLoading:boolean;permissions:string[];preferredDepartmentId:string;preferredBusinessDate?:string;onDepartmentChange:(departmentId:string)=>void;isActive:boolean;handoffVisit?:BillingHandoffTarget|null;onHandoffResolved?:(target:BillingHandoffTarget)=>void}) {
+export function BillingWorkspace({baseUrl,accessToken,tenantId,hospitalId,hospitalName,departments,departmentsLoading,permissions,preferredDepartmentId,preferredBusinessDate,onDepartmentChange,isActive,handoffVisit=null,onHandoffResolved,onBusinessDateChange}:{baseUrl:string;accessToken:string;tenantId:string;hospitalId:string;hospitalName:string;departments:Department[];departmentsLoading:boolean;permissions:string[];preferredDepartmentId:string;preferredBusinessDate?:string;onDepartmentChange:(departmentId:string)=>void;onBusinessDateChange:(businessDate:string)=>void;isActive:boolean;handoffVisit?:BillingHandoffTarget|null;onHandoffResolved?:(target:BillingHandoffTarget)=>void}) {
   const canManageInvoice=permissions.includes("billing.invoice.manage");
   const canReadInvoice=permissions.includes("billing.invoice.read")||canManageInvoice;
   const canManagePayment=permissions.includes("billing.payment.manage");
@@ -412,8 +412,8 @@ export function BillingWorkspace({baseUrl,accessToken,tenantId,hospitalId,hospit
       </ol>
     </div>
       <div className="billing-toolbar">
-        <div><label htmlFor="billing-department">Department</label><select id="billing-department" value={departmentId} disabled={loading||queueLoading} onChange={e=>{setDepartmentId(e.target.value);onDepartmentChange(e.target.value);}}><option value="">Select department</option>{departments.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></div>
-        <div><label htmlFor="billing-date">Business date</label><input id="billing-date" type="date" value={businessDate} disabled={loading||queueLoading} onChange={e=>setBusinessDate(e.target.value)}/></div>
+        <div><label htmlFor="billing-department">Department</label><select id="billing-department" value={departmentId} disabled={loading||queueLoading} onChange={e=>{setDepartmentId(e.target.value);onDepartmentChange(e.target.value);if(handoffVisit)onHandoffResolvedRef.current?.(handoffVisit);}}><option value="">Select department</option>{departments.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></div>
+        <div><label htmlFor="billing-date">Business date</label><input id="billing-date" type="date" value={businessDate} disabled={loading||queueLoading} onChange={e=>{setBusinessDate(e.target.value);onBusinessDateChange(e.target.value);if(handoffVisit)onHandoffResolvedRef.current?.(handoffVisit);}}/></div>
         {visitsPrerequisite && <ActionPrerequisiteHint id="billing-visits-prerequisite">{visitsPrerequisite}</ActionPrerequisiteHint>}<button type="button" aria-describedby={visitsPrerequisite ? "billing-visits-prerequisite" : undefined} onClick={refreshVisits} disabled={!canReadInvoice||!departmentId||queueLoading||loading}>{queueLoading?"Loading visits…":"Load billable visits"}</button>
       </div>
       {error&&<p className="inline-error" role="alert">{error}</p>}
