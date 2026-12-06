@@ -686,9 +686,9 @@ for (const roleCase of persistedRoleBrowserCases) {
       await expect(chartSections.getByRole("button", { name: "Prescriptions" })).toBeVisible();
       await chartSections.getByRole("button", { name: "Visit history" }).click();
       await expect(chartSections.getByRole("button", { name: "Visit history" })).toHaveAttribute("aria-pressed", "true");
-
-      await expect(page.locator("#clinical-chief")).toHaveValue("");
-      await expect(page.getByRole("button", { name: "Review and sign" })).toBeDisabled();
+      // Consultation controls are not mounted while the read-only history section is active.
+      await expect(page.locator("#clinical-chief")).not.toBeVisible();
+      await expect(page.getByRole("button", { name: "Review and sign" })).not.toBeVisible();
       const historyTimeline = page.locator(".clinical-history-panel");
       await expect(historyTimeline.getByRole("heading", { name: "OPD visit history" })).toBeVisible();
       const viewHistoricalNote = historyTimeline.getByRole("button", { name: /View signed note from/ });
@@ -739,6 +739,13 @@ for (const roleCase of persistedRoleBrowserCases) {
       await expect(historicalPanel).toContainText("Synthetic amendment fixture only; not a clinical instruction.");
       await expect(historicalPanel.getByRole("button", { name: /sign|save|amend/i })).toHaveCount(0);
       await expect(historicalPanel.getByRole("button", { name: "Close historical note" })).toBeVisible();
+      await historicalPanel.getByRole("button", { name: "Close historical note" }).click();
+
+      await chartSections.getByRole("button", { name: "Current consultation" }).click();
+      await expect(chartSections.getByRole("button", { name: "Current consultation" })).toHaveAttribute("aria-pressed", "true");
+      await expect(page.locator("#clinical-chief")).toBeVisible();
+      await expect(page.locator("#clinical-chief")).toHaveValue("");
+      await expect(page.getByRole("button", { name: "Review and sign" })).toBeDisabled();
       expect(patientRequests.some(item =>
         item.method === "GET" &&
         item.path.endsWith(
