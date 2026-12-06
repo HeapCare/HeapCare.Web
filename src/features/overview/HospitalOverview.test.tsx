@@ -461,8 +461,9 @@ describe("hospital operations overview", () => {
     expect(within(worklist).queryByText("Token 33")).not.toBeInTheDocument();
     const continueLink = within(worklist).getByRole("link", { name: "Open clinical worklist for token 31" });
     expect(continueLink).toHaveAttribute("href", "#clinical");
+    fireEvent.change(screen.getByLabelText("Business date"), { target: { value: "2026-12-06" } });
     fireEvent.click(continueLink);
-    expect(props.onOpenClinicalWorkItem).toHaveBeenCalledWith("clinical-visit-1", "department-1", expect.any(String));
+    expect(props.onOpenClinicalWorkItem).toHaveBeenCalledWith("clinical-visit-1", "department-1", "2026-12-06");
     expect(within(worklist).getByText(/Confirm patient identity before reviewing chart details/)).toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "Department activity" })).not.toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "Needs your action" })).not.toBeInTheDocument();
