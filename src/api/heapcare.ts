@@ -902,7 +902,12 @@ export interface PendingInvoiceVisit {
   status: string;
   checkedInAtUtc: string;
 }
-export interface PendingInvoiceVisitPage extends Page<PendingInvoiceVisit> {}
+export interface PendingInvoiceVisitPage {
+  items: PendingInvoiceVisit[];
+  page: number;
+  pageSize: number;
+  totalCount: number;
+}
 
 export interface BillingReceipt { receiptNumber:string; invoiceNumber:string; hospitalId:string; patientId:string; amount:number; method:string; reference:string|null; paidAtUtc:string; }
 export interface DailyCollectionReport { businessDate:string; timeZoneId:string; totalCollected:number; byMethod:Record<string,number>; paymentCount:number; }
