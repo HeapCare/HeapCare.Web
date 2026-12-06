@@ -1019,10 +1019,11 @@ function Workspace() {
       setPatientWorkspaceLimitReached(true);
       return;
     }
+    const patientContextChanged = selectedPatient?.id !== patient.id;
     setOpenPatientWorkspaces(activation.patients);
     setPatientWorkspaceLimitReached(false);
     setSelectedPatient(patient);
-    clearPatientWorkflowProgress();
+    if (patientContextChanged) clearPatientWorkflowProgress();
   }
 
   function closePatientWorkspace(patientId: string) {
