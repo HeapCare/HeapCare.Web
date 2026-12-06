@@ -6,6 +6,7 @@ import {
 import type { Appointment, DailyCollectionReport, Department, QueueEntry } from "../../api/heapcare";
 import { getTodayBusinessDate } from "../../utils/businessDate";
 import { getOverviewStartActionGroups } from "./overviewStartActions";
+import { getOverviewQueueTasks } from "./overviewQueueTasks";
 import { getOverviewRoleGuidance } from "./overviewRoleGuidance";
 import { getOverviewSetupRecommendation, type SetupCheck, type SetupCheckState } from "./overviewSetupRecommendation";
 import "./overview.css";
@@ -23,6 +24,7 @@ interface Props {
   canReadAppointments: boolean;
   canPublishAvailability: boolean;
   canReadQueue: boolean;
+  canManageQueue: boolean;
   canReadCollection: boolean;
   canReadBilling: boolean;
   canReadPatients: boolean;
@@ -77,7 +79,7 @@ function displayStatus(status: string): string {
 
 export function HospitalOverview({
   baseUrl, accessToken, tenantId, hospitalId, hospitalName, departments, preferredDepartmentId, onDepartmentChange, timeZoneId,
-  canReadAppointments, canPublishAvailability, canReadQueue, canReadCollection, canReadBilling, canReadPatients, canRegisterPatients, canReadClinical, canOpenAdmissions, canReadStaff, primaryRole,
+  canReadAppointments, canPublishAvailability, canReadQueue, canManageQueue, canReadCollection, canReadBilling, canReadPatients, canRegisterPatients, canReadClinical, canOpenAdmissions, canReadStaff, primaryRole,
   canReadFacilities, canReadIdentifierPolicy, canReadBillingCatalogue, canManageMemberships, isActive = false
 }: Props) {
   const [departmentId, setDepartmentId] = useState("");
@@ -338,10 +340,8 @@ export function HospitalOverview({
   const appointmentPreview = [...appointments]
     .sort((left, right) => Date.parse(left.slotStartsAtUtc) - Date.parse(right.slotStartsAtUtc))
     .slice(0, 5);
-  const queuePreview = queueEntries
-    .filter(entry => ["Waiting", "Called", "InProgress"].includes(entry.status))
-    .sort((left, right) => Date.parse(left.checkedInAtUtc) - Date.parse(right.checkedInAtUtc))
-    .slice(0, 5);
+  const queueTasks = getOverviewQueueTasks(queueEntries, 5);
+  const queuePreview = queueTasks;
 
   const startActionGroups = getOverviewStartActionGroups(primaryRole, {
     canReadPatients,
@@ -430,6 +430,39 @@ export function HospitalOverview({
         <p>{collectionError || (collection ? `${collection.paymentCount.toLocaleString("en-IN")} payments · hospital-wide for the selected date` : "Collection summary is not available")}</p>
       </article>}
     </div>
+
+    {canReadQueue && canManageQueue && <section className="overview-attention-panel" aria-labelledby="overview-attention-title">
+      <div className="overview-attention-heading">
+        <div>
+          <span className="overview-setup-eyebrow">NEEDS YOUR ACTION</span>
+          <h3 id="overview-attention-title">Queue hand-offs</h3>
+          <p>Open queue entries for the selected department. This view uses the queue state returned by the API and does not show patient identity or clinical details.</p>
+        </div>
+        <a href="#queue" aria-label="Open the arrival queue">Open arrival queue</a>
+      </div>
+      {!departmentId
+        ? <p className="overview-work-message">Select a department to review its queue hand-offs.</p>
+        : loading
+          ? <p className="overview-work-message" role="status">Loading queue hand-offs…</p>
+          : queueError
+            ? <p className="overview-work-message inline-error" role="alert">{queueError}</p>
+            : queueTasks.length > 0
+              ? <div className="overview-attention-grid">
+                  {queueTasks.map(task => (
+                    <article className="overview-attention-card" key={task.id}>
+                      <div className="overview-attention-card-heading">
+                        <strong>Token {task.tokenNumber}</strong>
+                        <span>{displayStatus(task.status)}</span>
+                      </div>
+                      <p>{task.nextStep}</p>
+                      <a href="#queue" aria-label={`Open arrival queue for token ${task.tokenNumber}`}>Review queue entry</a>
+                    </article>
+                  ))}
+                </div>
+              : <p className="overview-work-message">No waiting, called or in-progress queue entries appear in the first 50 results.</p>}
+      {departmentId && !loading && !queueError && queueCount !== null &&
+        <small className="overview-attention-footnote">Showing up to 5 active entries from the first 50 queue results · {queueCount.toLocaleString("en-IN")} total queue records. Entries are not assigned to an individual operator in the current API contract.</small>}
+    </section>}
 
     {(canReadAppointments || canReadQueue) && <section className="overview-work-panel" aria-labelledby="overview-work-title">
       <div className="overview-work-heading">

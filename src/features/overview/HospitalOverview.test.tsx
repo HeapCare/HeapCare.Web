@@ -40,6 +40,7 @@ const props = {
   canReadAppointments: true,
   canPublishAvailability: false,
   canReadQueue: true,
+  canManageQueue: true,
   canRegisterPatients: true,
   canReadClinical: true,
   canOpenAdmissions: false,
@@ -388,12 +389,32 @@ describe("hospital operations overview", () => {
     expect(await screen.findByText("Token 14")).toBeInTheDocument();
     expect(await screen.findByText("Waiting")).toBeInTheDocument();
 
+    const attention = screen.getByRole("region", { name: "Needs your action" });
+    expect(within(attention).getByText("Token 14")).toBeInTheDocument();
+    expect(within(attention).getByText("Ready to be called from the arrival queue.")).toBeInTheDocument();
+    expect(within(attention).getByRole("link", { name: "Open arrival queue for token 14" })).toHaveAttribute("href", "#queue");
+
     for (const privateValue of [
       "appointment-secret-id", "queue-secret-id", "patient-secret-id",
       "provider-secret-id", "session-secret-id", "private appointment reason"
     ]) {
       expect(screen.queryByText(privateValue)).not.toBeInTheDocument();
     }
+  });
+
+  it("does not show actionable queue hand-offs to a read-only queue membership", async () => {
+    queue.mockResolvedValue({
+      items: [{
+        id: "queue-entry-1", hospitalId: props.hospitalId, departmentId: "department-1",
+        queueDateLocal: "2026-12-02", tokenNumber: 21, status: "Waiting",
+        checkedInAtUtc: "2026-12-02T04:00:00Z", calledAtUtc: null, startedAtUtc: null, completedAtUtc: null
+      }],
+      page: 1, pageSize: 50, totalCount: 1, totalPages: 1
+    });
+    render(<HospitalOverview {...props} canManageQueue={false} />);
+    await waitFor(() => expect(queue).toHaveBeenCalled());
+    expect(screen.queryByRole("region", { name: "Needs your action" })).not.toBeInTheDocument();
+    expect(await screen.findByRole("region", { name: "Department activity" })).toBeInTheDocument();
   });
 
   it("shows a separate status-only appointment preview for the signed-in clinician's linked staff profile", async () => {
