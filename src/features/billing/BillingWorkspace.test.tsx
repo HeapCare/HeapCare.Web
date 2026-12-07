@@ -619,7 +619,7 @@ describe("BillingWorkspace automatic visit loading", () => {
 
     renderBilling({
       preferredDepartmentId: departmentA.id,
-      permissions: ["billing.invoice.read", "patient.identity.read"],
+      permissions: ["billing.invoice.read", "billing.patient.identity.read"],
       isActive: false
     });
 
@@ -646,7 +646,7 @@ describe("BillingWorkspace automatic visit loading", () => {
     expect(within(invoiceDocument).queryByText("AKL-MRN-000123")).not.toBeInTheDocument();
   });
 
-  it("never requests or renders billing patient identity without patient.identity.read", async () => {
+  it("never requests or renders billing patient identity without billing.patient.identity.read", async () => {
     listQueueMock.mockResolvedValue({
       items: [billableVisit], page: 1, pageSize: 50, totalCount: 1, totalPages: 1
     });
@@ -676,7 +676,7 @@ describe("BillingWorkspace automatic visit loading", () => {
 
     renderBilling({
       preferredDepartmentId: departmentA.id,
-      permissions: ["billing.invoice.manage", "patient.identity.read"],
+      permissions: ["billing.invoice.manage", "billing.patient.identity.read"],
       isActive: false
     });
 
@@ -699,7 +699,7 @@ describe("BillingWorkspace automatic visit loading", () => {
 
     renderBilling({
       preferredDepartmentId: departmentA.id,
-      permissions: ["billing.invoice.read", "patient.identity.read"],
+      permissions: ["billing.invoice.read", "billing.patient.identity.read"],
       isActive: false
     });
 
@@ -722,7 +722,7 @@ describe("BillingWorkspace automatic visit loading", () => {
 
     renderBilling({
       preferredDepartmentId: departmentA.id,
-      permissions: ["billing.invoice.read", "patient.identity.read"],
+      permissions: ["billing.invoice.read", "billing.patient.identity.read"],
       isActive: false
     });
 
