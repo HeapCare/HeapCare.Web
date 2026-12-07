@@ -1948,3 +1948,10 @@ button:not(:disabled):active{transform:translateY(1px)}
 .billing-patient-ledger-table th{font-size:9px;letter-spacing:.4px;text-transform:uppercase;color:#718691;background:#f7fafb}
 .billing-patient-ledger-table td{color:#294b5d}
 @media(max-width:600px){.billing-patient-ledger-heading{flex-direction:column}.billing-patient-ledger-heading>small{text-align:left}.billing-patient-ledger-form{grid-template-columns:1fr}.billing-patient-ledger-form button{width:100%}}
+
+.billing-patient-ledger-pagination{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.billing-patient-ledger-pagination>small{font-size:10px;color:#718691}
+.billing-patient-ledger-pagination>div{display:flex;gap:8px}
+.billing-patient-ledger-pagination button{border:1px solid #d6e1e7;border-radius:7px;background:#fff;color:#31566b;padding:7px 11px;font-size:10px;font-weight:700;cursor:pointer}
+.billing-patient-ledger-pagination button:disabled{opacity:.45;cursor:not-allowed}
+@media(max-width:600px){.billing-patient-ledger-pagination{align-items:flex-start;flex-direction:column}.billing-patient-ledger-pagination>div{width:100%}.billing-patient-ledger-pagination button{flex:1}}
