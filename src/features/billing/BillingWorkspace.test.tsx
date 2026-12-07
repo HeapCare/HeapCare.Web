@@ -208,6 +208,56 @@ describe("BillingWorkspace automatic visit loading", () => {
     });
   });
 
+  it("shows a retryable request error instead of treating catalogue failure as an empty catalogue", async () => {
+    const serviceItem = {
+      id: "service-item-retry",
+      hospitalId: "hospital-1",
+      code: "CONSULT",
+      name: "Consultation",
+      category: "Consultation",
+      unitPrice: 500,
+      isActive: true
+    };
+    listServicesMock
+      .mockRejectedValueOnce(new ApiError("Billing catalogue is temporarily unavailable.", 503))
+      .mockResolvedValueOnce([serviceItem]);
+
+    renderBilling({
+      preferredDepartmentId: departmentA.id,
+      permissions: ["billing.invoice.read", "billing.invoice.manage"]
+    });
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Billing catalogue is temporarily unavailable.");
+    expect(screen.queryByText("No active billing services are available. Ask a billing catalogue administrator to configure services.")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Retry catalogue load" }));
+
+    expect(await screen.findByLabelText("Quantity for Consultation")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(listServicesMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("shows a successful empty state when the catalogue contains only inactive services", async () => {
+    listServicesMock.mockResolvedValue([{
+      id: "service-item-inactive",
+      hospitalId: "hospital-1",
+      code: "OLD",
+      name: "Inactive consultation",
+      category: "Consultation",
+      unitPrice: 500,
+      isActive: false
+    }]);
+
+    renderBilling({
+      preferredDepartmentId: departmentA.id,
+      permissions: ["billing.invoice.read", "billing.invoice.manage"]
+    });
+
+    expect(await screen.findByText("No active billing services are available. Ask a billing catalogue administrator to configure services.")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Quantity for Inactive consultation")).not.toBeInTheDocument();
+    expect(document.querySelector(".billing-service-list")).not.toBeInTheDocument();
+  });
+
   it("does not report an empty billing catalogue while its authorized request is loading", () => {
     listServicesMock.mockReturnValue(new Promise<Awaited<ReturnType<typeof listBillingServiceItems>>>(() => undefined));
     renderBilling({
