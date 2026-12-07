@@ -464,7 +464,9 @@ describe("hospital operations overview", () => {
     const continueLink = within(worklist).getByRole("link", { name: "Open clinical worklist for token 31" });
     expect(continueLink).toHaveAttribute("href", "#clinical");
     fireEvent.change(screen.getByLabelText("Business date"), { target: { value: "2026-12-06" } });
-    fireEvent.click(continueLink);
+    // Changing the date re-renders the hand-off card; query the live link
+    // instead of clicking the detached element captured before the update.
+    fireEvent.click(within(worklist).getByRole("link", { name: "Open clinical worklist for token 31" }));
     expect(props.onOpenClinicalWorkItem).toHaveBeenCalledWith("clinical-visit-1", "department-1", "2026-12-06");
     expect(within(worklist).getByText(/Confirm patient identity before reviewing chart details/)).toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "Department activity" })).not.toBeInTheDocument();
