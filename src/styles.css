@@ -1928,6 +1928,7 @@ button:not(:disabled):active{transform:translateY(1px)}
 
 
 /* Patient-wise billing ledger: scoped identity search and compact, scrollable results. */
+.billing-patient-ledger{background:#fff;border:1px solid #e4ebef;border-radius:14px;padding:20px;box-shadow:0 5px 18px #1c3b4d08}
 .billing-patient-ledger{margin-top:18px;display:grid;gap:14px;min-width:0}
 .billing-patient-ledger-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:14px}
 .billing-patient-ledger-heading>div{display:grid;gap:5px}
