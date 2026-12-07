@@ -982,9 +982,7 @@ for (const roleCase of persistedRoleBrowserCases) {
       const patientIdentityResponsePromise = page.waitForResponse(response => {
         const url = new URL(response.url());
         return url.origin === "http://localhost:8081" &&
-          url.pathname.endsWith("/billing/invoices/" + manifest.billingInvoiceNumber) === false &&
-          url.pathname.endsWith("/billing/invoices/") === false &&
-          url.pathname.includes("/billing/invoices/") &&
+          url.pathname.startsWith(`/api/v1/hospitals/${manifest.hospitalAId}/billing/invoices/`) &&
           url.pathname.endsWith("/patient-identity") &&
           response.request().method() === "GET";
       });
