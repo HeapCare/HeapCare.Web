@@ -50,6 +50,7 @@ export function BillingWorkspace({baseUrl,accessToken,tenantId,hospitalId,hospit
   const [visitsLoaded,setVisitsLoaded]=useState(false);
   const [serviceItems,setServiceItems]=useState<BillingServiceItem[]>([]);
   const [serviceItemsLoading,setServiceItemsLoading]=useState(canReadInvoice);
+  const [serviceItemsError,setServiceItemsError]=useState("");
   const [invoice,setInvoice]=useState<BillingInvoice|null>(null);
   const [quantities,setQuantities]=useState<Record<string,number>>({});
   const [paymentAmount,setPaymentAmount]=useState("");
@@ -98,14 +99,16 @@ export function BillingWorkspace({baseUrl,accessToken,tenantId,hospitalId,hospit
     let active=true;
     if(!canReadInvoice||!hospitalId){
       setServiceItems([]);
+      setServiceItemsError("");
       setServiceItemsLoading(false);
       return ()=>{active=false;};
     }
     setServiceItems([]);
+    setServiceItemsError("");
     setServiceItemsLoading(true);
     listBillingServiceItems(baseUrl,accessToken,tenantId,hospitalId)
       .then(items=>{if(active)setServiceItems(items);})
-      .catch(error=>{if(active){setServiceItems([]);setError(errorMessage(error));}})
+      .catch(error=>{if(active){setServiceItems([]);setServiceItemsError(errorMessage(error));}})
       .finally(()=>{if(active)setServiceItemsLoading(false);});
     return ()=>{active=false;};
   },[baseUrl,accessToken,tenantId,hospitalId,canReadInvoice]);
@@ -209,9 +212,13 @@ export function BillingWorkspace({baseUrl,accessToken,tenantId,hospitalId,hospit
 
   async function refreshCatalogue(){
     setServiceItemsLoading(true);
+    setServiceItemsError("");
     try{
       const items=await listBillingServiceItems(baseUrl,accessToken,tenantId,hospitalId);
       setServiceItems(items);
+    }catch(error){
+      setServiceItems([]);
+      setServiceItemsError(errorMessage(error));
     }finally{
       setServiceItemsLoading(false);
     }
@@ -380,7 +387,7 @@ export function BillingWorkspace({baseUrl,accessToken,tenantId,hospitalId,hospit
 
   const invoicePrerequisite = !selectedQueueEntryId
     ? "Select an eligible OPD visit before issuing an invoice."
-    : serviceItemsLoading
+    : serviceItemsLoading || serviceItemsError
       ? ""
       : activeServiceItems.length === 0
       ? "No active billing services are available. Ask a billing catalogue administrator to configure services."
@@ -431,8 +438,13 @@ export function BillingWorkspace({baseUrl,accessToken,tenantId,hospitalId,hospit
         </div>
         <div className="billing-card">
           <h3>Service catalogue</h3>
-          {serviceItemsLoading?<p className="inline-status" role="status">Loading billing service catalogue…</p>:serviceItems.length===0?<p className="helper-text">No active services are available. Ask a billing catalogue administrator to configure services.</p>:
-            <div className="billing-service-list">{serviceItems.filter(x=>x.isActive).map(item=><div className="billing-service-row" key={item.id}><div><strong>{item.name}</strong><small>{item.code} · {item.category} · {money(item.unitPrice)}</small></div><input aria-label={"Quantity for "+item.name} type="number" min="0" max="100" step="1" value={quantities[item.id]??0} onChange={e=>setQuantities(current=>({...current,[item.id]:Math.max(0,Math.min(100,Number(e.target.value)||0))}))} disabled={!canManageInvoice||!!invoice||loading}/></div>)}</div>}
+          {serviceItemsLoading
+            ? <p className="inline-status" role="status">Loading billing service catalogue…</p>
+            : serviceItemsError
+              ? <div className="billing-catalogue-error"><p className="inline-error" role="alert">The billing service catalogue could not be loaded: {serviceItemsError}</p><button type="button" onClick={refreshCatalogue} disabled={serviceItemsLoading}>Retry catalogue load</button></div>
+              : activeServiceItems.length===0
+                ? <p className="helper-text">No active billing services are available. Ask a billing catalogue administrator to configure services.</p>
+                : <div className="billing-service-list">{activeServiceItems.map(item=><div className="billing-service-row" key={item.id}><div><strong>{item.name}</strong><small>{item.code} · {item.category} · {money(item.unitPrice)}</small></div><input aria-label={"Quantity for "+item.name} type="number" min="0" max="100" step="1" value={quantities[item.id]??0} onChange={e=>setQuantities(current=>({...current,[item.id]:Math.max(0,Math.min(100,Number(e.target.value)||0))}))} disabled={!canManageInvoice||!!invoice||loading}/></div>)}</div>}
           {canManageInvoice&&!invoice&&<>{invoicePrerequisite && <ActionPrerequisiteHint id="billing-invoice-prerequisite">{invoicePrerequisite}</ActionPrerequisiteHint>}<button type="button" aria-describedby={invoicePrerequisite ? "billing-invoice-prerequisite" : undefined} onClick={issueInvoice} disabled={!selectedQueueEntryId||loading||serviceItemsLoading||serviceItems.every(x=>!x.isActive||(quantities[x.id]??0)===0)}>{loading?"Issuing…":"Issue invoice"}</button></>}
         </div>
       </div>
