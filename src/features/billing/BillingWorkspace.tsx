@@ -60,6 +60,9 @@ export function BillingWorkspace({baseUrl,accessToken,tenantId,hospitalId,hospit
   const [payments,setPayments]=useState<BillingPayment[]>([]);
   const [receiptLoadingId,setReceiptLoadingId]=useState("");
   const [dailyReport,setDailyReport]=useState<DailyCollectionReport|null>(null);
+  const [dailyReportLoading,setDailyReportLoading]=useState(false);
+  const [dailyReportError,setDailyReportError]=useState("");
+  const [dailyReportContextKey,setDailyReportContextKey]=useState("");
   const [loading,setLoading]=useState(false);
   const [invoiceLookupLoading,setInvoiceLookupLoading]=useState(false);
   const [error,setError]=useState("");
@@ -79,6 +82,9 @@ export function BillingWorkspace({baseUrl,accessToken,tenantId,hospitalId,hospit
 
   const lastAutoLoadContext=useRef("");
   const queueLoadVersion=useRef(0);
+  const dailyReportRequestVersion=useRef(0);
+  const dailyReportContext=useRef({hospitalId,businessDate});
+  dailyReportContext.current={hospitalId,businessDate};
   const onHandoffResolvedRef=useRef(onHandoffResolved);
   useEffect(()=>{onHandoffResolvedRef.current=onHandoffResolved;},[onHandoffResolved]);
 
@@ -93,6 +99,14 @@ export function BillingWorkspace({baseUrl,accessToken,tenantId,hospitalId,hospit
   useEffect(()=>{
     if(preferredBusinessDate&&preferredBusinessDate!==businessDate)setBusinessDate(preferredBusinessDate);
   },[preferredBusinessDate,businessDate]);
+
+  useEffect(()=>{
+    dailyReportRequestVersion.current+=1;
+    setDailyReport(null);
+    setDailyReportContextKey("");
+    setDailyReportError("");
+    setDailyReportLoading(false);
+  },[hospitalId,businessDate]);
 
   useEffect(()=>{
     let active=true;
@@ -266,10 +280,30 @@ export function BillingWorkspace({baseUrl,accessToken,tenantId,hospitalId,hospit
 
   async function loadDailyReport(){
     if(!canReadReport)return;
-    setLoading(true);setError("");
-    try{setDailyReport(await getDailyCollectionReport(baseUrl,accessToken,tenantId,hospitalId,businessDate,"Asia/Kolkata"));}
-    catch(error){setError(errorMessage(error));}
-    finally{setLoading(false);}
+    const requestVersion=++dailyReportRequestVersion.current;
+    const requestedContext={hospitalId,businessDate};
+    const timeZoneId="Asia/Kolkata";
+    setDailyReport(null);
+    setDailyReportContextKey("");
+    setDailyReportError("");
+    setDailyReportLoading(true);
+    try{
+      const report=await getDailyCollectionReport(baseUrl,accessToken,tenantId,requestedContext.hospitalId,requestedContext.businessDate,timeZoneId);
+      const currentContext=dailyReportContext.current;
+      if(requestVersion!==dailyReportRequestVersion.current||
+        currentContext.hospitalId!==requestedContext.hospitalId||
+        currentContext.businessDate!==requestedContext.businessDate)return;
+      if(report.businessDate!==requestedContext.businessDate||report.timeZoneId!==timeZoneId){
+        setDailyReportError("The collection report did not match the selected business date and hospital time zone. Reload the report.");
+        return;
+      }
+      setDailyReport(report);
+      setDailyReportContextKey(`${requestedContext.hospitalId}:${requestedContext.businessDate}:${timeZoneId}`);
+    }catch(error){
+      if(requestVersion===dailyReportRequestVersion.current)setDailyReportError(errorMessage(error));
+    }finally{
+      if(requestVersion===dailyReportRequestVersion.current)setDailyReportLoading(false);
+    }
   }
 
   const eligibleSelected=queueEntries.find(x=>x.id===selectedQueueEntryId);
@@ -492,8 +526,9 @@ export function BillingWorkspace({baseUrl,accessToken,tenantId,hospitalId,hospit
     </div>
     {canReadReport&&<div className="billing-report">
       <div><label>DAILY COLLECTION</label><h3>Collection summary</h3></div>
-      <button type="button" onClick={loadDailyReport} disabled={loading}>{loading?"Loading…":"Load daily report"}</button>
-      {dailyReport&&<div className="billing-report-summary"><div><small>Total collected</small><strong>{money(dailyReport.totalCollected)}</strong></div><div><small>Payments</small><strong>{dailyReport.paymentCount}</strong></div>{Object.entries(dailyReport.byMethod).map(([method,total])=><div key={method}><small>{method}</small><strong>{money(total)}</strong></div>)}</div>}
+      <button type="button" onClick={loadDailyReport} disabled={loading||dailyReportLoading}>{dailyReportLoading?"Loading…":"Load daily report"}</button>
+      {dailyReportError&&<p className="inline-error" role="alert">{dailyReportError}</p>}
+      {dailyReport&&dailyReportContextKey===`${hospitalId}:${businessDate}:Asia/Kolkata`&&<div className="billing-report-summary"><div><small>Total collected</small><strong>{money(dailyReport.totalCollected)}</strong></div><div><small>Payments</small><strong>{dailyReport.paymentCount}</strong></div>{Object.entries(dailyReport.byMethod).map(([method,total])=><div key={method}><small>{method}</small><strong>{money(total)}</strong></div>)}</div>}
     </div>}
   </section>;
 }
