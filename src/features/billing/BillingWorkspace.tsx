@@ -14,8 +14,10 @@ import {
   listBillingServiceItems,
   listQueue,
   recordBillingPayment,
+  searchBillingPatientLedger,
   type BillingInvoice,
   type BillingInvoicePatientIdentity,
+  type BillingPatientLedgerPage,
   type BillingPayment,
   type BillingReceipt,
   type BillingServiceItem,
@@ -73,6 +75,12 @@ export function BillingWorkspace({baseUrl,accessToken,tenantId,hospitalId,hospit
   const [dailyReportError,setDailyReportError]=useState("");
   const dailyReportRequestVersion=useRef(0);
   const dailyReportContextKey=`${tenantId}:${hospitalId}:${businessDate}`;
+  const [patientLedgerSearchText,setPatientLedgerSearchText]=useState("");
+  const [patientLedgerPage,setPatientLedgerPage]=useState<{contextKey:string;page:BillingPatientLedgerPage}|null>(null);
+  const [patientLedgerLoading,setPatientLedgerLoading]=useState(false);
+  const [patientLedgerError,setPatientLedgerError]=useState("");
+  const patientLedgerRequestVersion=useRef(0);
+  const patientLedgerContextKey=`${tenantId}:${hospitalId}:${departmentId}`;
   const [loading,setLoading]=useState(false);
   const [invoiceLookupLoading,setInvoiceLookupLoading]=useState(false);
   const [error,setError]=useState("");
@@ -113,6 +121,13 @@ export function BillingWorkspace({baseUrl,accessToken,tenantId,hospitalId,hospit
     setDailyReportError("");
     setDailyReportLoading(false);
   },[tenantId,hospitalId,businessDate,canReadReport]);
+
+  useEffect(()=>{
+    patientLedgerRequestVersion.current++;
+    setPatientLedgerPage(null);
+    setPatientLedgerError("");
+    setPatientLedgerLoading(false);
+  },[tenantId,hospitalId,departmentId,canReadInvoicePatientIdentity]);
 
   useEffect(()=>{
     let active=true;
@@ -332,6 +347,41 @@ export function BillingWorkspace({baseUrl,accessToken,tenantId,hospitalId,hospit
     }finally{
       if(requestVersion===dailyReportRequestVersion.current)setDailyReportLoading(false);
     }
+  }
+
+  async function loadPatientLedgerPage(searchValue:string,pageNumber:number){
+    if(!canReadInvoicePatientIdentity||!departmentId)return;
+    const searchText=searchValue.trim();
+    if(searchText.length<3){
+      setPatientLedgerPage(null);
+      setPatientLedgerError("Enter at least three characters to search the patient ledger.");
+      return;
+    }
+    const requestVersion=++patientLedgerRequestVersion.current;
+    const requestContextKey=patientLedgerContextKey;
+    setPatientLedgerLoading(true);
+    setPatientLedgerError("");
+    try{
+      const page=await searchBillingPatientLedger(
+        baseUrl,accessToken,tenantId,hospitalId,
+        {searchText,departmentId,page:pageNumber,pageSize:25}
+      );
+      if(requestVersion===patientLedgerRequestVersion.current){
+        setPatientLedgerPage({contextKey:requestContextKey,page});
+      }
+    }catch{
+      if(requestVersion===patientLedgerRequestVersion.current){
+        setPatientLedgerPage(null);
+        setPatientLedgerError("Patient billing ledger is unavailable for your current Hospital/Department access.");
+      }
+    }finally{
+      if(requestVersion===patientLedgerRequestVersion.current)setPatientLedgerLoading(false);
+    }
+  }
+
+  async function searchPatientLedger(event:FormEvent<HTMLFormElement>){
+    event.preventDefault();
+    await loadPatientLedgerPage(patientLedgerSearchText,1);
   }
 
   const eligibleSelected=queueEntries.find(x=>x.id===selectedQueueEntryId);
@@ -574,6 +624,65 @@ export function BillingWorkspace({baseUrl,accessToken,tenantId,hospitalId,hospit
         </div>}
       </div>}
     </div>
+    {canReadInvoicePatientIdentity&&<section className="billing-patient-ledger" aria-label="Patient-wise billing ledger">
+      <div className="billing-patient-ledger-heading">
+        <div>
+          <label>SCOPED PATIENT SEARCH</label>
+          <h3>Patient-wise billing ledger</h3>
+          <p>Search by patient name prefix or exact hospital MRN within the selected department.</p>
+        </div>
+        <small>{hospitalName || "Selected hospital"} · {selectedDepartmentName || "Select department"}</small>
+      </div>
+      <form className="billing-patient-ledger-form" onSubmit={searchPatientLedger}>
+        <div>
+          <label htmlFor="billing-patient-ledger-search">Patient name prefix or exact hospital MRN</label>
+          <input
+            id="billing-patient-ledger-search"
+            value={patientLedgerSearchText}
+            onChange={event=>{patientLedgerRequestVersion.current++;setPatientLedgerLoading(false);setPatientLedgerSearchText(event.target.value);setPatientLedgerPage(null);setPatientLedgerError("");}}
+            maxLength={100}
+            autoComplete="off"
+            placeholder="Enter at least 3 characters"
+          />
+        </div>
+        <button type="submit" disabled={!departmentId||patientLedgerLoading||patientLedgerSearchText.trim().length<3}>
+          {patientLedgerLoading?"Searching…":"Search ledger"}
+        </button>
+      </form>
+      <p className="helper-text">Results are limited to this hospital and the selected department. Names use prefix matching; MRNs use exact matching. Maximum 25 rows per page.</p>
+      {patientLedgerError&&<p className="inline-error" role="alert">{patientLedgerError}</p>}
+      {patientLedgerLoading&&<p className="inline-status" role="status">Searching the authorized patient ledger…</p>}
+      {!patientLedgerLoading&&patientLedgerPage?.contextKey===patientLedgerContextKey&&(
+        <div className="billing-patient-ledger-results" role="region" aria-label="Patient billing ledger results">
+          {patientLedgerPage.page.items.length===0
+            ? <p className="helper-text">No matching invoices were found in this Department.</p>
+            : <div className="billing-patient-ledger-table-wrap">
+                <table className="billing-patient-ledger-table">
+                  <thead><tr><th>Patient</th><th>Hospital MRN</th><th>Invoice</th><th>Issued</th><th>Status</th><th>Subtotal</th><th>Paid</th><th>Balance</th></tr></thead>
+                  <tbody>{patientLedgerPage.page.items.map((item,index)=>(
+                    <tr key={item.invoiceNumber+":"+index}>
+                      <td>{item.patientName}</td>
+                      <td>{item.medicalRecordNumber||"Not assigned"}</td>
+                      <td>{item.invoiceNumber}</td>
+                      <td>{new Date(item.issuedAtUtc).toLocaleDateString("en-IN",{dateStyle:"medium",timeZone:"Asia/Kolkata"})}</td>
+                      <td>{item.status}</td>
+                      <td>{money(item.subtotal)}</td>
+                      <td>{money(item.amountPaid)}</td>
+                      <td>{money(item.balanceDue)}</td>
+                    </tr>
+                  ))}</tbody>
+                </table>
+              </div>}
+          <div className="billing-patient-ledger-pagination">
+            <small>Showing {patientLedgerPage.page.items.length} of {patientLedgerPage.page.totalCount} matching ledger rows · Page {patientLedgerPage.page.page} of {Math.max(1,Math.ceil(patientLedgerPage.page.totalCount/patientLedgerPage.page.pageSize))}</small>
+            <div>
+              <button type="button" onClick={()=>void loadPatientLedgerPage(patientLedgerSearchText,patientLedgerPage.page.page-1)} disabled={patientLedgerLoading||patientLedgerPage.page.page<=1}>Previous</button>
+              <button type="button" onClick={()=>void loadPatientLedgerPage(patientLedgerSearchText,patientLedgerPage.page.page+1)} disabled={patientLedgerLoading||patientLedgerPage.page.page*patientLedgerPage.page.pageSize>=patientLedgerPage.page.totalCount}>Next</button>
+            </div>
+          </div>
+        </div>
+      )}
+    </section>}
     {canReadReport&&<div className="billing-report">
       <div><label>DAILY COLLECTION</label><h3>Collection summary</h3><small>Business date: {businessDate}</small></div>
       <button type="button" onClick={loadDailyReport} disabled={dailyReportLoading}>{dailyReportLoading?"Loading…":"Load daily report"}</button>

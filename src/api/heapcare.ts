@@ -902,6 +902,28 @@ export interface BillingInvoicePatientIdentity {
   patientName: string;
   medicalRecordNumber: string | null;
 }
+export interface BillingPatientLedgerSearchInput {
+  searchText: string;
+  departmentId: string | null;
+  page: number;
+  pageSize: number;
+}
+export interface BillingPatientLedgerEntry {
+  patientName: string;
+  medicalRecordNumber: string | null;
+  invoiceNumber: string;
+  issuedAtUtc: string;
+  status: string;
+  subtotal: number;
+  amountPaid: number;
+  balanceDue: number;
+}
+export interface BillingPatientLedgerPage {
+  items: BillingPatientLedgerEntry[];
+  page: number;
+  pageSize: number;
+  totalCount: number;
+}
 export interface BillingPayment { id:string; invoiceId:string; receiptNumber:string; amount:number; method:string; reference:string|null; paidAtUtc:string; }
 export interface PendingInvoiceVisit {
   tokenNumber: number;
@@ -972,6 +994,22 @@ export function getBillingInvoicePatientIdentity(
     `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/billing/invoices/${encodeURIComponent(invoiceId)}/patient-identity`,
     accessToken,
     tenantId
+  );
+}
+
+export function searchBillingPatientLedger(
+  baseUrl: string,
+  accessToken: string,
+  tenantId: string,
+  hospitalId: string,
+  input: BillingPatientLedgerSearchInput
+): Promise<BillingPatientLedgerPage> {
+  return postJson(
+    baseUrl,
+    `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/billing/patient-ledger/search`,
+    accessToken,
+    tenantId,
+    input
   );
 }
 
