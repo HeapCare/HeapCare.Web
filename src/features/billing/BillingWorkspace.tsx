@@ -624,7 +624,7 @@ export function BillingWorkspace({baseUrl,accessToken,tenantId,hospitalId,hospit
         </div>}
       </div>}
     </div>
-    {canReadInvoicePatientIdentity&&<section className="billing-patient-ledger billing-report" aria-label="Patient-wise billing ledger">
+    {canReadInvoicePatientIdentity&&<section className="billing-patient-ledger" aria-label="Patient-wise billing ledger">
       <div className="billing-patient-ledger-heading">
         <div>
           <label>SCOPED PATIENT SEARCH</label>
