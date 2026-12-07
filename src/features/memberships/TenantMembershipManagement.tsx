@@ -243,10 +243,15 @@ function scopeTypesForRole(
   existingScopes: OrganizationScope[] = []
 ): OrganizationScope["scopeType"][] {
   if (roleCode !== "HospitalAdmin") return allowedScopeTypes;
-  return ["Hospital", ...existingScopes
-    .map(scope => scope.scopeType)
-    .filter(scopeType => scopeType !== "Hospital")]
-    .filter((scopeType, index, all) => all.indexOf(scopeType) === index);
+  const hospitalAdminScopeTypes: OrganizationScope["scopeType"][] = [
+    "Hospital",
+    ...existingScopes
+      .map(scope => scope.scopeType)
+      .filter(scopeType => scopeType !== "Hospital")
+  ];
+  return hospitalAdminScopeTypes.filter(
+    (scopeType, index, all) => all.indexOf(scopeType) === index
+  );
 }
 
 function defaultScopesForRole(
