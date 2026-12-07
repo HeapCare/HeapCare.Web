@@ -896,6 +896,12 @@ export interface BillingInvoice {
   id:string; hospitalId:string; queueEntryId:string; patientId:string; invoiceNumber:string;
   issuedAtUtc:string; status:"Issued"|"PartiallyPaid"|"Paid"|string; subtotal:number; amountPaid:number; balanceDue:number; lines:InvoiceLine[];
 }
+
+/** Minimum-necessary billing identity. DOB and other patient/chart fields are not returned. */
+export interface BillingInvoicePatientIdentity {
+  patientName: string;
+  medicalRecordNumber: string | null;
+}
 export interface BillingPayment { id:string; invoiceId:string; receiptNumber:string; amount:number; method:string; reference:string|null; paidAtUtc:string; }
 export interface PendingInvoiceVisit {
   tokenNumber: number;
@@ -952,6 +958,21 @@ export function listPendingInvoiceVisits(
 
 export function getInvoiceForVisit(baseUrl:string,accessToken:string,tenantId:string,hospitalId:string,queueEntryId:string):Promise<BillingInvoice> {
   return getJson(baseUrl,`/api/v1/hospitals/${encodeURIComponent(hospitalId)}/billing/visits/${encodeURIComponent(queueEntryId)}/invoice`,accessToken,tenantId);
+}
+
+export function getBillingInvoicePatientIdentity(
+  baseUrl: string,
+  accessToken: string,
+  tenantId: string,
+  hospitalId: string,
+  invoiceId: string
+): Promise<BillingInvoicePatientIdentity> {
+  return getJson(
+    baseUrl,
+    `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/billing/invoices/${encodeURIComponent(invoiceId)}/patient-identity`,
+    accessToken,
+    tenantId
+  );
 }
 
 export function createBillingInvoice(baseUrl:string,accessToken:string,tenantId:string,hospitalId:string,input:{queueEntryId:string;lines:InvoiceLineInput[]}):Promise<BillingInvoice> {

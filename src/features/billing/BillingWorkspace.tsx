@@ -6,6 +6,7 @@ import {
   ApiError,
   createBillingInvoice,
   createBillingServiceItem,
+  getBillingInvoicePatientIdentity,
   getBillingReceipt,
   getDailyCollectionReport,
   getInvoiceForVisit,
@@ -14,6 +15,7 @@ import {
   listQueue,
   recordBillingPayment,
   type BillingInvoice,
+  type BillingInvoicePatientIdentity,
   type BillingPayment,
   type BillingReceipt,
   type BillingServiceItem,
@@ -39,6 +41,7 @@ const errorMessage=(error:unknown)=>error instanceof ApiError?error.message:erro
 export function BillingWorkspace({baseUrl,accessToken,tenantId,hospitalId,hospitalName,departments,departmentsLoading,permissions,preferredDepartmentId,preferredBusinessDate,onDepartmentChange,isActive,handoffVisit=null,onHandoffResolved,onBusinessDateChange}:{baseUrl:string;accessToken:string;tenantId:string;hospitalId:string;hospitalName:string;departments:Department[];departmentsLoading:boolean;permissions:string[];preferredDepartmentId:string;preferredBusinessDate?:string;onDepartmentChange:(departmentId:string)=>void;onBusinessDateChange:(businessDate:string)=>void;isActive:boolean;handoffVisit?:BillingHandoffTarget|null;onHandoffResolved?:(target:BillingHandoffTarget)=>void}) {
   const canManageInvoice=permissions.includes("billing.invoice.manage");
   const canReadInvoice=permissions.includes("billing.invoice.read")||canManageInvoice;
+  const canReadInvoicePatientIdentity=permissions.includes("billing.invoice.read")&&permissions.includes("billing.patient.identity.read");
   const canManagePayment=permissions.includes("billing.payment.manage");
   const canManageCatalogue=permissions.includes("billing.catalogue.manage");
   const canReadReport=permissions.includes("billing.report.read");
@@ -52,6 +55,11 @@ export function BillingWorkspace({baseUrl,accessToken,tenantId,hospitalId,hospit
   const [serviceItemsLoading,setServiceItemsLoading]=useState(canReadInvoice);
   const [serviceItemsError,setServiceItemsError]=useState("");
   const [invoice,setInvoice]=useState<BillingInvoice|null>(null);
+  const [invoicePatientIdentity,setInvoicePatientIdentity]=useState<{
+    contextKey:string;
+    status:"loading"|"loaded"|"unavailable";
+    value?:BillingInvoicePatientIdentity;
+  }|null>(null);
   const [quantities,setQuantities]=useState<Record<string,number>>({});
   const [paymentAmount,setPaymentAmount]=useState("");
   const [paymentMethod,setPaymentMethod]=useState("Cash");
@@ -163,6 +171,31 @@ export function BillingWorkspace({baseUrl,accessToken,tenantId,hospitalId,hospit
       .finally(()=>{if(active){setLoading(false);setInvoiceLookupLoading(false);}});
     return ()=>{active=false;};
   },[baseUrl,accessToken,tenantId,hospitalId,selectedQueueEntryId,canReadInvoice]);
+
+  const invoiceIdentityContextKey=invoice
+    ? `${tenantId}:${hospitalId}:${invoice.id}`
+    : "";
+
+  useEffect(()=>{
+    let active=true;
+    if(!invoice||!canReadInvoicePatientIdentity){
+      setInvoicePatientIdentity(null);
+      return ()=>{active=false;};
+    }
+
+    const contextKey=`${tenantId}:${hospitalId}:${invoice.id}`;
+    setInvoicePatientIdentity({contextKey,status:"loading"});
+    getBillingInvoicePatientIdentity(baseUrl,accessToken,tenantId,hospitalId,invoice.id)
+      .then(value=>{
+        if(active)setInvoicePatientIdentity({contextKey,status:"loaded",value});
+      })
+      .catch(()=>{
+        // Keep all authorization and existence failures non-disclosing in the UI.
+        if(active)setInvoicePatientIdentity({contextKey,status:"unavailable"});
+      });
+
+    return ()=>{active=false;};
+  },[baseUrl,accessToken,tenantId,hospitalId,invoice?.id,canReadInvoicePatientIdentity]);
 
   const refreshVisits=useCallback(async()=>{
     if(!canReadInvoice){
@@ -471,6 +504,23 @@ export function BillingWorkspace({baseUrl,accessToken,tenantId,hospitalId,hospit
         </div>
       </div>
       {canManageCatalogue&&<details className="billing-catalogue"><summary>Manage service catalogue</summary><form onSubmit={createService} className="billing-toolbar"><div><label htmlFor="billing-service-code">Service code</label><input id="billing-service-code" value={serviceCode} onChange={e=>setServiceCode(e.target.value)} maxLength={40} required/></div><div><label htmlFor="billing-service-name">Service name</label><input id="billing-service-name" value={serviceName} onChange={e=>setServiceName(e.target.value)} maxLength={160} required/></div><div><label htmlFor="billing-service-category">Category</label><input id="billing-service-category" value={serviceCategory} onChange={e=>setServiceCategory(e.target.value)} maxLength={80} required/></div><div><label htmlFor="billing-service-price">Unit price (INR)</label><input id="billing-service-price" type="number" min="0" step="0.01" value={servicePrice} onChange={e=>setServicePrice(e.target.value)} required/></div><button type="submit" disabled={loading}>Add service</button></form></details>}
+      {invoice&&canReadInvoicePatientIdentity&&<section className="billing-patient-identity" aria-label="Authorized patient identity">
+        <div className="billing-patient-identity-heading">
+          <div>
+            <span>MINIMUM-NECESSARY BILLING VIEW</span>
+            <h3>Patient identity</h3>
+          </div>
+          <small>Selected hospital only</small>
+        </div>
+        {!invoicePatientIdentity||invoicePatientIdentity.contextKey!==invoiceIdentityContextKey||invoicePatientIdentity.status==="loading"
+          ? <p className="inline-status" role="status">Loading authorized patient identity…</p>
+          : invoicePatientIdentity.status==="unavailable"||!invoicePatientIdentity.value
+            ? <p className="helper-text" role="status">Patient identity is unavailable for this invoice in your current access scope.</p>
+            : <div className="billing-patient-identity-values">
+                <div><span>Patient name</span><strong>{invoicePatientIdentity.value.patientName}</strong></div>
+                <div><span>Hospital MRN</span><strong>{invoicePatientIdentity.value.medicalRecordNumber||"Not assigned"}</strong></div>
+              </div>}
+      </section>}
       {invoice&&<div className="billing-invoice">
         <div className="billing-document-header">
           <div>

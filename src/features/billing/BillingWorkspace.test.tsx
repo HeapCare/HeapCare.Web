@@ -1,20 +1,21 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ComponentProps } from "react";
-import { ApiError, createBillingInvoice, getBillingReceipt, getDailyCollectionReport, getInvoiceForVisit, listBillingPayments, listBillingServiceItems, listQueue } from "../../api/heapcare";
-import type { BillingInvoice, BillingPayment, BillingReceipt, DailyCollectionReport, Department, QueueEntry } from "../../api/heapcare";
+import { ApiError, createBillingInvoice, getBillingInvoicePatientIdentity, getBillingReceipt, getDailyCollectionReport, getInvoiceForVisit, listBillingPayments, listBillingServiceItems, listQueue } from "../../api/heapcare";
+import type { BillingInvoice, BillingInvoicePatientIdentity, BillingPayment, BillingReceipt, DailyCollectionReport, Department, QueueEntry } from "../../api/heapcare";
 import { BillingWorkspace } from "./BillingWorkspace";
 
 vi.mock("../../api/heapcare", () => ({
   ApiError: class ApiError extends Error {
     status: number;
-    constructor(message: string, status: number) {
-      super(message);
+    constructor(status: number) {
+      super("The API request could not be completed.");
       this.status = status;
     }
   },
   createBillingInvoice: vi.fn(),
   createBillingServiceItem: vi.fn(),
+  getBillingInvoicePatientIdentity: vi.fn(),
   getBillingReceipt: vi.fn(),
   getDailyCollectionReport: vi.fn(),
   getInvoiceForVisit: vi.fn(),
@@ -40,6 +41,7 @@ const departmentB: Department = {
 const listQueueMock = vi.mocked(listQueue);
 const listServicesMock = vi.mocked(listBillingServiceItems);
 const getInvoiceMock = vi.mocked(getInvoiceForVisit);
+const getInvoicePatientIdentityMock = vi.mocked(getBillingInvoicePatientIdentity);
 const createInvoiceMock = vi.mocked(createBillingInvoice);
 const listPaymentsMock = vi.mocked(listBillingPayments);
 const getReceiptMock = vi.mocked(getBillingReceipt);
@@ -60,6 +62,10 @@ const operationalInvoice: BillingInvoice = {
     id: "line-1", serviceCode: "CONSULT", description: "Consultation",
     quantity: 1, unitPrice: 1500, lineTotal: 1500
   }]
+};
+const billingInvoicePatientIdentity: BillingInvoicePatientIdentity = {
+  patientName: "Asha Meera Patil",
+  medicalRecordNumber: "AKL-MRN-000123"
 };
 const operationalPayment: BillingPayment = {
   id: "payment-1", invoiceId: operationalInvoice.id, receiptNumber: "RCP-20261130-0001",
@@ -96,6 +102,7 @@ describe("BillingWorkspace automatic visit loading", () => {
     vi.resetAllMocks();
     listServicesMock.mockResolvedValue([]);
     getInvoiceMock.mockResolvedValue(operationalInvoice);
+    getInvoicePatientIdentityMock.mockResolvedValue(billingInvoicePatientIdentity);
     listPaymentsMock.mockResolvedValue([]);
     getReceiptMock.mockResolvedValue(operationalReceipt);
     dailyReportMock.mockResolvedValue({ businessDate: "2026-12-06", timeZoneId: "Asia/Kolkata", totalCollected: 1250, byMethod: { Cash: 500, UPI: 750 }, paymentCount: 2 });
@@ -603,6 +610,134 @@ describe("BillingWorkspace automatic visit loading", () => {
     expect(within(journey).getByText(/Balance due ₹1,000/)).toBeInTheDocument();
     expect(screen.queryByText(operationalInvoice.patientId)).not.toBeInTheDocument();
     expect(screen.queryByText(operationalReceipt.patientId)).not.toBeInTheDocument();
+  });
+
+  it("shows only Name and the selected-Hospital MRN when both permissions are present", async () => {
+    listQueueMock.mockResolvedValue({
+      items: [billableVisit], page: 1, pageSize: 50, totalCount: 1, totalPages: 1
+    });
+
+    renderBilling({
+      preferredDepartmentId: departmentA.id,
+      permissions: ["billing.invoice.read", "billing.patient.identity.read"],
+      isActive: false
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Load billable visits" }));
+    fireEvent.change(await screen.findByLabelText("In-progress or completed visit"), {
+      target: { value: billableVisit.id }
+    });
+
+    expect(await screen.findByText("Asha Meera Patil")).toBeInTheDocument();
+    expect(screen.getByText("AKL-MRN-000123")).toBeInTheDocument();
+    expect(screen.queryByText("1990-01-02")).not.toBeInTheDocument();
+    expect(getInvoicePatientIdentityMock).toHaveBeenCalledWith(
+      "https://api.heapcare.test",
+      "test-access-token",
+      "tenant-1",
+      "hospital-1",
+      operationalInvoice.id
+    );
+
+    const identityPanel = screen.getByRole("region", { name: "Authorized patient identity" });
+    const invoiceDocument = document.querySelector(".billing-invoice") as HTMLElement;
+    expect(identityPanel).toBeInTheDocument();
+    expect(within(invoiceDocument).queryByText("Asha Meera Patil")).not.toBeInTheDocument();
+    expect(within(invoiceDocument).queryByText("AKL-MRN-000123")).not.toBeInTheDocument();
+  });
+
+  it("never requests or renders billing patient identity without billing.patient.identity.read", async () => {
+    listQueueMock.mockResolvedValue({
+      items: [billableVisit], page: 1, pageSize: 50, totalCount: 1, totalPages: 1
+    });
+
+    renderBilling({
+      preferredDepartmentId: departmentA.id,
+      permissions: ["billing.invoice.read"],
+      isActive: false
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Load billable visits" }));
+    fireEvent.change(await screen.findByLabelText("In-progress or completed visit"), {
+      target: { value: billableVisit.id }
+    });
+
+    expect(await screen.findByRole("heading", { name: operationalInvoice.invoiceNumber })).toBeInTheDocument();
+    expect(getInvoicePatientIdentityMock).not.toHaveBeenCalled();
+    expect(screen.queryByRole("region", { name: "Authorized patient identity" })).not.toBeInTheDocument();
+    expect(screen.queryByText("Asha Meera Patil")).not.toBeInTheDocument();
+    expect(screen.queryByText("AKL-MRN-000123")).not.toBeInTheDocument();
+  });
+
+  it("does not treat invoice-manage as a substitute for the explicit invoice-read identity grant", async () => {
+    listQueueMock.mockResolvedValue({
+      items: [billableVisit], page: 1, pageSize: 50, totalCount: 1, totalPages: 1
+    });
+
+    renderBilling({
+      preferredDepartmentId: departmentA.id,
+      permissions: ["billing.invoice.manage", "billing.patient.identity.read"],
+      isActive: false
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Load billable visits" }));
+    fireEvent.change(await screen.findByLabelText("In-progress or completed visit"), {
+      target: { value: billableVisit.id }
+    });
+
+    expect(await screen.findByRole("heading", { name: operationalInvoice.invoiceNumber })).toBeInTheDocument();
+    expect(getInvoicePatientIdentityMock).not.toHaveBeenCalled();
+    expect(screen.queryByText("Asha Meera Patil")).not.toBeInTheDocument();
+    expect(screen.queryByText("AKL-MRN-000123")).not.toBeInTheDocument();
+  });
+
+  it("fails closed when the API rejects the composite patient identity permission check", async () => {
+    listQueueMock.mockResolvedValue({
+      items: [billableVisit], page: 1, pageSize: 50, totalCount: 1, totalPages: 1
+    });
+    getInvoicePatientIdentityMock.mockRejectedValue(new ApiError(404));
+
+    renderBilling({
+      preferredDepartmentId: departmentA.id,
+      permissions: ["billing.invoice.read", "billing.patient.identity.read"],
+      isActive: false
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Load billable visits" }));
+    fireEvent.change(await screen.findByLabelText("In-progress or completed visit"), {
+      target: { value: billableVisit.id }
+    });
+
+    expect(await screen.findByText("Patient identity is unavailable for this invoice in your current access scope.")).toBeInTheDocument();
+    expect(screen.queryByText("Asha Meera Patil")).not.toBeInTheDocument();
+    expect(screen.queryByText("AKL-MRN-000123")).not.toBeInTheDocument();
+  });
+
+  it("keeps authorized patient identity outside the printable invoice document", async () => {
+    listQueueMock.mockResolvedValue({
+      items: [billableVisit], page: 1, pageSize: 50, totalCount: 1, totalPages: 1
+    });
+    const print = vi.fn();
+    Object.defineProperty(window, "print", { configurable: true, value: print });
+
+    renderBilling({
+      preferredDepartmentId: departmentA.id,
+      permissions: ["billing.invoice.read", "billing.patient.identity.read"],
+      isActive: false
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Load billable visits" }));
+    fireEvent.change(await screen.findByLabelText("In-progress or completed visit"), {
+      target: { value: billableVisit.id }
+    });
+    expect(await screen.findByText("AKL-MRN-000123")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Print invoice" }));
+    await waitFor(() => expect(print).toHaveBeenCalledTimes(1));
+
+    const invoiceDocument = document.querySelector(".billing-invoice") as HTMLElement;
+    expect(within(invoiceDocument).queryByText("Asha Meera Patil")).not.toBeInTheDocument();
+    expect(within(invoiceDocument).queryByText("AKL-MRN-000123")).not.toBeInTheDocument();
   });
 
   it("blocks manual billable-visit loading when billing invoice read is not assigned", () => {
