@@ -85,10 +85,10 @@ describe("PlatformTenantManagement", () => {
     expect((screen.getByLabelText("Tenant slug *") as HTMLInputElement).value).toHaveLength(63);
   });
 
-  it("provisions the initial HospitalAdmin before activating a new tenant", async () => {
+  it("provisions the initial TenantAdmin before activating a new tenant", async () => {
     render(<PlatformTenantManagement {...props} />);
 
-    fireEvent.change(await screen.findByLabelText("Initial administrator OIDC subject"), {
+    fireEvent.change(await screen.findByLabelText("Initial TenantAdmin OIDC subject"), {
       target: { value: "initial-admin-subject" }
     });
     fireEvent.click(screen.getByRole("button", { name: "Provision administrator and activate" }));
@@ -103,7 +103,7 @@ describe("PlatformTenantManagement", () => {
     expect(activatePlatformTenant).toHaveBeenCalledWith(
       "https://api.example.test", "platform-token", "tenant-1"
     );
-    expect(await screen.findByText("Initial HospitalAdmin provisioned and tenant activated.")).toBeInTheDocument();
+    expect(await screen.findByText("Initial TenantAdmin provisioned and tenant activated.")).toBeInTheDocument();
   });
 
   it("requires explicit confirmation before suspending an active tenant", async () => {

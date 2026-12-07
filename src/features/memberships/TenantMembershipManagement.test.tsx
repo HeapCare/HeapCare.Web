@@ -21,7 +21,7 @@ import {
   updateTenantRoleAssignmentScopes
 } from "../../api/heapcare";
 import type { Hospital, TenantInvitation, TenantMembership, TenantRoleAssignment } from "../../api/heapcare";
-import { getAssignmentScopeValidationError, TenantMembershipManagement } from "./TenantMembershipManagement";
+import { getAssignmentScopeValidationError, getRoleAssignmentScopeValidationError, isValidRoleAssignmentScopes, TenantMembershipManagement } from "./TenantMembershipManagement";
 
 vi.mock("../../api/heapcare", () => ({
   ApiError: class ApiError extends Error {
@@ -113,6 +113,28 @@ describe("assignment scope validation", () => {
       { scopeType: "Department", hospitalId: hospital.id, departmentId: "department-2" },
       { scopeType: "Hospital", hospitalId: "hospital-2", departmentId: null }
     ])).toBeNull();
+  });
+});
+
+describe("role assignment scope validation", () => {
+  const hospitalScope = { scopeType: "Hospital" as const, hospitalId: "hospital-1", departmentId: null };
+  const tenantScope = { scopeType: "Tenant" as const, hospitalId: null, departmentId: null };
+  const departmentScope = { scopeType: "Department" as const, hospitalId: "hospital-1", departmentId: "department-1" };
+
+  it("requires HospitalAdmin to have exactly one Hospital scope", () => {
+    expect(isValidRoleAssignmentScopes("HospitalAdmin", [hospitalScope])).toBe(true);
+    expect(getRoleAssignmentScopeValidationError("HospitalAdmin", [tenantScope])).toMatch(/exactly one Hospital/);
+    expect(isValidRoleAssignmentScopes("HospitalAdmin", [departmentScope])).toBe(false);
+    expect(isValidRoleAssignmentScopes("HospitalAdmin", [
+      hospitalScope,
+      { ...hospitalScope, hospitalId: "hospital-2" }
+    ])).toBe(false);
+  });
+
+  it("retains ordinary scope choices for other operational roles", () => {
+    expect(isValidRoleAssignmentScopes("FacilityManager", [tenantScope])).toBe(true);
+    expect(isValidRoleAssignmentScopes("FacilityManager", [hospitalScope])).toBe(true);
+    expect(isValidRoleAssignmentScopes("FacilityManager", [departmentScope])).toBe(true);
   });
 });
 
@@ -298,6 +320,36 @@ describe("TenantMembershipManagement", () => {
       }
     ));
     expect(await screen.findByText("Role assignment created.")).toBeInTheDocument();
+  });
+
+  it("limits a delegated HospitalAdmin assignment to exactly one Hospital", async () => {
+    render(<TenantMembershipManagement {...props} />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Manage role assignments" }));
+    fireEvent.change(screen.getByLabelText("Role *"), { target: { value: "HospitalAdmin" } });
+
+    expect(await screen.findByText(/HospitalAdmin must be assigned to exactly one Hospital/)).toBeInTheDocument();
+    expect(screen.getByLabelText("Scope type")).toHaveValue("Hospital");
+    expect(screen.queryByRole("button", { name: "Add another scope" })).not.toBeInTheDocument();
+
+    fireEvent.change(document.getElementById("assignment-create-reason-membership-1")!, {
+      target: { value: "Approved hospital administrator assignment" }
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Add role assignment" }));
+
+    await waitFor(() => expect(createTenantRoleAssignment).toHaveBeenCalledWith(
+      "https://api.example.test",
+      "test-token",
+      "tenant-1",
+      membership.id,
+      {
+        roleCode: "HospitalAdmin",
+        scopes: [{ scopeType: "Hospital", hospitalId: hospital.id, departmentId: null }],
+        effectiveFromUtc: null,
+        effectiveUntilUtc: null,
+        reason: "Approved hospital administrator assignment"
+      }
+    ));
   });
 
   it("keeps expanded role assignments mounted while the parent membership list refreshes", async () => {
@@ -684,6 +736,36 @@ describe("TenantMembershipManagement", () => {
       "Invitation created. No email was sent because a delivery provider is not configured."
     );
     expect(screen.queryByLabelText("Invitation secret")).not.toBeInTheDocument();
+  });
+
+  it("constrains a HospitalAdmin invitation to exactly one Hospital scope", async () => {
+    render(<TenantMembershipManagement {...props} />);
+
+    fireEvent.change(await screen.findByLabelText("Invitee email *"), {
+      target: { value: "hospital.admin@example.test" }
+    });
+    fireEvent.change(screen.getByLabelText("Reason *", { selector: "#tenant-invitation-reason" }), {
+      target: { value: "Invite a hospital-scoped administrator." }
+    });
+    fireEvent.change(await screen.findByLabelText("Role 1"), { target: { value: "HospitalAdmin" } });
+
+    expect(await screen.findByText(/HospitalAdmin must be assigned to exactly one Hospital/)).toBeInTheDocument();
+    expect(screen.getByText("Organization scope for HospitalAdmin")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Add another scope" })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Create invitation" }));
+    await waitFor(() => expect(createTenantInvitation).toHaveBeenCalledWith(
+      "https://api.example.test",
+      "test-token",
+      "tenant-1",
+      expect.objectContaining({
+        invitedEmail: "hospital.admin@example.test",
+        roleAssignments: [expect.objectContaining({
+          roleCode: "HospitalAdmin",
+          scopes: [{ scopeType: "Hospital", hospitalId: hospital.id, departmentId: null }]
+        })]
+      })
+    ));
   });
 
   it("reactivates an inactive membership after explicit confirmation", async () => {
