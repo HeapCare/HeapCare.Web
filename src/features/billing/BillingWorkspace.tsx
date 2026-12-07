@@ -41,7 +41,7 @@ const errorMessage=(error:unknown)=>error instanceof ApiError?error.message:erro
 export function BillingWorkspace({baseUrl,accessToken,tenantId,hospitalId,hospitalName,departments,departmentsLoading,permissions,preferredDepartmentId,preferredBusinessDate,onDepartmentChange,isActive,handoffVisit=null,onHandoffResolved,onBusinessDateChange}:{baseUrl:string;accessToken:string;tenantId:string;hospitalId:string;hospitalName:string;departments:Department[];departmentsLoading:boolean;permissions:string[];preferredDepartmentId:string;preferredBusinessDate?:string;onDepartmentChange:(departmentId:string)=>void;onBusinessDateChange:(businessDate:string)=>void;isActive:boolean;handoffVisit?:BillingHandoffTarget|null;onHandoffResolved?:(target:BillingHandoffTarget)=>void}) {
   const canManageInvoice=permissions.includes("billing.invoice.manage");
   const canReadInvoice=permissions.includes("billing.invoice.read")||canManageInvoice;
-  const canReadInvoicePatientIdentity=permissions.includes("billing.invoice.read")&&permissions.includes("patient.identity.read");
+  const canReadInvoicePatientIdentity=permissions.includes("billing.invoice.read")&&permissions.includes("billing.patient.identity.read");
   const canManagePayment=permissions.includes("billing.payment.manage");
   const canManageCatalogue=permissions.includes("billing.catalogue.manage");
   const canReadReport=permissions.includes("billing.report.read");
