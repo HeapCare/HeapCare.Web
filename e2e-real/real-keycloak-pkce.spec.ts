@@ -24,6 +24,8 @@ type BrowserUserManifest = {
   patientFamilyName?: string;
   billingInvoiceNumber?: string;
   billingReceiptNumber?: string;
+  billingPatientName?: string;
+  billingPatientMrn?: string;
   appointmentDateLocal?: string;
   appointmentSessionId?: string;
   appointmentSlotStartsAtUtc?: string;
@@ -770,6 +772,8 @@ for (const roleCase of persistedRoleBrowserCases) {
       expect(manifest.queueDateLocal).toBeTruthy();
       expect(manifest.billingInvoiceNumber).toBeTruthy();
       expect(manifest.billingReceiptNumber).toBeTruthy();
+      expect(manifest.billingPatientName).toBeTruthy();
+      expect(manifest.billingPatientMrn).toBeTruthy();
       expect(manifest.clinicalQueueEntryId).toBeTruthy();
       expect(manifest.clinicalQueueTokenNumber).toBeTruthy();
       expect(manifest.clinicalQueueDateLocal).toBeTruthy();
@@ -975,11 +979,86 @@ for (const roleCase of persistedRoleBrowserCases) {
 
       const visitSelect = page.locator("#billing-visit");
       await expect(visitSelect).toBeEnabled();
+      const patientIdentityResponsePromise = page.waitForResponse(response => {
+        const url = new URL(response.url());
+        return url.origin === "http://localhost:8081" &&
+          url.pathname.endsWith("/billing/invoices/" + manifest.billingInvoiceNumber) === false &&
+          url.pathname.endsWith("/billing/invoices/") === false &&
+          url.pathname.includes("/billing/invoices/") &&
+          url.pathname.endsWith("/patient-identity") &&
+          response.request().method() === "GET";
+      });
       await visitSelect.selectOption(manifest.queueEntryId!);
       const invoicePanel = page.locator(".billing-invoice");
       await expect(invoicePanel).toContainText(manifest.billingInvoiceNumber!);
       await expect(invoicePanel.locator(".invoice-status")).toHaveText("Paid");
       await expect(page.getByRole("button", { name: "View receipt" })).toHaveCount(2);
+
+      const identityResponse = await patientIdentityResponsePromise;
+      expect(identityResponse.status()).toBe(200);
+      const identityBody = await identityResponse.json() as {
+        patientName: string;
+        medicalRecordNumber: string | null;
+        [key: string]: unknown;
+      };
+      expect(Object.keys(identityBody).sort()).toEqual(["medicalRecordNumber", "patientName"]);
+      expect(identityBody.patientName).toBe(manifest.billingPatientName);
+      expect(identityBody.medicalRecordNumber).toBe(manifest.billingPatientMrn);
+
+      const identityPanel = page.getByRole("region", { name: "Authorized patient identity" });
+      await expect(identityPanel).toBeVisible();
+      await expect(identityPanel).toContainText(manifest.billingPatientName!);
+      await expect(identityPanel).toContainText(manifest.billingPatientMrn!);
+      await expect(invoicePanel).not.toContainText(manifest.billingPatientName!);
+      await expect(invoicePanel).not.toContainText(manifest.billingPatientMrn!);
+
+      // Search the patient ledger via POST body, not a URL/query string. The
+      // returned row remains limited to the selected Hospital and Department.
+      const ledgerResponsePromise = page.waitForResponse(response => {
+        const url = new URL(response.url());
+        return url.origin === "http://localhost:8081" &&
+          url.pathname === `/api/v1/hospitals/${manifest.hospitalAId}/billing/patient-ledger/search` &&
+          response.request().method() === "POST";
+      });
+      await page.locator("#billing-patient-ledger-search").fill(manifest.billingPatientMrn!);
+      await page.getByRole("button", { name: "Search ledger" }).click();
+      const ledgerResponse = await ledgerResponsePromise;
+      expect(ledgerResponse.status()).toBe(200);
+      const ledgerRequestUrl = new URL(ledgerResponse.url());
+      expect(ledgerRequestUrl.search).toBe("");
+      const ledgerRequest = ledgerResponse.request().postDataJSON() as {
+        searchText: string;
+        departmentId: string;
+        page: number;
+        pageSize: number;
+      };
+      expect(ledgerRequest).toEqual({
+        searchText: manifest.billingPatientMrn,
+        departmentId: manifest.departmentAId,
+        page: 1,
+        pageSize: 25
+      });
+      const ledgerBody = await ledgerResponse.json() as {
+        items: Array<{
+          patientName: string;
+          medicalRecordNumber: string | null;
+          invoiceNumber: string;
+          [key: string]: unknown;
+        }>;
+        pageSize: number;
+      };
+      expect(ledgerBody.pageSize).toBe(25);
+      expect(ledgerBody.items).toContainEqual(expect.objectContaining({
+        patientName: manifest.billingPatientName,
+        medicalRecordNumber: manifest.billingPatientMrn,
+        invoiceNumber: manifest.billingInvoiceNumber
+      }));
+      expect(ledgerBody.items.every(item =>
+        !("dateOfBirth" in item) && !("patientId" in item) && !("phone" in item) && !("address" in item)
+      )).toBe(true);
+      const ledgerResults = page.getByRole("region", { name: "Patient billing ledger results" });
+      await expect(ledgerResults).toContainText(manifest.billingPatientName!);
+      await expect(ledgerResults).toContainText(manifest.billingPatientMrn!);
 
       // Billing visit selection and invoice rendering must not expose patient identity.
       await expect(visitSelect).not.toContainText(manifest.patientFamilyName ?? "");
