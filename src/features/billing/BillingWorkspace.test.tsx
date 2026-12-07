@@ -193,20 +193,20 @@ describe("BillingWorkspace automatic visit loading", () => {
 
     renderBilling({
       permissions: ["billing.report.read"],
-      preferredBusinessDate: "2026-12-06",
       isActive: false
     });
 
+    fireEvent.change(screen.getByLabelText("Business date"), { target: { value: "2026-12-06" } });
     await waitFor(() => expect(screen.getByLabelText("Business date")).toHaveValue("2026-12-06"));
     fireEvent.click(screen.getByRole("button", { name: "Load daily report" }));
 
-    expect(await screen.findByText("₹1,250")).toBeInTheDocument();
+    expect(await screen.findByText("₹1,250.00")).toBeInTheDocument();
     expect(screen.getByText("Business date: 2026-12-06")).toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText("Business date"), { target: { value: "2026-12-07" } });
 
     expect(screen.getByText("Business date: 2026-12-07")).toBeInTheDocument();
-    expect(screen.queryByText("₹1,250")).not.toBeInTheDocument();
+    expect(screen.queryByText("₹1,250.00")).not.toBeInTheDocument();
     expect(screen.getByText("No collection report is loaded for 2026-12-07. Load the report to view this date’s collections.")).toBeInTheDocument();
   });
 
@@ -219,9 +219,9 @@ describe("BillingWorkspace automatic visit loading", () => {
 
     renderBilling({
       permissions: ["billing.report.read"],
-      preferredBusinessDate: "2026-12-06",
       isActive: false
     });
+    fireEvent.change(screen.getByLabelText("Business date"), { target: { value: "2026-12-06" } });
     await waitFor(() => expect(screen.getByLabelText("Business date")).toHaveValue("2026-12-06"));
 
     fireEvent.click(screen.getByRole("button", { name: "Load daily report" }));
@@ -239,7 +239,7 @@ describe("BillingWorkspace automatic visit loading", () => {
       byMethod: { UPI: 2200 },
       paymentCount: 1
     });
-    expect(await screen.findByText("₹2,200")).toBeInTheDocument();
+    expect(await screen.findByText("₹2,200.00")).toBeInTheDocument();
 
     resolveFirst?.({
       businessDate: "2026-12-06",
@@ -248,7 +248,7 @@ describe("BillingWorkspace automatic visit loading", () => {
       byMethod: { Cash: 1250 },
       paymentCount: 1
     });
-    await waitFor(() => expect(screen.getByText("₹2,200")).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText("₹2,200.00")).toBeInTheDocument());
     expect(screen.queryByText("₹1,250")).not.toBeInTheDocument();
     expect(screen.getByText("Business date: 2026-12-07")).toBeInTheDocument();
   });
