@@ -236,7 +236,7 @@ describe("BillingWorkspace automatic visit loading", () => {
       businessDate: "2026-12-07",
       timeZoneId: "Asia/Kolkata",
       totalCollected: 2200,
-      byMethod: { UPI: 2200 },
+      byMethod: { UPI: 1400 },
       paymentCount: 1
     });
     expect(await screen.findByText("₹2,200.00")).toBeInTheDocument();
