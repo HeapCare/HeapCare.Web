@@ -1,8 +1,8 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ComponentProps } from "react";
-import { ApiError, createBillingInvoice, getBillingInvoicePatientIdentity, getBillingReceipt, getDailyCollectionReport, getInvoiceForVisit, listBillingPayments, listBillingServiceItems, listQueue } from "../../api/heapcare";
-import type { BillingInvoice, BillingInvoicePatientIdentity, BillingPayment, BillingReceipt, DailyCollectionReport, Department, QueueEntry } from "../../api/heapcare";
+import { ApiError, createBillingInvoice, getBillingInvoicePatientIdentity, getBillingReceipt, getDailyCollectionReport, getInvoiceForVisit, listBillingPayments, listBillingServiceItems, listQueue, searchBillingPatientLedger } from "../../api/heapcare";
+import type { BillingInvoice, BillingInvoicePatientIdentity, BillingPatientLedgerPage, BillingPayment, BillingReceipt, DailyCollectionReport, Department, QueueEntry } from "../../api/heapcare";
 import { BillingWorkspace } from "./BillingWorkspace";
 
 vi.mock("../../api/heapcare", () => ({
@@ -22,6 +22,7 @@ vi.mock("../../api/heapcare", () => ({
   listBillingPayments: vi.fn(),
   listBillingServiceItems: vi.fn(),
   listQueue: vi.fn(),
+  searchBillingPatientLedger: vi.fn(),
   recordBillingPayment: vi.fn()
 }));
 
@@ -46,6 +47,7 @@ const createInvoiceMock = vi.mocked(createBillingInvoice);
 const listPaymentsMock = vi.mocked(listBillingPayments);
 const getReceiptMock = vi.mocked(getBillingReceipt);
 const dailyReportMock = vi.mocked(getDailyCollectionReport);
+const searchPatientLedgerMock = vi.mocked(searchBillingPatientLedger);
 
 const billableVisit: QueueEntry = {
   id: "queue-visit-1", hospitalId: "hospital-1", departmentId: departmentA.id,
@@ -70,6 +72,21 @@ const billingInvoicePatientIdentity: BillingInvoicePatientIdentity = {
 const operationalPayment: BillingPayment = {
   id: "payment-1", invoiceId: operationalInvoice.id, receiptNumber: "RCP-20261130-0001",
   amount: 500, method: "UPI", reference: "TXN-REF-01", paidAtUtc: "2026-11-30T05:00:00Z"
+};
+const patientLedgerPage: BillingPatientLedgerPage = {
+  items: [{
+    patientName: "Asha Meera Patil",
+    medicalRecordNumber: "AKL-MRN-000123",
+    invoiceNumber: "INV-20261207-0001",
+    issuedAtUtc: "2026-12-07T09:00:00Z",
+    status: "PartiallyPaid",
+    subtotal: 1500,
+    amountPaid: 500,
+    balanceDue: 1000
+  }],
+  page: 1,
+  pageSize: 25,
+  totalCount: 1
 };
 const operationalReceipt: BillingReceipt = {
   receiptNumber: operationalPayment.receiptNumber, invoiceNumber: operationalInvoice.invoiceNumber,
@@ -103,6 +120,7 @@ describe("BillingWorkspace automatic visit loading", () => {
     listServicesMock.mockResolvedValue([]);
     getInvoiceMock.mockResolvedValue(operationalInvoice);
     getInvoicePatientIdentityMock.mockResolvedValue(billingInvoicePatientIdentity);
+    searchPatientLedgerMock.mockResolvedValue(patientLedgerPage);
     listPaymentsMock.mockResolvedValue([]);
     getReceiptMock.mockResolvedValue(operationalReceipt);
     dailyReportMock.mockResolvedValue({ businessDate: "2026-12-06", timeZoneId: "Asia/Kolkata", totalCollected: 1250, byMethod: { Cash: 500, UPI: 750 }, paymentCount: 2 });
@@ -738,6 +756,60 @@ describe("BillingWorkspace automatic visit loading", () => {
     const invoiceDocument = document.querySelector(".billing-invoice") as HTMLElement;
     expect(within(invoiceDocument).queryByText("Asha Meera Patil")).not.toBeInTheDocument();
     expect(within(invoiceDocument).queryByText("AKL-MRN-000123")).not.toBeInTheDocument();
+  });
+
+  it("searches and displays the scoped patient billing ledger only with both billing permissions", async () => {
+    renderBilling({
+      preferredDepartmentId: departmentA.id,
+      permissions: ["billing.invoice.read", "billing.patient.identity.read"],
+      isActive: false
+    });
+
+    const searchInput = screen.getByLabelText("Patient name prefix or exact hospital MRN");
+    fireEvent.change(searchInput, { target: { value: "Asha" } });
+    fireEvent.click(screen.getByRole("button", { name: "Search ledger" }));
+
+    expect(await screen.findByText("INV-20261207-0001")).toBeInTheDocument();
+    expect(screen.getByText("Asha Meera Patil")).toBeInTheDocument();
+    expect(screen.getByText("AKL-MRN-000123")).toBeInTheDocument();
+    expect(screen.queryByText("1990-01-02")).not.toBeInTheDocument();
+    expect(searchPatientLedgerMock).toHaveBeenCalledWith(
+      "https://api.heapcare.test",
+      "test-access-token",
+      "tenant-1",
+      "hospital-1",
+      { searchText: "Asha", departmentId: departmentA.id, page: 1, pageSize: 25 }
+    );
+    expect(screen.getByRole("region", { name: "Patient billing ledger results" })).toBeInTheDocument();
+  });
+
+  it("does not render or call patient ledger search without billing.patient.identity.read", () => {
+    renderBilling({
+      preferredDepartmentId: departmentA.id,
+      permissions: ["billing.invoice.read"],
+      isActive: false
+    });
+
+    expect(screen.queryByRole("region", { name: "Patient-wise billing ledger" })).not.toBeInTheDocument();
+    expect(searchPatientLedgerMock).not.toHaveBeenCalled();
+  });
+
+  it("shows a generic unavailable message when the billing ledger API denies access", async () => {
+    searchPatientLedgerMock.mockRejectedValue(new ApiError(404));
+    renderBilling({
+      preferredDepartmentId: departmentA.id,
+      permissions: ["billing.invoice.read", "billing.patient.identity.read"],
+      isActive: false
+    });
+
+    fireEvent.change(screen.getByLabelText("Patient name prefix or exact hospital MRN"), {
+      target: { value: "Asha" }
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Search ledger" }));
+
+    expect(await screen.findByText("Patient billing ledger is unavailable for your current Hospital/Department access.")).toBeInTheDocument();
+    expect(screen.queryByText("Asha Meera Patil")).not.toBeInTheDocument();
+    expect(screen.queryByText("AKL-MRN-000123")).not.toBeInTheDocument();
   });
 
   it("blocks manual billable-visit loading when billing invoice read is not assigned", () => {
