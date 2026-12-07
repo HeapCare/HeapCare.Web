@@ -8,8 +8,8 @@ import { BillingWorkspace } from "./BillingWorkspace";
 vi.mock("../../api/heapcare", () => ({
   ApiError: class ApiError extends Error {
     status: number;
-    constructor(message: string, status: number) {
-      super(message);
+    constructor(status: number) {
+      super("The API request could not be completed.");
       this.status = status;
     }
   },
@@ -665,6 +665,28 @@ describe("BillingWorkspace automatic visit loading", () => {
     expect(await screen.findByRole("heading", { name: operationalInvoice.invoiceNumber })).toBeInTheDocument();
     expect(getInvoicePatientIdentityMock).not.toHaveBeenCalled();
     expect(screen.queryByRole("region", { name: "Authorized patient identity" })).not.toBeInTheDocument();
+    expect(screen.queryByText("Asha Meera Patil")).not.toBeInTheDocument();
+    expect(screen.queryByText("AKL-MRN-000123")).not.toBeInTheDocument();
+  });
+
+  it("does not treat invoice-manage as a substitute for the explicit invoice-read identity grant", async () => {
+    listQueueMock.mockResolvedValue({
+      items: [billableVisit], page: 1, pageSize: 50, totalCount: 1, totalPages: 1
+    });
+
+    renderBilling({
+      preferredDepartmentId: departmentA.id,
+      permissions: ["billing.invoice.manage", "patient.identity.read"],
+      isActive: false
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Load billable visits" }));
+    fireEvent.change(await screen.findByLabelText("In-progress or completed visit"), {
+      target: { value: billableVisit.id }
+    });
+
+    expect(await screen.findByRole("heading", { name: operationalInvoice.invoiceNumber })).toBeInTheDocument();
+    expect(getInvoicePatientIdentityMock).not.toHaveBeenCalled();
     expect(screen.queryByText("Asha Meera Patil")).not.toBeInTheDocument();
     expect(screen.queryByText("AKL-MRN-000123")).not.toBeInTheDocument();
   });
