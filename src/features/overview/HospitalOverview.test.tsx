@@ -464,7 +464,10 @@ describe("hospital operations overview", () => {
     const continueLink = within(worklist).getByRole("link", { name: "Open clinical worklist for token 31" });
     expect(continueLink).toHaveAttribute("href", "#clinical");
     fireEvent.change(screen.getByLabelText("Business date"), { target: { value: "2026-12-06" } });
-    fireEvent.click(continueLink);
+    // Changing the date clears the old result set while the refreshed queue
+    // request is pending. Wait for the new row before following its hand-off.
+    const refreshedContinueLink = await screen.findByRole("link", { name: "Open clinical worklist for token 31" });
+    fireEvent.click(refreshedContinueLink);
     expect(props.onOpenClinicalWorkItem).toHaveBeenCalledWith("clinical-visit-1", "department-1", "2026-12-06");
     expect(within(worklist).getByText(/Confirm patient identity before reviewing chart details/)).toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "Department activity" })).not.toBeInTheDocument();
