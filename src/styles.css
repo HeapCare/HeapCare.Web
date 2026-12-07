@@ -1925,3 +1925,26 @@ button:not(:disabled):active{transform:translateY(1px)}
 .context-directory-pagination .inline-error {
   flex-basis: 100%;
 }
+
+
+/* Patient-wise billing ledger: scoped identity search and compact, scrollable results. */
+.billing-patient-ledger{margin-top:18px;display:grid;gap:14px;min-width:0}
+.billing-patient-ledger-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:14px}
+.billing-patient-ledger-heading>div{display:grid;gap:5px}
+.billing-patient-ledger-heading h3{margin:0;font-size:15px;color:#294b5d}
+.billing-patient-ledger-heading p{margin:0;font-size:11px;color:#718691}
+.billing-patient-ledger-heading>small{font-size:10px;color:#718691;text-align:right}
+.billing-patient-ledger-form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:end}
+.billing-patient-ledger-form>div{display:grid;gap:6px;min-width:0}
+.billing-patient-ledger-form label{font-size:11px;font-weight:700;color:#476274}
+.billing-patient-ledger-form input{width:100%;border:1px solid #d6e1e7;border-radius:8px;background:#fff;color:#193247;padding:10px 11px;font:inherit;font-size:12px;min-height:40px}
+.billing-patient-ledger-form button{border:0;border-radius:8px;padding:11px 16px;background:#0e827c;color:white;font-weight:700;font-size:12px;cursor:pointer;min-height:40px}
+.billing-patient-ledger-form button:disabled{opacity:.45;cursor:not-allowed}
+.billing-patient-ledger-results{display:grid;gap:10px;min-width:0}
+.billing-patient-ledger-results>small{font-size:10px;color:#718691}
+.billing-patient-ledger-table-wrap{overflow-x:auto;max-width:100%}
+.billing-patient-ledger-table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:11px}
+.billing-patient-ledger-table th,.billing-patient-ledger-table td{padding:9px 10px;border-bottom:1px solid #edf1f3;text-align:left}
+.billing-patient-ledger-table th{font-size:9px;letter-spacing:.4px;text-transform:uppercase;color:#718691;background:#f7fafb}
+.billing-patient-ledger-table td{color:#294b5d}
+@media(max-width:600px){.billing-patient-ledger-heading{flex-direction:column}.billing-patient-ledger-heading>small{text-align:left}.billing-patient-ledger-form{grid-template-columns:1fr}.billing-patient-ledger-form button{width:100%}}
