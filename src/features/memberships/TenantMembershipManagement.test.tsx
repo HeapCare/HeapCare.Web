@@ -330,7 +330,8 @@ describe("TenantMembershipManagement", () => {
 
     expect(await screen.findByText(/HospitalAdmin must be assigned to exactly one Hospital/)).toBeInTheDocument();
     expect(document.getElementById("assignment-create-membership-1-scope-type-0")).toHaveValue("Hospital");
-    expect(screen.queryByRole("button", { name: "Add another scope" })).not.toBeInTheDocument();
+    const roleScopeSection = screen.getByText("Role scope").closest(".membership-scope-section");
+    expect(roleScopeSection?.querySelector("button.membership-add-scope")).toBeNull();
 
     fireEvent.change(document.getElementById("assignment-create-reason-membership-1")!, {
       target: { value: "Approved hospital administrator assignment" }
