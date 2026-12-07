@@ -219,7 +219,7 @@ describe("BillingWorkspace automatic visit loading", () => {
       isActive: true
     };
     listServicesMock
-      .mockRejectedValueOnce(new ApiError("Billing catalogue is temporarily unavailable.", 503))
+      .mockRejectedValueOnce(new Error("Billing catalogue is temporarily unavailable."))
       .mockResolvedValueOnce([serviceItem]);
 
     renderBilling({
