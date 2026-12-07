@@ -811,9 +811,10 @@ function TenantInvitationManagement({
 
   useEffect(() => {
     if (draftRoles.length > 0 || roleOptions.filter(role => role.isActive).length === 0) return;
+    const roleCode = chooseLeastPrivilegeRole(roleOptions);
     setDraftRoles([{
-      roleCode: chooseLeastPrivilegeRole(roleOptions),
-      scopes: defaultInvitationScopes(adminScopes, allowedScopeTypes, hospitals),
+      roleCode,
+      scopes: defaultScopesForRole(roleCode, adminScopes, allowedScopeTypes, hospitals),
       effectiveFromLocal: "",
       effectiveUntilLocal: ""
     }]);
@@ -926,9 +927,10 @@ function TenantInvitationManagement({
       setEmail("");
       setReason("");
       setExpiresAtLocal("");
+      const roleCode = chooseLeastPrivilegeRole(roleOptions);
       setDraftRoles([{
-        roleCode: chooseLeastPrivilegeRole(roleOptions),
-        scopes: defaultInvitationScopes(adminScopes, allowedScopeTypes, hospitals),
+        roleCode,
+        scopes: defaultScopesForRole(roleCode, adminScopes, allowedScopeTypes, hospitals),
         effectiveFromLocal: "",
         effectiveUntilLocal: ""
       }]);
