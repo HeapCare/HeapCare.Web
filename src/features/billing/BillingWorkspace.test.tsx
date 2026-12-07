@@ -1,8 +1,8 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ComponentProps } from "react";
-import { ApiError, createBillingInvoice, getBillingReceipt, getInvoiceForVisit, listBillingPayments, listBillingServiceItems, listQueue } from "../../api/heapcare";
-import type { BillingInvoice, BillingPayment, BillingReceipt, Department, QueueEntry } from "../../api/heapcare";
+import { ApiError, createBillingInvoice, getBillingReceipt, getDailyCollectionReport, getInvoiceForVisit, listBillingPayments, listBillingServiceItems, listQueue } from "../../api/heapcare";
+import type { BillingInvoice, BillingPayment, BillingReceipt, DailyCollectionReport, Department, QueueEntry } from "../../api/heapcare";
 import { BillingWorkspace } from "./BillingWorkspace";
 
 vi.mock("../../api/heapcare", () => ({
@@ -43,6 +43,7 @@ const getInvoiceMock = vi.mocked(getInvoiceForVisit);
 const createInvoiceMock = vi.mocked(createBillingInvoice);
 const listPaymentsMock = vi.mocked(listBillingPayments);
 const getReceiptMock = vi.mocked(getBillingReceipt);
+const getDailyReportMock = vi.mocked(getDailyCollectionReport);
 
 const billableVisit: QueueEntry = {
   id: "queue-visit-1", hospitalId: "hospital-1", departmentId: departmentA.id,
@@ -480,6 +481,64 @@ describe("BillingWorkspace automatic visit loading", () => {
     expect(within(journey).getByText(/Balance due ₹1,000/)).toBeInTheDocument();
     expect(screen.queryByText(operationalInvoice.patientId)).not.toBeInTheDocument();
     expect(screen.queryByText(operationalReceipt.patientId)).not.toBeInTheDocument();
+  });
+
+  it("keeps the daily collection report bound to the selected hospital business date", async () => {
+    const firstReport: DailyCollectionReport = {
+      businessDate: "2026-12-06",
+      timeZoneId: "Asia/Kolkata",
+      totalCollected: 1000,
+      byMethod: { Cash: 1000 },
+      paymentCount: 1
+    };
+    const secondReport: DailyCollectionReport = {
+      businessDate: "2026-12-07",
+      timeZoneId: "Asia/Kolkata",
+      totalCollected: 2500,
+      byMethod: { UPI: 2500 },
+      paymentCount: 2
+    };
+    let resolveFirstReport: ((report: DailyCollectionReport) => void) | undefined;
+    getDailyReportMock
+      .mockImplementationOnce(() => new Promise<DailyCollectionReport>(resolve => {
+        resolveFirstReport = resolve;
+      }))
+      .mockResolvedValueOnce(secondReport);
+
+    renderBilling({
+      permissions: ["billing.invoice.read", "billing.report.read"],
+      isActive: false
+    });
+
+    const businessDate = screen.getByLabelText("Business date");
+    const loadReport = () => screen.getByRole("button", { name: "Load daily report" });
+
+    fireEvent.change(businessDate, { target: { value: "2026-12-06" } });
+    fireEvent.click(loadReport());
+    await waitFor(() => expect(getDailyReportMock).toHaveBeenCalledWith(
+      "https://api.heapcare.test", "test-access-token", "tenant-1", "hospital-1", "2026-12-06", "Asia/Kolkata"
+    ));
+
+    fireEvent.change(businessDate, { target: { value: "2026-12-07" } });
+    await waitFor(() => expect(loadReport()).toBeEnabled());
+    expect(document.querySelector(".billing-report-summary")).not.toBeInTheDocument();
+
+    await act(async () => {
+      resolveFirstReport?.(firstReport);
+      await Promise.resolve();
+    });
+    expect(document.querySelector(".billing-report-summary")).not.toBeInTheDocument();
+
+    fireEvent.click(loadReport());
+    expect(await screen.findByText("Total collected")).toBeInTheDocument();
+    expect(document.querySelector(".billing-report-summary")).toBeInTheDocument();
+    await waitFor(() => expect(getDailyReportMock).toHaveBeenCalledTimes(2));
+    expect(getDailyReportMock).toHaveBeenLastCalledWith(
+      "https://api.heapcare.test", "test-access-token", "tenant-1", "hospital-1", "2026-12-07", "Asia/Kolkata"
+    );
+
+    fireEvent.change(businessDate, { target: { value: "2026-12-08" } });
+    expect(document.querySelector(".billing-report-summary")).not.toBeInTheDocument();
   });
 
   it("blocks manual billable-visit loading when billing invoice read is not assigned", () => {
