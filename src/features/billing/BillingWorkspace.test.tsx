@@ -673,7 +673,7 @@ describe("BillingWorkspace automatic visit loading", () => {
     listQueueMock.mockResolvedValue({
       items: [billableVisit], page: 1, pageSize: 50, totalCount: 1, totalPages: 1
     });
-    getInvoicePatientIdentityMock.mockRejectedValue(new ApiError("denied", 404));
+    getInvoicePatientIdentityMock.mockRejectedValue(new ApiError(404));
 
     renderBilling({
       preferredDepartmentId: departmentA.id,
