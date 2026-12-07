@@ -1,8 +1,8 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ComponentProps } from "react";
-import { ApiError, createBillingInvoice, getBillingReceipt, getInvoiceForVisit, listBillingPayments, listBillingServiceItems, listQueue } from "../../api/heapcare";
-import type { BillingInvoice, BillingPayment, BillingReceipt, Department, QueueEntry } from "../../api/heapcare";
+import { ApiError, createBillingInvoice, getBillingReceipt, getDailyCollectionReport, getInvoiceForVisit, listBillingPayments, listBillingServiceItems, listQueue } from "../../api/heapcare";
+import type { BillingInvoice, BillingPayment, BillingReceipt, DailyCollectionReport, Department, QueueEntry } from "../../api/heapcare";
 import { BillingWorkspace } from "./BillingWorkspace";
 
 vi.mock("../../api/heapcare", () => ({
@@ -43,6 +43,7 @@ const getInvoiceMock = vi.mocked(getInvoiceForVisit);
 const createInvoiceMock = vi.mocked(createBillingInvoice);
 const listPaymentsMock = vi.mocked(listBillingPayments);
 const getReceiptMock = vi.mocked(getBillingReceipt);
+const dailyReportMock = vi.mocked(getDailyCollectionReport);
 
 const billableVisit: QueueEntry = {
   id: "queue-visit-1", hospitalId: "hospital-1", departmentId: departmentA.id,
@@ -97,6 +98,7 @@ describe("BillingWorkspace automatic visit loading", () => {
     getInvoiceMock.mockResolvedValue(operationalInvoice);
     listPaymentsMock.mockResolvedValue([]);
     getReceiptMock.mockResolvedValue(operationalReceipt);
+    dailyReportMock.mockResolvedValue({ businessDate: "2026-12-06", timeZoneId: "Asia/Kolkata", totalCollected: 1250, byMethod: { Cash: 500, UPI: 750 }, paymentCount: 2 });
     listQueueMock.mockResolvedValue({
       items: [],
       page: 1,
@@ -178,6 +180,77 @@ describe("BillingWorkspace automatic visit loading", () => {
     const { props } = renderBilling({ isActive: false });
     fireEvent.change(screen.getByLabelText("Business date"), { target: { value: "2026-12-01" } });
     expect(props.onBusinessDateChange).toHaveBeenCalledWith("2026-12-01");
+  });
+
+  it("clears a loaded daily collection report when the selected business date changes", async () => {
+    dailyReportMock.mockResolvedValue({
+      businessDate: "2026-12-06",
+      timeZoneId: "Asia/Kolkata",
+      totalCollected: 1250,
+      byMethod: { Cash: 500, UPI: 750 },
+      paymentCount: 2
+    });
+
+    renderBilling({
+      permissions: ["billing.report.read"],
+      isActive: false
+    });
+
+    fireEvent.change(screen.getByLabelText("Business date"), { target: { value: "2026-12-06" } });
+    await waitFor(() => expect(screen.getByLabelText("Business date")).toHaveValue("2026-12-06"));
+    fireEvent.click(screen.getByRole("button", { name: "Load daily report" }));
+
+    expect(await screen.findByText("₹1,250.00")).toBeInTheDocument();
+    expect(screen.getByText("Business date: 2026-12-06")).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText("Business date"), { target: { value: "2026-12-07" } });
+
+    expect(screen.getByText("Business date: 2026-12-07")).toBeInTheDocument();
+    expect(screen.queryByText("₹1,250.00")).not.toBeInTheDocument();
+    expect(screen.getByText("No collection report is loaded for 2026-12-07. Load the report to view this date’s collections.")).toBeInTheDocument();
+  });
+
+  it("does not let an earlier daily report request overwrite the selected date's newer report", async () => {
+    let resolveFirst: ((value: DailyCollectionReport) => void) | undefined;
+    let resolveSecond: ((value: DailyCollectionReport) => void) | undefined;
+    dailyReportMock
+      .mockImplementationOnce(() => new Promise(resolve => { resolveFirst = resolve; }))
+      .mockImplementationOnce(() => new Promise(resolve => { resolveSecond = resolve; }));
+
+    renderBilling({
+      permissions: ["billing.report.read"],
+      isActive: false
+    });
+    fireEvent.change(screen.getByLabelText("Business date"), { target: { value: "2026-12-06" } });
+    await waitFor(() => expect(screen.getByLabelText("Business date")).toHaveValue("2026-12-06"));
+
+    fireEvent.click(screen.getByRole("button", { name: "Load daily report" }));
+    await waitFor(() => expect(dailyReportMock).toHaveBeenCalledTimes(1));
+
+    fireEvent.change(screen.getByLabelText("Business date"), { target: { value: "2026-12-07" } });
+    await waitFor(() => expect(screen.getByLabelText("Business date")).toHaveValue("2026-12-07"));
+    fireEvent.click(screen.getByRole("button", { name: "Load daily report" }));
+    await waitFor(() => expect(dailyReportMock).toHaveBeenCalledTimes(2));
+
+    resolveSecond?.({
+      businessDate: "2026-12-07",
+      timeZoneId: "Asia/Kolkata",
+      totalCollected: 2200,
+      byMethod: { UPI: 1400 },
+      paymentCount: 1
+    });
+    expect(await screen.findByText("₹2,200.00")).toBeInTheDocument();
+
+    resolveFirst?.({
+      businessDate: "2026-12-06",
+      timeZoneId: "Asia/Kolkata",
+      totalCollected: 1250,
+      byMethod: { Cash: 1250 },
+      paymentCount: 1
+    });
+    await waitFor(() => expect(screen.getByText("₹2,200.00")).toBeInTheDocument());
+    expect(screen.queryByText("₹1,250")).not.toBeInTheDocument();
+    expect(screen.getByText("Business date: 2026-12-07")).toBeInTheDocument();
   });
 
   it("forwards a manually selected Department to the shared workspace preference", () => {
