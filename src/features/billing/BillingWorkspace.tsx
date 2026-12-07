@@ -349,10 +349,9 @@ export function BillingWorkspace({baseUrl,accessToken,tenantId,hospitalId,hospit
     }
   }
 
-  async function searchPatientLedger(event:FormEvent<HTMLFormElement>){
-    event.preventDefault();
+  async function loadPatientLedgerPage(searchValue:string,pageNumber:number){
     if(!canReadInvoicePatientIdentity||!departmentId)return;
-    const searchText=patientLedgerSearchText.trim();
+    const searchText=searchValue.trim();
     if(searchText.length<3){
       setPatientLedgerPage(null);
       setPatientLedgerError("Enter at least three characters to search the patient ledger.");
@@ -365,7 +364,7 @@ export function BillingWorkspace({baseUrl,accessToken,tenantId,hospitalId,hospit
     try{
       const page=await searchBillingPatientLedger(
         baseUrl,accessToken,tenantId,hospitalId,
-        {searchText,departmentId,page:1,pageSize:25}
+        {searchText,departmentId,page:pageNumber,pageSize:25}
       );
       if(requestVersion===patientLedgerRequestVersion.current){
         setPatientLedgerPage({contextKey:requestContextKey,page});
@@ -378,6 +377,11 @@ export function BillingWorkspace({baseUrl,accessToken,tenantId,hospitalId,hospit
     }finally{
       if(requestVersion===patientLedgerRequestVersion.current)setPatientLedgerLoading(false);
     }
+  }
+
+  async function searchPatientLedger(event:FormEvent<HTMLFormElement>){
+    event.preventDefault();
+    await loadPatientLedgerPage(patientLedgerSearchText,1);
   }
 
   const eligibleSelected=queueEntries.find(x=>x.id===selectedQueueEntryId);
@@ -635,7 +639,7 @@ export function BillingWorkspace({baseUrl,accessToken,tenantId,hospitalId,hospit
           <input
             id="billing-patient-ledger-search"
             value={patientLedgerSearchText}
-            onChange={event=>{setPatientLedgerSearchText(event.target.value);setPatientLedgerPage(null);setPatientLedgerError("");}}
+            onChange={event=>{patientLedgerRequestVersion.current++;setPatientLedgerLoading(false);setPatientLedgerSearchText(event.target.value);setPatientLedgerPage(null);setPatientLedgerError("");}}
             maxLength={100}
             autoComplete="off"
             placeholder="Enter at least 3 characters"
@@ -669,7 +673,13 @@ export function BillingWorkspace({baseUrl,accessToken,tenantId,hospitalId,hospit
                   ))}</tbody>
                 </table>
               </div>}
-          <small>Showing {patientLedgerPage.page.items.length} of {patientLedgerPage.page.totalCount} matching ledger rows · Page {patientLedgerPage.page.page}</small>
+          <div className="billing-patient-ledger-pagination">
+            <small>Showing {patientLedgerPage.page.items.length} of {patientLedgerPage.page.totalCount} matching ledger rows · Page {patientLedgerPage.page.page} of {Math.max(1,Math.ceil(patientLedgerPage.page.totalCount/patientLedgerPage.page.pageSize))}</small>
+            <div>
+              <button type="button" onClick={()=>void loadPatientLedgerPage(patientLedgerSearchText,patientLedgerPage.page.page-1)} disabled={patientLedgerLoading||patientLedgerPage.page.page<=1}>Previous</button>
+              <button type="button" onClick={()=>void loadPatientLedgerPage(patientLedgerSearchText,patientLedgerPage.page.page+1)} disabled={patientLedgerLoading||patientLedgerPage.page.page*patientLedgerPage.page.pageSize>=patientLedgerPage.page.totalCount}>Next</button>
+            </div>
+          </div>
         </div>
       )}
     </section>}
