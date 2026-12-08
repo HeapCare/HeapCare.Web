@@ -50,6 +50,7 @@ async function signInWithKeycloak(
 
 const authenticatedRoleCases = [
   { name: "HospitalAdmin", identity: "shared", tenant: "tenantAId" },
+  { name: "TenantAdmin", identity: "tenant-a-admin", tenant: "tenantAId" },
   { name: "FacilityManager", identity: "facility-manager", tenant: "tenantAId" },
   { name: "FacilityViewer", identity: "shared", tenant: "tenantBId" },
   { name: "PatientRegistrar", identity: "patient-registrar", tenant: "tenantAId" },
