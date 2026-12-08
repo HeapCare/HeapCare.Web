@@ -1292,7 +1292,7 @@ test("real Keycloak PlatformOperator can reach the control plane and close a pro
   await expect(tenantCard).toContainText("Closed tenants are terminal and cannot be reactivated.");
 });
 
-test("real Keycloak HospitalAdmin can add and revoke a separately scoped role assignment with the keyboard", async ({ page, browserName }) => {
+test("real Keycloak TenantAdmin can add and revoke a separately scoped role assignment with the keyboard", async ({ page, browserName }) => {
   test.skip(browserName !== "chromium", "This mutation test runs only in the disposable Chromium full-stack fixture.");
 
   const manifest = loadBrowserUserManifest();
@@ -1473,7 +1473,7 @@ test("real Keycloak HospitalAdmin can add and revoke a separately scoped role as
   await expect(membershipCard.getByRole("button", { name: "Edit membership access" })).toBeEnabled();
 });
 
-test("real Keycloak HospitalAdmin can create, resend and revoke a tenant invitation in People & access", async ({ page, browserName }) => {
+test("real Keycloak TenantAdmin can create, resend and revoke a tenant invitation in People & access", async ({ page, browserName }) => {
   test.skip(
     browserName !== "chromium",
     "This invitation lifecycle journey mutates the shared synthetic tenant and runs only on Chromium."
