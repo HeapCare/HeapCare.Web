@@ -122,20 +122,20 @@ export function PlatformTenantManagement({ baseUrl, accessToken, currentIssuer, 
       setName("");
       setSlug("");
       setSlugTouched(false);
-    }, "Tenant created in Provisioning state. Add its initial administrator to activate it.");
+    }, "Tenant created in Provisioning state. Provision its initial TenantAdmin to activate it.");
   }
 
   async function provisionAndActivate(tenant: PlatformTenant) {
     const subject = (initialAdminSubjects[tenant.id] ?? "").trim();
     if (!currentIssuer || !subject) {
-      setError("Enter the initial administrator's exact OIDC subject.");
+      setError("Enter the initial TenantAdmin's exact OIDC subject.");
       return;
     }
     await runOperation(async () => {
       await provisionInitialTenantAdministrator(baseUrl, accessToken, tenant.id, currentIssuer, subject);
       await activatePlatformTenant(baseUrl, accessToken, tenant.id);
       setInitialAdminSubjects(current => ({ ...current, [tenant.id]: "" }));
-    }, "Initial HospitalAdmin provisioned and tenant activated.");
+    }, "Initial TenantAdmin provisioned and tenant activated.");
   }
 
   async function confirmLifecycleChange() {
@@ -159,7 +159,7 @@ export function PlatformTenantManagement({ baseUrl, accessToken, currentIssuer, 
     {success && <p className="registration-success" role="status">{success}</p>}
 
     <div className="search-panel platform-create-panel">
-      <div className="platform-panel-heading"><div><h3>Create a tenant</h3><p className="helper-text">New tenants start in Provisioning. They cannot use tenant-scoped APIs until the initial HospitalAdmin is provisioned and the tenant is activated.</p></div></div>
+      <div className="platform-panel-heading"><div><h3>Create a tenant</h3><p className="helper-text">New tenants start in Provisioning. They cannot use tenant-scoped APIs until the initial TenantAdmin is provisioned and the tenant is activated.</p></div></div>
       <form className="platform-create-form" onSubmit={submitCreate}>
         <div><label htmlFor="platform-tenant-name">Tenant name *</label><input id="platform-tenant-name" value={name} onChange={event=>{setName(event.target.value);if(!slugTouched)setSlug(slugify(event.target.value));}} maxLength={160} required disabled={busy}/></div>
         <div><label htmlFor="platform-tenant-slug">Tenant slug *</label><input id="platform-tenant-slug" value={slug} onChange={event=>{setSlug(event.target.value);setSlugTouched(true);}} maxLength={63} required disabled={busy}/><small>Lowercase letters, numbers and hyphens; maximum 63 characters and must be unique.</small></div>
@@ -175,7 +175,7 @@ export function PlatformTenantManagement({ baseUrl, accessToken, currentIssuer, 
           <dl className="platform-tenant-meta"><div><dt>Tenant ID</dt><dd>{tenant.id}</dd></div><div><dt>Created</dt><dd>{formatDate(tenant.createdAtUtc)}</dd></div><div><dt>Updated</dt><dd>{formatDate(tenant.updatedAtUtc)}</dd></div></dl>
           {tenant.status === "Provisioning" && <div className="platform-provision-panel">
             <p>Create the identity in your configured OIDC provider first, then enter its exact subject. HeapCare creates the tenant membership; it does not create identity-provider users.</p>
-            <label htmlFor={`initial-admin-${tenant.id}`}>Initial administrator OIDC subject</label>
+            <label htmlFor={`initial-admin-${tenant.id}`}>Initial TenantAdmin OIDC subject</label>
             <input id={`initial-admin-${tenant.id}`} value={initialAdminSubjects[tenant.id] ?? ""} onChange={event=>setInitialAdminSubjects(current=>({...current,[tenant.id]:event.target.value}))} maxLength={255} disabled={busy}/>
             <div className="platform-form-actions"><button type="button" onClick={()=>provisionAndActivate(tenant)} disabled={busy || !currentIssuer || !(initialAdminSubjects[tenant.id] ?? "").trim()}>Provision administrator and activate</button><button type="button" className="queue-action-danger" onClick={()=>setConfirmTarget({tenant,action:"close"})} disabled={busy}>Close tenant</button></div>
           </div>}

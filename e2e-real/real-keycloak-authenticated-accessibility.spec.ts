@@ -50,6 +50,7 @@ async function signInWithKeycloak(
 
 const authenticatedRoleCases = [
   { name: "HospitalAdmin", identity: "shared", tenant: "tenantAId" },
+  { name: "TenantAdmin", identity: "tenant-a-admin", tenant: "tenantAId" },
   { name: "FacilityManager", identity: "facility-manager", tenant: "tenantAId" },
   { name: "FacilityViewer", identity: "shared", tenant: "tenantBId" },
   { name: "PatientRegistrar", identity: "patient-registrar", tenant: "tenantAId" },
@@ -217,7 +218,7 @@ for (const roleCase of authenticatedRoleCases) {
       await expect(clinicalJourney).toContainText("Confirm patient identity");
       await expect(clinicalJourney).toContainText("Consultation note");
       await expect(clinicalJourney.locator(".clinical-journey-status")).toHaveText(/^(Select department\/date|Loading work|Work available|No work available|Load failed)$/);
-      await expect(clinicalJourney).toContainText("Patient identity is not shown in queue rows");
+      await expect(clinicalJourney).toContainText("Queue rows never expose patient identity");
     }
 
     if (roleCase.name === "FacilityViewer") {
@@ -360,11 +361,11 @@ test("real Keycloak HospitalAdmin can create, edit and manage a custom tenant ro
   );
 
   const manifest = loadBrowserUserManifest();
-  const credentials = manifest.users?.["tenant-a-admin"];
+  const credentials = manifest.users?.["shared"];
   const tenantId = manifest.tenantAId;
 
-  expect(credentials?.username, "tenant administrator username must be provisioned").toBeTruthy();
-  expect(credentials?.password, "tenant administrator password must be provisioned").toBeTruthy();
+  expect(credentials?.username, "HospitalAdmin username must be provisioned").toBeTruthy();
+  expect(credentials?.password, "HospitalAdmin password must be provisioned").toBeTruthy();
   expect(tenantId, "tenant A fixture must be provisioned").toBeTruthy();
 
   await signInWithKeycloak(page, credentials!);

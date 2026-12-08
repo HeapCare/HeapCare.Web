@@ -35,6 +35,7 @@ interface ScopeEditorProps {
   onLoadDepartments: (hospitalId: string) => void;
   disabled: boolean;
   idPrefix: string;
+  maxScopes?: number;
 }
 
 function chooseLeastPrivilegeRole(roleOptions: TenantRole[]): string {
@@ -50,7 +51,7 @@ function createScope(type: OrganizationScope["scopeType"], hospitalId: string | 
 }
 
 function ScopeEditor({
-  value, onChange, allowedScopeTypes, hospitals, departmentsByHospital, departmentLoads, departmentErrorsByHospital, onLoadDepartments, disabled, idPrefix
+  value, onChange, allowedScopeTypes, hospitals, departmentsByHospital, departmentLoads, departmentErrorsByHospital, onLoadDepartments, disabled, idPrefix, maxScopes = 25
 }: ScopeEditorProps) {
   useEffect(() => {
     value.filter(scope => scope.scopeType === "Department" && scope.hospitalId)
@@ -72,7 +73,7 @@ function ScopeEditor({
   }
 
   function addScope() {
-    if (value.length >= 25 || value.some(scope => scope.scopeType === "Tenant")) return;
+    if (value.length >= maxScopes || value.some(scope => scope.scopeType === "Tenant")) return;
     const type = allowedScopeTypes.includes("Hospital") ? "Hospital" : "Department";
     onChange([...value, createScope(type, hospitals[0]?.id ?? null)]);
   }
@@ -126,7 +127,7 @@ function ScopeEditor({
           onClick={() => onChange(value.filter((_, position) => position !== index))} disabled={disabled}>Remove scope</button>}
       </div>;
     })}
-    {!value.some(scope => scope.scopeType === "Tenant") && value.length < 25 &&
+    {!value.some(scope => scope.scopeType === "Tenant") && value.length < maxScopes &&
       <button type="button" className="clinical-secondary membership-add-scope" onClick={addScope} disabled={disabled || hospitals.length === 0}>Add another scope</button>}
     {getAssignmentScopeValidationError(value) && <p className="inline-error" role="alert">{getAssignmentScopeValidationError(value)}</p>}
     {value.some(scope => scope.scopeType === "Tenant") && <p className="helper-text">Tenant-wide access is exclusive and cannot be combined with hospital or department scopes.</p>}
@@ -210,6 +211,60 @@ function isValidAssignmentScopes(value: OrganizationScope[]): boolean {
     ? !!scope.hospitalId
     : !!scope.hospitalId && !!scope.departmentId);
   return requiredFieldsPresent && getAssignmentScopeValidationError(value) === null;
+}
+
+const HOSPITAL_ADMIN_SCOPE_ERROR =
+  "HospitalAdmin must be assigned to exactly one Hospital. Tenant-wide, department-only and multi-Hospital scopes are not allowed.";
+
+export function getRoleAssignmentScopeValidationError(
+  roleCode: string,
+  value: OrganizationScope[]
+): string | null {
+  if (roleCode === "HospitalAdmin") {
+    return value.length === 1 &&
+      value[0].scopeType === "Hospital" &&
+      !!value[0].hospitalId
+      ? null
+      : HOSPITAL_ADMIN_SCOPE_ERROR;
+  }
+
+  return isValidAssignmentScopes(value)
+    ? null
+    : "Complete at least one valid organization scope.";
+}
+
+export function isValidRoleAssignmentScopes(roleCode: string, value: OrganizationScope[]): boolean {
+  return getRoleAssignmentScopeValidationError(roleCode, value) === null;
+}
+
+function scopeTypesForRole(
+  roleCode: string,
+  allowedScopeTypes: OrganizationScope["scopeType"][],
+  existingScopes: OrganizationScope[] = []
+): OrganizationScope["scopeType"][] {
+  if (roleCode !== "HospitalAdmin") return allowedScopeTypes;
+  const hospitalAdminScopeTypes: OrganizationScope["scopeType"][] = [
+    "Hospital",
+    ...existingScopes
+      .map(scope => scope.scopeType)
+      .filter(scopeType => scopeType !== "Hospital")
+  ];
+  return hospitalAdminScopeTypes.filter(
+    (scopeType, index, all) => all.indexOf(scopeType) === index
+  );
+}
+
+function defaultScopesForRole(
+  roleCode: string,
+  adminScopes: OrganizationScope[],
+  allowedScopeTypes: OrganizationScope["scopeType"][],
+  hospitals: Hospital[]
+): OrganizationScope[] {
+  if (roleCode === "HospitalAdmin") {
+    const delegatedHospital = adminScopes.find(scope => scope.scopeType === "Hospital");
+    return [createScope("Hospital", delegatedHospital?.hospitalId ?? hospitals[0]?.id ?? null)];
+  }
+  return defaultInvitationScopes(adminScopes, allowedScopeTypes, hospitals);
 }
 
 function formatAssignmentDate(value: string | null): string {
@@ -358,8 +413,9 @@ function TenantRoleAssignmentManagement({
 
   async function submitNewAssignment(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!newRoleCode || !isValidAssignmentScopes(newScopes) || newReason.trim().length < 3) {
-      setError("Choose a role, complete at least one valid scope, and enter a reason of at least 3 characters.");
+    const scopeError = getRoleAssignmentScopeValidationError(newRoleCode, newScopes);
+    if (!newRoleCode || scopeError || newReason.trim().length < 3) {
+      setError(scopeError ?? "Choose a role, complete at least one valid scope, and enter a reason of at least 3 characters.");
       return;
     }
     const toIso = (value: string): string | null => {
@@ -404,8 +460,9 @@ function TenantRoleAssignmentManagement({
 
   async function submitScopeEdit(event: FormEvent<HTMLFormElement>, assignment: TenantRoleAssignment) {
     event.preventDefault();
-    if (!isValidAssignmentScopes(editingScopes) || editingReason.trim().length < 3) {
-      setError("Complete at least one valid scope and enter a reason of at least 3 characters.");
+    const scopeError = getRoleAssignmentScopeValidationError(assignment.roleCode, editingScopes);
+    if (scopeError || editingReason.trim().length < 3) {
+      setError(scopeError ?? "Complete at least one valid scope and enter a reason of at least 3 characters.");
       return;
     }
     await runAssignmentAction(
@@ -556,9 +613,12 @@ function TenantRoleAssignmentManagement({
               {editingAssignmentId === assignment.id ? <form className="membership-edit-form" onSubmit={event => submitScopeEdit(event, assignment)}>
                 <div className="membership-scope-section">
                   <strong>New assignment scopes</strong>
-                  <ScopeEditor value={editingScopes} onChange={setEditingScopes} allowedScopeTypes={allowedScopeTypes}
+                  <ScopeEditor value={editingScopes} onChange={setEditingScopes}
+                    allowedScopeTypes={scopeTypesForRole(assignment.roleCode, allowedScopeTypes, assignment.scopes)}
+                    maxScopes={assignment.roleCode === "HospitalAdmin" ? 1 : 25}
                     hospitals={hospitals} departmentsByHospital={departmentsByHospital}
                     departmentLoads={departmentLoads} departmentErrorsByHospital={departmentErrorsByHospital} onLoadDepartments={onLoadDepartments} disabled={saving} idPrefix={`assignment-edit-${assignment.id}`}/>
+                  {assignment.roleCode === "HospitalAdmin" && <p className="helper-text">{HOSPITAL_ADMIN_SCOPE_ERROR}</p>}
                 </div>
                 <div>
                   <label htmlFor={`assignment-edit-reason-${assignment.id}`}>Reason for scope change *</label>
@@ -566,7 +626,7 @@ function TenantRoleAssignmentManagement({
                     onChange={event => setEditingReason(event.target.value)} minLength={3} maxLength={500} rows={2} required disabled={saving}/>
                 </div>
                 <div className="membership-form-actions">
-                  <button type="submit" disabled={saving || !isValidAssignmentScopes(editingScopes) || editingReason.trim().length < 3}>Save scope changes</button>
+                  <button type="submit" disabled={saving || !isValidRoleAssignmentScopes(assignment.roleCode, editingScopes) || editingReason.trim().length < 3}>Save scope changes</button>
                   <button type="button" className="clinical-secondary" onClick={() => setEditingAssignmentId("")} disabled={saving}>Cancel</button>
                 </div>
               </form> : null}
@@ -594,7 +654,13 @@ function TenantRoleAssignmentManagement({
         <div className="membership-panel-heading"><div><h4>Add another role</h4><p className="helper-text">This adds a separate assignment; it does not replace the membership's existing roles.</p></div></div>
         <div>
           <label htmlFor={`assignment-role-${membership.id}`}>Role *</label>
-          <select id={`assignment-role-${membership.id}`} value={newRoleCode} onChange={event => setNewRoleCode(event.target.value)} disabled={saving || availableRoles.length === 0}>
+          <select id={`assignment-role-${membership.id}`} value={newRoleCode} onChange={event => {
+            const roleCode = event.target.value;
+            setNewRoleCode(roleCode);
+            if (roleCode === "HospitalAdmin") {
+              setNewScopes(defaultScopesForRole(roleCode, adminScopes, allowedScopeTypes, hospitals));
+            }
+          }} disabled={saving || availableRoles.length === 0}>
             <option value="">Choose a role</option>
             {availableRoles.map(role => <option key={role.code} value={role.code}>{role.name} · {role.code}</option>)}
           </select>
@@ -602,9 +668,12 @@ function TenantRoleAssignmentManagement({
         </div>
         <div className="membership-scope-section">
           <strong>Role scope</strong>
-          <ScopeEditor value={newScopes} onChange={setNewScopes} allowedScopeTypes={allowedScopeTypes}
+          <ScopeEditor value={newScopes} onChange={setNewScopes}
+            allowedScopeTypes={scopeTypesForRole(newRoleCode, allowedScopeTypes)}
+            maxScopes={newRoleCode === "HospitalAdmin" ? 1 : 25}
             hospitals={hospitals} departmentsByHospital={departmentsByHospital}
             departmentLoads={departmentLoads} departmentErrorsByHospital={departmentErrorsByHospital} onLoadDepartments={onLoadDepartments} disabled={saving} idPrefix={`assignment-create-${membership.id}`}/>
+          {newRoleCode === "HospitalAdmin" && <p className="helper-text">{HOSPITAL_ADMIN_SCOPE_ERROR}</p>}
         </div>
         <div className="tenant-role-fields">
           <div>
@@ -624,7 +693,7 @@ function TenantRoleAssignmentManagement({
             onChange={event => setNewReason(event.target.value)} minLength={3} maxLength={500} rows={2} required disabled={saving}/>
         </div>
         <div className="membership-form-actions">
-          <button type="submit" disabled={saving || !newRoleCode || !isValidAssignmentScopes(newScopes) || newReason.trim().length < 3}>Add role assignment</button>
+          <button type="submit" disabled={saving || !newRoleCode || !isValidRoleAssignmentScopes(newRoleCode, newScopes) || newReason.trim().length < 3}>Add role assignment</button>
           <button type="button" className="clinical-secondary" onClick={loadAssignments} disabled={loadingAssignments || saving}>Refresh assignments</button>
         </div>
       </form>}
@@ -747,9 +816,10 @@ function TenantInvitationManagement({
 
   useEffect(() => {
     if (draftRoles.length > 0 || roleOptions.filter(role => role.isActive).length === 0) return;
+    const roleCode = chooseLeastPrivilegeRole(roleOptions);
     setDraftRoles([{
-      roleCode: chooseLeastPrivilegeRole(roleOptions),
-      scopes: defaultInvitationScopes(adminScopes, allowedScopeTypes, hospitals),
+      roleCode,
+      scopes: defaultScopesForRole(roleCode, adminScopes, allowedScopeTypes, hospitals),
       effectiveFromLocal: "",
       effectiveUntilLocal: ""
     }]);
@@ -761,8 +831,14 @@ function TenantInvitationManagement({
   }, [isActive, invitationScopeKey, onLoadDepartments]);
 
   function updateDraftRole(index: number, patch: Partial<InvitationRoleDraft>) {
-    setDraftRoles(current => current.map((item, position) =>
-      position === index ? { ...item, ...patch } : item));
+    setDraftRoles(current => current.map((item, position) => {
+      if (position !== index) return item;
+      const next = { ...item, ...patch };
+      if (patch.roleCode === "HospitalAdmin" && item.roleCode !== "HospitalAdmin") {
+        next.scopes = defaultScopesForRole("HospitalAdmin", adminScopes, allowedScopeTypes, hospitals);
+      }
+      return next;
+    }));
   }
 
   function addDraftRole() {
@@ -775,7 +851,7 @@ function TenantInvitationManagement({
     if (!nextRole) return;
     setDraftRoles(current => [...current, {
       roleCode: nextRole.code,
-      scopes: defaultInvitationScopes(adminScopes, allowedScopeTypes, hospitals),
+      scopes: defaultScopesForRole(nextRole.code, adminScopes, allowedScopeTypes, hospitals),
       effectiveFromLocal: "",
       effectiveUntilLocal: ""
     }]);
@@ -796,8 +872,11 @@ function TenantInvitationManagement({
       setError("Enter a reason and request between one and ten role assignments.");
       return;
     }
-    if (draftRoles.some(role => !role.roleCode || !isValidAssignmentScopes(role.scopes))) {
-      setError("Choose a role and complete valid organization scopes for each assignment.");
+    const invalidRoleScope = draftRoles
+      .map(role => getRoleAssignmentScopeValidationError(role.roleCode, role.scopes))
+      .find(message => message !== null);
+    if (draftRoles.some(role => !role.roleCode) || invalidRoleScope) {
+      setError(invalidRoleScope ?? "Choose a role and complete valid organization scopes for each assignment.");
       return;
     }
     if (new Set(draftRoles.map(role => role.roleCode)).size !== draftRoles.length) {
@@ -853,9 +932,10 @@ function TenantInvitationManagement({
       setEmail("");
       setReason("");
       setExpiresAtLocal("");
+      const roleCode = chooseLeastPrivilegeRole(roleOptions);
       setDraftRoles([{
-        roleCode: chooseLeastPrivilegeRole(roleOptions),
-        scopes: defaultInvitationScopes(adminScopes, allowedScopeTypes, hospitals),
+        roleCode,
+        scopes: defaultScopesForRole(roleCode, adminScopes, allowedScopeTypes, hospitals),
         effectiveFromLocal: "",
         effectiveUntilLocal: ""
       }]);
@@ -958,12 +1038,14 @@ function TenantInvitationManagement({
               <strong>Organization scope for {draft.roleCode || "this role"}</strong>
               <ScopeEditor value={draft.scopes}
                 onChange={scopes => updateDraftRole(index, { scopes })}
-                allowedScopeTypes={allowedScopeTypes}
+                allowedScopeTypes={scopeTypesForRole(draft.roleCode, allowedScopeTypes)}
+                maxScopes={draft.roleCode === "HospitalAdmin" ? 1 : 25}
                 hospitals={hospitals}
                 departmentsByHospital={departmentsByHospital}
                 departmentLoads={departmentLoads} departmentErrorsByHospital={departmentErrorsByHospital} onLoadDepartments={onLoadDepartments}
                 disabled={busy}
                 idPrefix={`invitation-role-${index}`}/>
+              {draft.roleCode === "HospitalAdmin" && <p className="helper-text">{HOSPITAL_ADMIN_SCOPE_ERROR}</p>}
             </div>
             <div className="invitation-effective-dates">
               <div><label htmlFor={`invitation-start-${index}`}>Effective from (optional)</label>
@@ -1190,18 +1272,15 @@ export function TenantMembershipManagement({
     }));
   }
 
-  function validScopes(value: OrganizationScope[]): boolean {
-    if (value.length === 0 || value.length > 25) return false;
-    if (value.some(scope => scope.scopeType === "Tenant")) return value.length === 1;
-    return value.every(scope => scope.scopeType === "Hospital"
-      ? !!scope.hospitalId
-      : !!scope.hospitalId && !!scope.departmentId);
+  function validScopes(value: OrganizationScope[], roleCode = ""): boolean {
+    return isValidRoleAssignmentScopes(roleCode, value);
   }
 
   async function submitCreate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!currentIssuer || !newSubject.trim() || !newRole || !validScopes(newScopes)) {
-      setError("Enter the OIDC subject and complete at least one valid organization scope.");
+    const scopeError = getRoleAssignmentScopeValidationError(newRole, newScopes);
+    if (!currentIssuer || !newSubject.trim() || !newRole || scopeError) {
+      setError(scopeError ?? "Enter the OIDC subject and complete at least one valid organization scope.");
       return;
     }
     await runMutation(async () => {
@@ -1228,8 +1307,9 @@ export function TenantMembershipManagement({
   async function submitEdit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const membership = memberships.find(item => item.id === editingId);
-    if (!membership || !validScopes(editingScopes)) {
-      setError("Complete all organization scopes before saving this membership.");
+    const scopeError = getRoleAssignmentScopeValidationError(editingRole, editingScopes);
+    if (!membership || scopeError) {
+      setError(scopeError ?? "Complete all organization scopes before saving this membership.");
       return;
     }
     await runMutation(async () => {
@@ -1278,7 +1358,7 @@ export function TenantMembershipManagement({
           <a href="#staff-management">Open the Staff and provider directory</a>
         </li>
       </ol>
-      <p className="helper-text">Do not assign TenantAdmin, clinical or IPD access unless the required organization, clinical and security approvals are in place. Roles not available to your current delegation remain unavailable.</p>
+      <p className="helper-text">TenantAdmin manages organization structure and membership access within this tenant. It does not include patient, clinical, staff-credential, billing or financial access. TenantAdmin can delegate only the operational roles returned by the API; a HospitalAdmin assignment must target exactly one Hospital. Interface visibility is not authorization.</p>
     </section>
     {error && <p className="inline-error" role="alert">{error}</p>}
     {success && <p className="registration-success" role="status">{success}</p>}
@@ -1304,9 +1384,15 @@ export function TenantMembershipManagement({
           <form onSubmit={submitCreate} className="membership-create-form">
             <div><label htmlFor="membership-issuer">Identity issuer</label><input id="membership-issuer" value={currentIssuer} readOnly disabled/></div>
             <div><label htmlFor="membership-subject">OIDC subject *</label><input id="membership-subject" value={newSubject} onChange={event=>setNewSubject(event.target.value)} maxLength={255} required disabled={busy}/></div>
-            <div><label htmlFor="membership-role">Tenant role</label><select id="membership-role" value={newRole} onChange={event=>setNewRole(event.target.value)} disabled={busy || roleOptions.filter(role => role.isActive).length === 0}><option value="">Choose an available role</option>{roleOptions.filter(role => role.isActive).map(role=><option key={role.code} value={role.code}>{role.name}</option>)}</select></div>
-            <div className="membership-scope-section"><strong>Organization scope</strong><ScopeEditor value={newScopes} onChange={setNewScopes} allowedScopeTypes={allowedScopeTypes} hospitals={hospitals} departmentsByHospital={departmentsByHospital} departmentLoads={departmentLoads} departmentErrorsByHospital={departmentErrorsByHospital} onLoadDepartments={loadDepartmentsForHospital} disabled={busy} idPrefix="membership-create"/></div>
-            <div className="membership-form-actions"><button type="submit" disabled={busy || !currentIssuer || !newSubject.trim() || !newRole || !validScopes(newScopes)}>{busy ? "Saving…" : "Create membership"}</button></div>
+            <div><label htmlFor="membership-role">Tenant role</label><select id="membership-role" value={newRole} onChange={event=>{
+              const roleCode = event.target.value;
+              setNewRole(roleCode);
+              if (roleCode === "HospitalAdmin") {
+                setNewScopes(defaultScopesForRole(roleCode, scopes, allowedScopeTypes, hospitals));
+              }
+            }} disabled={busy || roleOptions.filter(role => role.isActive).length === 0}><option value="">Choose an available role</option>{roleOptions.filter(role => role.isActive).map(role=><option key={role.code} value={role.code}>{role.name}</option>)}</select></div>
+            <div className="membership-scope-section"><strong>Organization scope</strong><ScopeEditor value={newScopes} onChange={setNewScopes} allowedScopeTypes={scopeTypesForRole(newRole, allowedScopeTypes)} maxScopes={newRole === "HospitalAdmin" ? 1 : 25} hospitals={hospitals} departmentsByHospital={departmentsByHospital} departmentLoads={departmentLoads} departmentErrorsByHospital={departmentErrorsByHospital} onLoadDepartments={loadDepartmentsForHospital} disabled={busy} idPrefix="membership-create"/>{newRole === "HospitalAdmin" && <p className="helper-text">{HOSPITAL_ADMIN_SCOPE_ERROR}</p>}</div>
+            <div className="membership-form-actions"><button type="submit" disabled={busy || !currentIssuer || !newSubject.trim() || !newRole || !validScopes(newScopes, newRole)}>{busy ? "Saving…" : "Create membership"}</button></div>
           </form>
         </div>
       </div>
@@ -1352,8 +1438,8 @@ export function TenantMembershipManagement({
                 {!roleOptions.some(role => role.code === editingRole && role.isActive) && <option value={editingRole} disabled>{editingRole} · current assignment (not delegable)</option>}
                 {roleOptions.filter(role => role.isActive).map(role=><option key={role.code} value={role.code}>{role.name}</option>)}
               </select></div>
-              <div className="membership-scope-section"><strong>Organization scopes</strong><ScopeEditor value={editingScopes} onChange={setEditingScopes} allowedScopeTypes={allowedScopeTypes} hospitals={hospitals} departmentsByHospital={departmentsByHospital} departmentLoads={departmentLoads} departmentErrorsByHospital={departmentErrorsByHospital} onLoadDepartments={loadDepartmentsForHospital} disabled={busy} idPrefix={`membership-edit-${membership.id}`}/></div>
-              <div className="membership-form-actions"><button type="submit" disabled={busy || isSelf || !validScopes(editingScopes)}>Save access</button><button type="button" className="clinical-secondary" onClick={()=>setEditingId("")} disabled={busy}>Cancel</button></div>
+              <div className="membership-scope-section"><strong>Organization scopes</strong><ScopeEditor value={editingScopes} onChange={setEditingScopes} allowedScopeTypes={scopeTypesForRole(editingRole, allowedScopeTypes, membership.scopes)} maxScopes={editingRole === "HospitalAdmin" ? 1 : 25} hospitals={hospitals} departmentsByHospital={departmentsByHospital} departmentLoads={departmentLoads} departmentErrorsByHospital={departmentErrorsByHospital} onLoadDepartments={loadDepartmentsForHospital} disabled={busy} idPrefix={`membership-edit-${membership.id}`}/>{editingRole === "HospitalAdmin" && <p className="helper-text">{HOSPITAL_ADMIN_SCOPE_ERROR}</p>}</div>
+              <div className="membership-form-actions"><button type="submit" disabled={busy || isSelf || !validScopes(editingScopes, editingRole)}>Save access</button><button type="button" className="clinical-secondary" onClick={()=>setEditingId("")} disabled={busy}>Cancel</button></div>
             </form> : <div className="membership-actions">
               <button type="button" className="clinical-secondary" onClick={()=>beginEdit(membership)}
                 disabled={busy || isSelf || multipleAssignmentIds.has(membership.id)}
