@@ -85,9 +85,9 @@ let credentialEvidenceId = "";
 let clinicalPrivilegeId = "";
 
 test.describe.serial("real Keycloak clinician governance and doctor onboarding", () => {
-  test("HospitalAdmin requests a staff-to-account link using the opaque tenant identity key", async ({ page }) => {
+  test("delegated clinician-governance requester requests a staff-to-account link using the opaque tenant identity key", async ({ page }) => {
     const manifest = loadManifest();
-    const panel = await openStaffGovernance(page, manifest, "shared");
+    const panel = await openStaffGovernance(page, manifest, "clinician-requester");
     const account = panel.getByLabel("Existing active tenant account *");
     await expect(account).toBeVisible();
     await account.selectOption(manifest.clinicianGovernanceTargetIdentityId!);
@@ -110,7 +110,7 @@ test.describe.serial("real Keycloak clinician governance and doctor onboarding",
     await expect(panel).toContainText("Pending");
   });
 
-  test("a different HospitalAdmin independently approves the identity link", async ({ page }) => {
+  test("a different clinician-governance reviewer independently approves the identity link", async ({ page }) => {
     expect(identityLinkId, "the requester test must create an identity link first").toBeTruthy();
     const manifest = loadManifest();
     const panel = await openStaffGovernance(page, manifest, "clinician-reviewer");
@@ -132,7 +132,7 @@ test.describe.serial("real Keycloak clinician governance and doctor onboarding",
 
   test("the requester registers metadata-only professional credential evidence", async ({ page }) => {
     const manifest = loadManifest();
-    const panel = await openStaffGovernance(page, manifest, "shared");
+    const panel = await openStaffGovernance(page, manifest, "clinician-requester");
     await panel.getByLabel("Opaque evidence reference *").fill(credentialReference);
     await panel.getByLabel("Evidence type *").fill("Professional registration");
     await panel.getByLabel("Issuing authority *").fill("Synthetic CI Review Authority");
@@ -176,7 +176,7 @@ test.describe.serial("real Keycloak clinician governance and doctor onboarding",
 
   test("the requester requests an effective-dated department-scoped signing privilege", async ({ page }) => {
     const manifest = loadManifest();
-    const panel = await openStaffGovernance(page, manifest, "shared");
+    const panel = await openStaffGovernance(page, manifest, "clinician-requester");
     await expect(panel.locator(".governance-status-active")).toContainText("Active");
     await expect(panel.locator(".governance-status-verified")).toContainText("Verified");
 
