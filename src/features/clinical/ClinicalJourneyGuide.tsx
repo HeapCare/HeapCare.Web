@@ -59,11 +59,11 @@ export function ClinicalJourneyGuide({
           : "current";
 
   const worklistDescription = queueLoading
-    ? "Loading assigned consultations and recent completed visits"
+    ? "Loading the selected department's consultation worklist and recent completed visits"
     : queueFailed
       ? "The worklist could not be loaded. Review the error below and use Refresh to retry."
       : queueCount > 0
-        ? `${queueCount} in-progress or completed visit${queueCount === 1 ? "" : "s"} available`
+        ? `${queueCount} in-progress or completed visit${queueCount === 1 ? "" : "s"} available in the department worklist`
         : queueLoaded
           ? "No in-progress consultations or completed visits are available for the selected department and date"
           : "Select an authorized department and date. The worklist loads automatically when that context is available.";
@@ -87,7 +87,7 @@ export function ClinicalJourneyGuide({
             : "This membership can review the encounter but cannot edit its note";
 
   const steps = [
-    step("worklist", "01", "Assigned work", worklistDescription, worklistState),
+    step("worklist", "01", "Department worklist", worklistDescription, worklistState),
     step("identity", "02", "Confirm patient identity", identityDescription, identityState),
     step("consultation", "03", "Consultation note", consultationDescription, consultationState)
   ];
@@ -99,7 +99,7 @@ export function ClinicalJourneyGuide({
       : queueFailed
         ? "The clinical worklist could not be loaded. Review the error message below and use Refresh to retry. Patient identity is not shown in queue rows."
         : queueCount > 0
-          ? "Open the appropriate in-progress queue entry or resume a completed visit. An encounter is linked to its queue entry; do not create a new encounter for a completed visit. Queue rows never expose patient identity; open the authorized encounter before viewing the patient chart."
+          ? "Review the selected department's worklist and open the appropriate in-progress queue entry or resume a completed visit. This list does not indicate individual clinician assignment. An encounter is linked to its queue entry; do not create a new encounter for a completed visit. Queue rows never expose patient identity; open the authorized encounter before viewing the patient chart."
           : queueLoaded
             ? "No in-progress consultations or completed visits are currently available for the selected department and date. Change the department/date or use Refresh to retry. Patient identity is not shown in queue rows."
             : "Select an authorized department and date. The clinical worklist loads automatically when both are available. Patient identity is not shown in queue rows.";
@@ -152,10 +152,11 @@ export function ClinicalJourneyGuide({
       <div className="clinical-journey-guide-heading">
         <div>
           <p>CLINICAL WORKFLOW</p>
-          <h3>From assigned work to consultation</h3>
+          <h3>From department worklist to consultation</h3>
         </div>
         <span className="clinical-journey-status" role="status">{statusLabel}</span>
       </div>
+      <p className="clinical-journey-scope-note">This list is scoped to the selected department and date. It does not indicate individual clinician assignment.</p>
       <ol className="clinical-journey-steps">
         {steps.map(item => (
           <li

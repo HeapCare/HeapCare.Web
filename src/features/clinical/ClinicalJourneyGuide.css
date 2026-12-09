@@ -132,6 +132,13 @@
   font-size: 11px;
   line-height: 1.55;
 }
+.clinical-journey-scope-note {
+  margin: -5px 0 0;
+  color: #617b8a;
+  font-size: 10px;
+  line-height: 1.45;
+}
+
 @media (max-width: 760px) {
   .clinical-journey-guide-heading {
     flex-direction: column;

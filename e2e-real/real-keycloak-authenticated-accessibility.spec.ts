@@ -226,7 +226,9 @@ for (const roleCase of authenticatedRoleCases) {
     if (roleCase.name === "ClinicalUser") {
       const clinicalJourney = main.getByRole("region", { name: "Clinical consultation journey" });
       await expect(clinicalJourney).toBeVisible();
-      await expect(clinicalJourney).toContainText("Assigned work");
+      await expect(clinicalJourney).toContainText("Department worklist");
+      await expect(clinicalJourney).toContainText("This list is scoped to the selected department and date.");
+      await expect(clinicalJourney).toContainText("does not indicate individual clinician assignment");
       await expect(clinicalJourney).toContainText("Confirm patient identity");
       await expect(clinicalJourney).toContainText("Consultation note");
       await expect(clinicalJourney.locator(".clinical-journey-status")).toHaveText(/^(Select department\/date|Loading work|Work available|No work available|Load failed)$/);

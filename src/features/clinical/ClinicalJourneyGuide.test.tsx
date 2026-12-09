@@ -22,16 +22,26 @@ describe("ClinicalJourneyGuide", () => {
     renderGuide();
     const guide = screen.getByRole("region", { name: "Clinical consultation journey" });
     expect(guide).toBeInTheDocument();
-    expect(screen.getByText("2 in-progress or completed visits available")).toBeInTheDocument();
+    expect(screen.getByText("2 in-progress or completed visits available in the department worklist")).toBeInTheDocument();
     expect(screen.getByText(/Queue rows never expose patient identity/)).toBeInTheDocument();
     expect(screen.getByText("Work available")).toBeInTheDocument();
     expect(guide.querySelectorAll('[aria-current="step"]')).toHaveLength(1);
-    expect(guide.querySelector('[aria-current="step"]')).toHaveTextContent("Assigned work");
+    expect(guide.querySelector('[aria-current="step"]')).toHaveTextContent("Department worklist");
+    expect(screen.getByText(/scoped to the selected department and date.*does not indicate individual clinician assignment/)).toBeInTheDocument();
+    expect(screen.getByText("From department worklist to consultation")).toBeInTheDocument();
+  });
+
+  it("does not describe the department/date queue as personally assigned clinician work", () => {
+    renderGuide({ queueCount: 3 });
+
+    expect(screen.getByText("3 in-progress or completed visits available in the department worklist")).toBeInTheDocument();
+    expect(screen.queryByText("Assigned work")).not.toBeInTheDocument();
+    expect(screen.getByText(/This list does not indicate individual clinician assignment/)).toBeInTheDocument();
   });
 
   it("announces loading and empty queue states distinctly", () => {
     const { rerender } = renderGuide({ queueLoading: true, queueCount: 0 });
-    expect(screen.getByText("Loading assigned consultations and recent completed visits")).toBeInTheDocument();
+    expect(screen.getByText("Loading the selected department's consultation worklist and recent completed visits")).toBeInTheDocument();
     expect(screen.getByText("Loading work")).toBeInTheDocument();
 
     rerender(
