@@ -73,7 +73,7 @@ test("real Keycloak TenantAdmin can create and update tenant-owned physical site
   let siteCard = registry.locator(".facility-site-card").filter({ hasText: siteName });
   await expect(siteCard).toBeVisible();
   await expect(siteCard).toContainText("Campus");
-  await expect(siteCard).toContainText("City Hospital");
+  await expect(siteCard).toContainText("CI Hospital A");
 
   await siteCard.getByRole("button", { name: "Edit location" }).click();
   await registry.getByLabel("Site name *").fill(updatedName);
