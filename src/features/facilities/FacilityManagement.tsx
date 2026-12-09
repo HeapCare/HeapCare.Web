@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { FacilitySiteRegistry } from "./FacilitySiteRegistry";
 import type { FormEvent } from "react";
 import {
   ApiError,
@@ -41,6 +42,8 @@ interface Props {
   departmentsLoading: boolean;
   permissions: string[];
   scopes: OrganizationScope[];
+  canReadSiteRegistry?: boolean;
+  canWriteSiteRegistry?: boolean;
   onRefreshHospitals: (preferredHospitalId?: string) => Promise<void>;
   onRefreshDepartments: () => Promise<void>;
   onBusyChange: (busy: boolean) => void;
@@ -57,6 +60,7 @@ function getErrorMessage(error: unknown): string {
 
 export function FacilityManagement({
   baseUrl, accessToken, tenantId, hospital, departments, departmentsLoading, permissions, scopes,
+  canReadSiteRegistry = false, canWriteSiteRegistry = false,
   onRefreshHospitals, onRefreshDepartments, onBusyChange
 }: Props) {
   const [departmentId, setDepartmentId] = useState("");
@@ -525,6 +529,15 @@ export function FacilityManagement({
     <div className="section-heading"><div><label>FACILITY ADMINISTRATION</label><h2>Facility hierarchy</h2><p className="helper-text">Manage the hospital structure from hospitals through departments, wards, rooms and beds. Every change is saved by the API and remains tenant- and membership-scoped.</p></div></div>
     {error && <p className="inline-error" role="alert">{error}</p>}
     {success && <p className="registration-success" role="status">{success}</p>}
+
+    {canReadSiteRegistry && <FacilitySiteRegistry
+      key={tenantId}
+      baseUrl={baseUrl}
+      accessToken={accessToken}
+      tenantId={tenantId}
+      canWrite={canWriteSiteRegistry}
+      onBusyChange={onBusyChange}
+    />}
 
     <section className="search-panel facility-setup-guide" role="region" aria-labelledby="facility-setup-title">
       <div className="facility-setup-heading">

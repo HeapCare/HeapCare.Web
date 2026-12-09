@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import {
   canViewHospitalOverview, mergeDirectoryItems, mergeTenantContextPages, readWorkspaceSelection, resolveDefaultWorkspaceSection, resolveDepartmentSelection, resolveHospitalSelection, resolveTenantSelection,
-  resolveTenantContextPermissions, writeWorkspaceSelection, WORKSPACE_TENANT_SELECTION_KEY,
+  hasTenantScopedPermission, resolveTenantContextPermissions, writeWorkspaceSelection, WORKSPACE_TENANT_SELECTION_KEY,
   workspaceDepartmentSelectionKey, workspaceHospitalSelectionKey
 } from "./workspaceSelection";
 
@@ -105,6 +105,25 @@ describe("workspace context selection", () => {
     expect(resolveDepartmentSelection([], "", "department-a")).toBe("");
   });
 
+  it("requires a Tenant scope and permission on the same active effective assignment", () => {
+    const now = Date.parse("2026-12-09T12:00:00.000Z");
+    const assignments = [
+      { status: "Active", effectiveFromUtc: "2026-12-01T00:00:00.000Z", effectiveUntilUtc: null,
+        scopes: [{ scopeType: "Tenant" as const, hospitalId: null, departmentId: null }], permissions: ["facility.read"] },
+      { status: "Active", effectiveFromUtc: "2026-12-01T00:00:00.000Z", effectiveUntilUtc: null,
+        scopes: [{ scopeType: "Hospital" as const, hospitalId: "hospital-a", departmentId: null }], permissions: ["facility.write"] },
+      { status: "Active", effectiveFromUtc: "2026-12-01T00:00:00.000Z", effectiveUntilUtc: null,
+        scopes: [{ scopeType: "Tenant" as const, hospitalId: null, departmentId: null }], permissions: ["membership.manage"] },
+      { status: "Active", effectiveFromUtc: "2026-12-10T00:00:00.000Z", effectiveUntilUtc: null,
+        scopes: [{ scopeType: "Tenant" as const, hospitalId: null, departmentId: null }], permissions: ["facility.write"] },
+      { status: "Pending", effectiveFromUtc: "2026-12-01T00:00:00.000Z", effectiveUntilUtc: null,
+        scopes: [{ scopeType: "Tenant" as const, hospitalId: null, departmentId: null }], permissions: ["facility.write"] }
+    ];
+    expect(hasTenantScopedPermission(assignments, "facility.read", now)).toBe(true);
+    expect(hasTenantScopedPermission(assignments, "facility.write", now)).toBe(false);
+    expect(hasTenantScopedPermission(assignments, "membership.manage", now)).toBe(true);
+    expect(hasTenantScopedPermission(undefined, "facility.read", now)).toBe(false);
+  });
   it("includes assignment permissions only when that assignment covers the selected hospital and department", () => {
     const now = Date.parse("2026-12-01T12:00:00.000Z");
     const assignments = [

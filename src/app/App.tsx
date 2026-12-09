@@ -28,7 +28,7 @@ import { PlatformTenantManagement } from "../features/platform/PlatformTenantMan
 import { PlatformOnboarding } from "../features/platform/PlatformOnboarding";
 import { DepartmentContextSelector } from "./DepartmentContextSelector";
 import { ContextDirectoryPagination } from "./ContextDirectoryPagination";
-import { canViewHospitalOverview, mergeDirectoryItems, mergeTenantContextPages, readWorkspaceSelection, resolveDefaultWorkspaceSection, resolveDepartmentSelection, resolveHospitalSelection, resolveTenantSelection, resolveTenantContextPermissions, writeWorkspaceSelection, WORKSPACE_TENANT_SELECTION_KEY, workspaceDepartmentSelectionKey, workspaceHospitalSelectionKey } from "./workspaceSelection";
+import { canViewHospitalOverview, mergeDirectoryItems, mergeTenantContextPages, readWorkspaceSelection, resolveDefaultWorkspaceSection, resolveDepartmentSelection, resolveHospitalSelection, resolveTenantSelection, hasTenantScopedPermission, resolveTenantContextPermissions, writeWorkspaceSelection, WORKSPACE_TENANT_SELECTION_KEY, workspaceDepartmentSelectionKey, workspaceHospitalSelectionKey } from "./workspaceSelection";
 import { getActiveWorkspaceTitle, getCanonicalWorkspaceLocation, getRequestedWorkspaceSection, isWorkspaceModuleSection, isWorkspaceNavigationGroupActive, resolveAuthorizedWorkspaceSection } from "./workspaceRoutes";
 import type { WorkspaceNavigationGroup } from "./workspaceRoutes";
 import {
@@ -522,6 +522,8 @@ function Workspace() {
 
   const selectedContext = contexts.find(value => value.tenantId === selectedTenantId);
   const selectedHospital = hospitals.find(value => value.id === selectedHospitalId);
+  const canReadSiteRegistry = hasTenantScopedPermission(selectedContext?.roleAssignments, "facility.read");
+  const canWriteSiteRegistry = hasTenantScopedPermission(selectedContext?.roleAssignments, "facility.write");
   const effectiveContextPermissions = resolveTenantContextPermissions(
     selectedContext?.permissions ?? [],
     selectedContext?.roleAssignments,
@@ -1456,6 +1458,8 @@ function Workspace() {
           departmentsLoading={departmentsLoading}
           permissions={effectiveContextPermissions}
           scopes={selectedContext.scopes ?? []}
+          canReadSiteRegistry={canReadSiteRegistry}
+          canWriteSiteRegistry={canWriteSiteRegistry}
           onRefreshHospitals={refreshHospitals}
           onRefreshDepartments={refreshDepartments}
           onBusyChange={setFacilityBusy}

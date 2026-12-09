@@ -1956,3 +1956,48 @@ button:not(:disabled):active{transform:translateY(1px)}
 .billing-patient-ledger-pagination button{border:1px solid #d6e1e7;border-radius:7px;background:#fff;color:#31566b;padding:7px 11px;font-size:10px;font-weight:700;cursor:pointer}
 .billing-patient-ledger-pagination button:disabled{opacity:.45;cursor:not-allowed}
 @media(max-width:600px){.billing-patient-ledger-pagination{align-items:flex-start;flex-direction:column}.billing-patient-ledger-pagination>div{width:100%}.billing-patient-ledger-pagination button{flex:1}}
+
+
+/* Tenant-owned physical site registry: location metadata, not patient/clinical access. */
+.facility-site-registry { margin: 16px 0; gap: 14px; }
+.facility-site-registry-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:14px; }
+.facility-site-registry-heading>div:first-child { display:grid; gap:5px; min-width:0; }
+.facility-site-registry-heading h3 { margin:2px 0 0; color:var(--cc-ink,#193247); font-size:15px; }
+.facility-site-registry-heading p { margin:0; color:var(--cc-muted,#607987); font-size:11px; line-height:1.5; }
+.facility-site-registry-actions { display:flex; flex-wrap:wrap; gap:8px; }
+.facility-site-registry-actions button,.facility-site-card-actions button { min-height:40px; }
+.facility-site-registry-boundary { margin:0; padding:10px 12px; border:1px solid var(--cc-line,#e1e9ed); border-radius:8px; background:#f7fafb; color:var(--cc-muted,#607987); font-size:10px; line-height:1.55; }
+.facility-site-list { display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:10px; min-width:0; }
+.facility-site-card { display:grid; align-content:start; gap:9px; min-width:0; padding:13px; border:1px solid var(--cc-line,#e1e9ed); border-radius:10px; background:#fff; }
+.facility-site-card-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:8px; }
+.facility-site-card-heading>div { display:grid; gap:4px; min-width:0; }
+.facility-site-card h4 { margin:0; color:var(--cc-ink,#193247); font-size:12px; overflow-wrap:anywhere; }
+.facility-site-card-heading p,.facility-site-parent { margin:0; color:var(--cc-muted,#607987); font-size:10px; overflow-wrap:anywhere; }
+.facility-site-state-active,.facility-site-state-inactive { flex:0 0 auto; border-radius:30px; padding:4px 8px; background:#f1f6f7; color:#526b7a; font-size:9px; font-weight:750; }
+.facility-site-state-inactive { background:#f5f3ef; color:#806c4c; }
+.facility-site-associations { display:grid; gap:4px; padding-top:8px; border-top:1px solid #edf1f3; }
+.facility-site-associations strong { color:#526b7a; font-size:9px; text-transform:uppercase; letter-spacing:.4px; }
+.facility-site-associations span { color:#294b5d; font-size:10px; line-height:1.45; overflow-wrap:anywhere; }
+.facility-site-card-actions { display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding-top:3px; }
+.facility-site-card-actions small,.facility-site-form small { color:#718691; font-size:9px; line-height:1.4; }
+.facility-site-form { display:grid; gap:12px; padding:14px; border:1px solid #dce7eb; border-radius:10px; background:#fbfdfd; }
+.facility-site-form-heading { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.facility-site-form-heading h4 { margin:0; color:var(--cc-ink,#193247); font-size:13px; }
+.facility-site-form-heading span { color:#607987; font-size:9px; font-weight:700; }
+.facility-site-form-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:11px; }
+.facility-site-form-grid>div { display:grid; gap:6px; min-width:0; }
+.facility-site-form-grid label { color:#476274; font-size:10px; font-weight:750; }
+.facility-site-form-grid input:not([type=checkbox]),.facility-site-form-grid select { width:100%; min-height:40px; padding:9px 10px; border:1px solid #d6e1e7; border-radius:8px; background:#fff; color:#193247; font:inherit; font-size:11px; }
+.facility-site-form-grid input:focus-visible,.facility-site-form-grid select:focus-visible { outline:3px solid #b8e6df; outline-offset:1px; }
+.facility-site-active-field { align-content:start; }
+.facility-site-active-field input { width:18px; height:18px; margin:2px 0; accent-color:#0e827c; }
+.facility-site-form-note { margin:0; color:#607987; font-size:10px; line-height:1.5; }
+.facility-site-form-actions { display:flex; flex-wrap:wrap; gap:8px; }
+.facility-site-form-actions button { min-height:40px; }
+@media(max-width:600px) {
+ .facility-site-registry-heading { flex-direction:column; }
+ .facility-site-registry-actions { width:100%; }
+ .facility-site-registry-actions button { flex:1; }
+ .facility-site-form-grid { grid-template-columns:1fr; }
+ .facility-site-form-actions button { flex:1; }
+}
