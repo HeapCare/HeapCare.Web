@@ -21,7 +21,8 @@ import {
   updateRoom,
   updateWard
 } from "../../api/heapcare";
-import type { Bed, Department, Hospital, OrganizationScope, Room, Ward } from "../../api/heapcare";
+import type { Bed, Department, Hospital, OrganizationScope, Room, UserTenantRoleAssignment, Ward } from "../../api/heapcare";
+import { FacilitySiteManagement } from "./FacilitySiteManagement";
 
 type DeleteKind = "hospital" | "department" | "ward" | "room" | "bed";
 type DeleteTarget = { kind: DeleteKind; id: string; label: string };
@@ -41,6 +42,7 @@ interface Props {
   departmentsLoading: boolean;
   permissions: string[];
   scopes: OrganizationScope[];
+  roleAssignments?: UserTenantRoleAssignment[];
   onRefreshHospitals: (preferredHospitalId?: string) => Promise<void>;
   onRefreshDepartments: () => Promise<void>;
   onBusyChange: (busy: boolean) => void;
@@ -56,7 +58,7 @@ function getErrorMessage(error: unknown): string {
 }
 
 export function FacilityManagement({
-  baseUrl, accessToken, tenantId, hospital, departments, departmentsLoading, permissions, scopes,
+  baseUrl, accessToken, tenantId, hospital, departments, departmentsLoading, permissions, scopes, roleAssignments = [],
   onRefreshHospitals, onRefreshDepartments, onBusyChange
 }: Props) {
   const [departmentId, setDepartmentId] = useState("");
@@ -110,6 +112,11 @@ export function FacilityManagement({
   const canWrite = permissions.includes("facility.write");
   const canDelete = permissions.includes("facility.delete");
   const tenantWide = scopes.some(scope => scope.scopeType === "Tenant");
+  const canReadTenantSites = roleAssignments.some(assignment =>
+    assignment.status === "Active" &&
+    assignment.permissions.includes("facility.read") &&
+    assignment.scopes.some(scope => scope.scopeType === "Tenant")
+  );
   const canManageHospital = canWrite && !!hospital &&
     (tenantWide || scopes.some(scope => scope.scopeType === "Hospital" && scope.hospitalId === hospital.id));
   const canCreateHospital = canWrite && tenantWide;
@@ -554,6 +561,15 @@ export function FacilityManagement({
         Bed records are inventory identifiers only. They do not show current occupancy, reservation, cleanliness or clinical readiness.
       </p>
     </section>
+
+    {canReadTenantSites && (
+      <FacilitySiteManagement
+        baseUrl={baseUrl}
+        accessToken={accessToken}
+        tenantId={tenantId}
+        roleAssignments={roleAssignments}
+      />
+    )}
 
     {hospital ? <div className="search-panel facility-hospital-card">
       <div className="facility-card-heading"><div><label>ACTIVE HOSPITAL</label><h3>{hospital.name}</h3><p>{hospital.code ? "Code · " + hospital.code : "No hospital code configured"}</p></div><span className="facility-count">{departments.length} departments</span></div>

@@ -1956,3 +1956,39 @@ button:not(:disabled):active{transform:translateY(1px)}
 .billing-patient-ledger-pagination button{border:1px solid #d6e1e7;border-radius:7px;background:#fff;color:#31566b;padding:7px 11px;font-size:10px;font-weight:700;cursor:pointer}
 .billing-patient-ledger-pagination button:disabled{opacity:.45;cursor:not-allowed}
 @media(max-width:600px){.billing-patient-ledger-pagination{align-items:flex-start;flex-direction:column}.billing-patient-ledger-pagination>div{width:100%}.billing-patient-ledger-pagination button{flex:1}}
+
+
+/* Tenant-scoped physical site registry. Site associations are descriptive, not access grants. */
+.facility-sites-panel{display:grid;gap:16px;margin:18px 0}
+.facility-sites-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:14px}
+.facility-sites-heading>div{display:grid;gap:5px;min-width:0}
+.facility-sites-heading h3{margin:2px 0 0;color:#294b5d;font-size:15px}
+.facility-sites-heading p{margin:0;color:#718691;font-size:11px;line-height:1.5;max-width:760px}
+.facility-sites-count{white-space:nowrap;border:1px solid #dce6ea;border-radius:20px;padding:5px 9px;color:#526b7a;background:#f7fafb;font-size:10px;font-weight:700}
+.facility-sites-list{display:grid;gap:8px;min-width:0}
+.facility-sites-row{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:12px;border:1px solid #e5edf1;border-radius:10px;background:#fff;min-width:0}
+.facility-sites-row-main{display:grid;gap:6px;min-width:0}
+.facility-sites-title-line{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.facility-sites-title-line strong{color:#294b5d;font-size:12px}
+.facility-site-kind,.facility-site-state-active,.facility-site-state-inactive{border:1px solid #dce6ea;border-radius:20px;padding:3px 7px;font-size:9px;font-weight:700;color:#526b7a;background:#f6f9fa}
+.facility-site-state-inactive{color:#805b33;background:#fff9ef;border-color:#ead9c2}
+.facility-sites-row-main>p{margin:0;color:#718691;font-size:10px;line-height:1.5;overflow-wrap:anywhere}
+.facility-sites-row-main>small{color:#718691;font-size:10px}
+.facility-sites-associations{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none}
+.facility-sites-associations li{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:5px 8px;border-radius:7px;background:#f5f8fa;color:#36576a;font-size:10px}
+.facility-sites-associations span{color:#718691}
+.facility-sites-associations strong{color:#2d6a61;font-size:9px}
+.facility-sites-editor{display:grid;gap:10px;padding-top:14px;border-top:1px solid #e9eff2}
+.facility-sites-editor h4{margin:0;color:#294b5d;font-size:13px}
+.facility-sites-editor>p,.facility-sites-guardrail{margin:0;color:#718691;font-size:10px;line-height:1.5}
+.facility-sites-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:end}
+.facility-sites-form>div{display:grid;gap:5px;min-width:0}
+.facility-sites-form label{font-size:10px;font-weight:700;color:#526b7a}
+.facility-sites-form input:not([type=checkbox]),.facility-sites-form select{width:100%;min-width:0;min-height:40px;border:1px solid #d6e1e7;border-radius:8px;background:#fff;color:#193247;padding:9px 10px;font:inherit;font-size:12px}
+.facility-sites-form .facility-checkbox{display:flex;align-items:center;gap:8px;min-height:40px}
+.facility-sites-form .facility-checkbox input{width:16px;height:16px}
+.facility-sites-form .facility-form-actions{display:flex;gap:8px;flex-wrap:wrap}
+.facility-sites-form button{min-height:40px}
+.facility-sites-load-more{display:flex;justify-content:space-between;align-items:center;gap:12px;color:#718691;font-size:10px}
+.facility-sites-guardrail{padding-top:6px}
+@media(max-width:620px){.facility-sites-heading{flex-direction:column}.facility-sites-form{grid-template-columns:1fr}.facility-sites-row{align-items:flex-start;flex-direction:column}.facility-sites-row>button{width:100%}.facility-sites-load-more{align-items:flex-start;flex-direction:column}.facility-sites-load-more button{width:100%}}

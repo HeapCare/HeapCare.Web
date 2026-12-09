@@ -193,6 +193,34 @@ export interface Hospital {
   code: string | null;
 }
 
+
+export interface FacilitySiteCareFacility {
+  careFacilityId: string;
+  name: string;
+  kind: string;
+  isPrimary: boolean;
+}
+
+export interface FacilitySite {
+  id: string;
+  name: string;
+  code: string | null;
+  siteKind: "Hospital" | "Campus" | "Branch" | "Clinic" | string;
+  parentSiteId: string | null;
+  timeZoneId: string | null;
+  isActive: boolean;
+  careFacilities: FacilitySiteCareFacility[];
+}
+
+export interface FacilitySiteInput {
+  name: string;
+  code: string | null;
+  siteKind: FacilitySite["siteKind"];
+  parentSiteId: string | null;
+  timeZoneId: string | null;
+  isActive: boolean;
+}
+
 export interface Patient {
   id: string;
   givenName: string;
@@ -2000,6 +2028,54 @@ export function suspendPlatformTenant(baseUrl: string, accessToken: string, tena
 
 export function closePlatformTenant(baseUrl: string, accessToken: string, tenantId: string): Promise<PlatformTenant> {
   return postPlatformJson(baseUrl, `/api/v1/platform/tenants/${encodeURIComponent(tenantId)}/close`, accessToken, {});
+}
+
+
+export function listFacilitySites(
+  baseUrl: string,
+  accessToken: string,
+  tenantId: string,
+  page = 1,
+  pageSize = 100
+): Promise<Page<FacilitySite>> {
+  const query = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
+  return getJson(baseUrl, "/api/v1/facility-sites?" + query.toString(), accessToken, tenantId);
+}
+
+export function createFacilitySite(
+  baseUrl: string,
+  accessToken: string,
+  tenantId: string,
+  input: FacilitySiteInput
+): Promise<FacilitySite> {
+  return postJson(baseUrl, "/api/v1/facility-sites", accessToken, tenantId, input);
+}
+
+export function updateFacilitySite(
+  baseUrl: string,
+  accessToken: string,
+  tenantId: string,
+  siteId: string,
+  input: FacilitySiteInput
+): Promise<FacilitySite> {
+  return putJson(baseUrl, "/api/v1/facility-sites/" + encodeURIComponent(siteId), accessToken, tenantId, input);
+}
+
+export function linkFacilitySiteCareFacility(
+  baseUrl: string,
+  accessToken: string,
+  tenantId: string,
+  siteId: string,
+  careFacilityId: string,
+  isPrimary: boolean
+): Promise<FacilitySite> {
+  return putJson(
+    baseUrl,
+    "/api/v1/facility-sites/" + encodeURIComponent(siteId) + "/care-facilities/" + encodeURIComponent(careFacilityId),
+    accessToken,
+    tenantId,
+    { isPrimary }
+  );
 }
 
 export function createHospital(baseUrl: string, accessToken: string, tenantId: string, name: string, code: string | null): Promise<Hospital> {

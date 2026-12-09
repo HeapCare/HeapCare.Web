@@ -63,7 +63,8 @@ import {
   type Appointment,
   type QueueEntry,
   type QueueAction,
-  type OpdEncounter
+  type OpdEncounter,
+  type UserTenantRoleAssignment
 } from "../api/heapcare";
 
 const apiBaseUrl = import.meta.env.VITE_API_BASE_URL as string | undefined;
@@ -1456,6 +1457,7 @@ function Workspace() {
           departmentsLoading={departmentsLoading}
           permissions={effectiveContextPermissions}
           scopes={selectedContext.scopes ?? []}
+          roleAssignments={selectedContext.roleAssignments ?? []}
           onRefreshHospitals={refreshHospitals}
           onRefreshDepartments={refreshDepartments}
           onBusyChange={setFacilityBusy}
