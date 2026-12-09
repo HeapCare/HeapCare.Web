@@ -102,6 +102,18 @@ describe("ClinicalWorkspace", () => {
     expect(screen.getByText(/Signing and amendments additionally require a verified clinician identity, current professional credential and active hospital\/department clinical privilege/)).toBeInTheDocument();
   });
 
+  it("uses the selected hospital timezone when the shared business date is absent", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-02T19:00:00.000Z"));
+
+    try {
+      renderWorkspace({ preferredBusinessDate: "", timeZoneId: "Asia/Kolkata" });
+      expect(screen.getByLabelText("Queue date")).toHaveValue("2026-12-03");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("keeps the clinical worklist date synchronized with shared workspace context", () => {
     const { props, rerender } = renderWorkspace({ preferredBusinessDate: "2026-12-04" });
     expect(screen.getByLabelText("Queue date")).toHaveValue("2026-12-04");

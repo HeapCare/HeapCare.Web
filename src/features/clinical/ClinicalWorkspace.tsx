@@ -1,6 +1,7 @@
 import { useEffect,useRef,useState } from "react";
 import { ActionPrerequisiteHint } from "../../components/ActionPrerequisiteHint";
 import { formatDateTimeInTimeZone } from "../../utils/dateTime";
+import { getTodayBusinessDate } from "../../utils/businessDate";
 import { formatEncounterStatusLabel } from "../../utils/clinicalStatus";
 import { ClinicalJourneyGuide } from "./ClinicalJourneyGuide";
 import { MyAppointmentsPreview } from "./MyAppointmentsPreview";
@@ -69,18 +70,9 @@ function patientName(patient: Patient): string {
   return [patient.givenName,patient.middleName,patient.familyName].filter(Boolean).join(" ");
 }
 
-const localDateToday = () => {
-  const date = new Date();
-  return [
-    date.getFullYear(),
-    String(date.getMonth() + 1).padStart(2,"0"),
-    String(date.getDate()).padStart(2,"0")
-  ].join("-");
-};
-
 export function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,departments,departmentsLoading,permissions,isActive=true,preferredDepartmentId,preferredBusinessDate="",timeZoneId="Asia/Kolkata",onDepartmentChange,onBusinessDateChange=()=>{},onBusyChange,handoffQueueEntryId=null,onHandoffResolved,onAdmissionRequestEncounterChange}:ClinicalWorkspaceProps) {
   const [departmentId,setDepartmentId]=useState("");
-  const [queueDate,setQueueDate]=useState(preferredBusinessDate || localDateToday());
+  const [queueDate,setQueueDate]=useState(preferredBusinessDate || getTodayBusinessDate(timeZoneId));
   const [queue,setQueue]=useState<QueueEntry[]>([]);
   const [queueLoaded,setQueueLoaded]=useState(false);
   const [loadingQueue,setLoadingQueue]=useState(false);
