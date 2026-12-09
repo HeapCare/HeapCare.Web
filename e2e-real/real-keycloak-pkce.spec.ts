@@ -695,17 +695,30 @@ for (const roleCase of persistedRoleBrowserCases) {
       await expect(historyTimeline.getByRole("heading", { name: "OPD visit history" })).toBeVisible();
       const viewHistoricalNote = historyTimeline.getByRole("button", { name: /View signed note from/ });
       await expect(viewHistoricalNote).toBeVisible();
+      const historicalNoteUrl =
+        "http://localhost:8081/api/v1/hospitals/" + manifest.hospitalAId +
+        "/opd/patients/" + manifest.clinicalPatientId +
+        "/clinical-history/" + manifest.clinicalHistoryEncounterId;
+      let releaseHistoricalNote!: () => void;
+      const historicalNoteGate = new Promise<void>(resolve => {
+        releaseHistoricalNote = resolve;
+      });
+      await page.route(historicalNoteUrl, async route => {
+        await historicalNoteGate;
+        await route.continue();
+      });
       const historicalNoteResponse = page.waitForResponse(response =>
-        new URL(response.url()).origin === "http://localhost:8081" &&
-        new URL(response.url()).pathname ===
-          "/api/v1/hospitals/" + manifest.hospitalAId +
-          "/opd/patients/" + manifest.clinicalPatientId +
-          "/clinical-history/" + manifest.clinicalHistoryEncounterId &&
-        response.request().method() === "GET"
+        response.url() === historicalNoteUrl && response.request().method() === "GET"
       );
       await viewHistoricalNote.click();
+      await expect(historyTimeline).toHaveAttribute("aria-busy", "true");
+      await expect(historyTimeline.getByText("Loading previous signed note…")).toBeVisible();
+      releaseHistoricalNote();
       const historicalResponse = await historicalNoteResponse;
+      await page.unroute(historicalNoteUrl);
       expect(historicalResponse.status()).toBe(200);
+      await expect(historyTimeline).toHaveAttribute("aria-busy", "false");
+      await expect(historyTimeline.getByText("Loading previous signed note…")).toHaveCount(0);
       const historicalPayload = await historicalResponse.json() as {
         id: string;
         hospitalId: string;
