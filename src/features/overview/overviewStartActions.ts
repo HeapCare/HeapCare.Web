@@ -92,6 +92,7 @@ const ROLE_PRIORITY: Record<string, readonly string[]> = {
   // Platform operators use the separately verified platform control plane;
   // never suggest tenant-scoped hospital workspaces from this helper.
   PlatformOperator: [],
+  TenantAdmin: ["memberships", "facilities", "setup"],
   HospitalAdmin: ["setup", "facilities", "staff", "memberships", "patientSearch", "patientRegistration", "appointments", "queue", "admissions", "billing"],
   PatientRegistrar: ["patientSearch", "patientRegistration", "appointments", "queue", "setup"],
   ClinicalUser: ["clinical", "admissions", "queue", "patientSearch", "appointments"],
