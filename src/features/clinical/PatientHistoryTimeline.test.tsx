@@ -219,7 +219,9 @@ describe("PatientHistoryTimeline", () => {
     const historyRegion = screen.getByRole("region", { name: "OPD visit history" });
     expect(historyRegion).toHaveAttribute("aria-busy", "true");
     expect(within(historyRegion).getByText("Loading previous signed note…")).toHaveAttribute("aria-live", "polite");
-    expect(within(historyRegion).getByRole("button", { name: "Loading note…" })).toBeDisabled();
+    const loadingNoteButton = within(historyRegion).getByRole("button", { name: /Loading signed note from/ });
+    expect(loadingNoteButton).toBeDisabled();
+    expect(loadingNoteButton).toHaveTextContent("Loading note…");
 
     rerender(
       <PatientHistoryTimeline
