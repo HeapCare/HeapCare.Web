@@ -783,6 +783,55 @@ describe("BillingWorkspace automatic visit loading", () => {
     expect(screen.getByRole("region", { name: "Patient billing ledger results" })).toBeInTheDocument();
   });
 
+  it("keeps the current ledger page visible and announces busy/count changes while the next page loads", async () => {
+    const firstPage: BillingPatientLedgerPage = { ...patientLedgerPage, totalCount: 30 };
+    let resolveNextPage!: (page: BillingPatientLedgerPage) => void;
+    const nextPage = new Promise<BillingPatientLedgerPage>(resolve => {
+      resolveNextPage = resolve;
+    });
+    searchPatientLedgerMock
+      .mockResolvedValueOnce(firstPage)
+      .mockImplementationOnce(() => nextPage);
+
+    renderBilling({
+      preferredDepartmentId: departmentA.id,
+      permissions: ["billing.invoice.read", "billing.patient.identity.read"],
+      isActive: false
+    });
+
+    fireEvent.change(screen.getByLabelText("Patient name prefix or exact hospital MRN"), {
+      target: { value: "Asha" }
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Search ledger" }));
+
+    const results = await screen.findByRole("region", { name: "Patient billing ledger results" });
+    expect(await within(results).findByText("INV-20261207-0001")).toBeInTheDocument();
+    expect(results).toHaveAttribute("aria-busy", "false");
+    expect(within(results).getByRole("status")).toHaveAttribute("aria-live", "polite");
+    expect(within(results).getByRole("status")).toHaveTextContent("Showing 1 of 30 matching ledger rows");
+
+    fireEvent.click(within(results).getByRole("button", { name: "Next" }));
+
+    expect(results).toHaveAttribute("aria-busy", "true");
+    expect(within(results).getByText("INV-20261207-0001")).toBeInTheDocument();
+    expect(within(results).getByRole("status")).toHaveTextContent("Showing 1 of 30 matching ledger rows");
+    expect(screen.getByText("Updating the authorized patient ledger results…")).toBeInTheDocument();
+
+    resolveNextPage({
+      ...patientLedgerPage,
+      page: 2,
+      totalCount: 30,
+      items: [{
+        ...patientLedgerPage.items[0],
+        invoiceNumber: "INV-20261207-0002"
+      }]
+    });
+
+    await waitFor(() => expect(results).toHaveAttribute("aria-busy", "false"));
+    expect(await within(results).findByText("INV-20261207-0002")).toBeInTheDocument();
+    expect(within(results).getByRole("status")).toHaveTextContent("Page 2 of 2");
+  });
+
   it("does not render or call patient ledger search without billing.patient.identity.read", () => {
     renderBilling({
       preferredDepartmentId: departmentA.id,

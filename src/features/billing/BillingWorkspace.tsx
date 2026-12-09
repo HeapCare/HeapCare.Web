@@ -651,9 +651,9 @@ export function BillingWorkspace({baseUrl,accessToken,tenantId,hospitalId,hospit
       </form>
       <p className="helper-text">Results are limited to this hospital and the selected department. Names use prefix matching; MRNs use exact matching. Maximum 25 rows per page.</p>
       {patientLedgerError&&<p className="inline-error" role="alert">{patientLedgerError}</p>}
-      {patientLedgerLoading&&<p className="inline-status" role="status">Searching the authorized patient ledger…</p>}
-      {!patientLedgerLoading&&patientLedgerPage?.contextKey===patientLedgerContextKey&&(
-        <div className="billing-patient-ledger-results" role="region" aria-label="Patient billing ledger results">
+      {patientLedgerLoading&&<p className="inline-status" role="status">{patientLedgerPage?.contextKey===patientLedgerContextKey?"Updating the authorized patient ledger results…":"Searching the authorized patient ledger…"}</p>}
+      {patientLedgerPage?.contextKey===patientLedgerContextKey&&(
+        <div className="billing-patient-ledger-results" role="region" aria-label="Patient billing ledger results" aria-busy={patientLedgerLoading}>
           {patientLedgerPage.page.items.length===0
             ? <p className="helper-text">No matching invoices were found in this Department.</p>
             : <div className="billing-patient-ledger-table-wrap">
@@ -674,7 +674,7 @@ export function BillingWorkspace({baseUrl,accessToken,tenantId,hospitalId,hospit
                 </table>
               </div>}
           <div className="billing-patient-ledger-pagination">
-            <small>Showing {patientLedgerPage.page.items.length} of {patientLedgerPage.page.totalCount} matching ledger rows · Page {patientLedgerPage.page.page} of {Math.max(1,Math.ceil(patientLedgerPage.page.totalCount/patientLedgerPage.page.pageSize))}</small>
+            <small role="status" aria-live="polite" aria-atomic="true">Showing {patientLedgerPage.page.items.length} of {patientLedgerPage.page.totalCount} matching ledger rows · Page {patientLedgerPage.page.page} of {Math.max(1,Math.ceil(patientLedgerPage.page.totalCount/patientLedgerPage.page.pageSize))}</small>
             <div>
               <button type="button" onClick={()=>void loadPatientLedgerPage(patientLedgerSearchText,patientLedgerPage.page.page-1)} disabled={patientLedgerLoading||patientLedgerPage.page.page<=1}>Previous</button>
               <button type="button" onClick={()=>void loadPatientLedgerPage(patientLedgerSearchText,patientLedgerPage.page.page+1)} disabled={patientLedgerLoading||patientLedgerPage.page.page*patientLedgerPage.page.pageSize>=patientLedgerPage.page.totalCount}>Next</button>
