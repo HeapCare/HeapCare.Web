@@ -104,6 +104,23 @@ for (const roleCase of authenticatedRoleCases) {
       await expect(contextSummary).toContainText("Role: " + roleCase.name);
     }
 
+    if (roleCase.name === "TenantAdmin") {
+      const overview = page.locator("#overview");
+      await expect(
+        overview,
+        "TenantAdmin should land on the task-oriented My work hub"
+      ).toBeVisible();
+
+      const administration = overview.getByRole("region", { name: "Hospital setup and access" });
+      await expect(administration).toBeVisible();
+      await expect(administration.getByText("RECOMMENDED FIRST STEP")).toBeVisible();
+      await expect(
+        administration.getByRole("link").first(),
+        "Team access should be the first recommended TenantAdmin action"
+      ).toHaveAccessibleName("Open Team access");
+      await expect(administration.getByRole("link", { name: "Open Hospital structure" })).toBeVisible();
+    }
+
     const documentLanguage = await page.locator("html").getAttribute("lang");
     expect(documentLanguage?.trim(), roleCase.name + " document must declare its content language").toBeTruthy();
 
