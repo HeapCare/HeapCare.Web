@@ -22,7 +22,7 @@ describe("ClinicalJourneyGuide", () => {
     renderGuide();
     const guide = screen.getByRole("region", { name: "Clinical consultation journey" });
     expect(guide).toBeInTheDocument();
-    expect(screen.getByText("2 in-progress or completed visits available")).toBeInTheDocument();
+    expect(screen.getByText("2 in-progress or completed visits available in the department worklist")).toBeInTheDocument();
     expect(screen.getByText(/Queue rows never expose patient identity/)).toBeInTheDocument();
     expect(screen.getByText("Work available")).toBeInTheDocument();
     expect(guide.querySelectorAll('[aria-current="step"]')).toHaveLength(1);
