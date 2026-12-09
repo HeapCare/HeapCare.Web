@@ -259,6 +259,13 @@ export function resolveDefaultWorkspaceSection(
     if (canOpen("overview")) return "overview";
   }
 
+  // Tenant administrators manage organization membership and access. The My work
+  // hub is their starting point; it keeps team access visible before facility
+  // registry tasks without expanding the active assignment's permissions.
+  if (primaryRoleCode === "TenantAdmin" && has("membership.manage") && canOpen("overview")) {
+    return "overview";
+  }
+
   if (primaryRoleCode === "FacilityManager" && has("facility.write") && canOpen("facilities")) {
     return "facilities";
   }

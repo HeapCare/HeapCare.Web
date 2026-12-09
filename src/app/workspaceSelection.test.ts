@@ -201,6 +201,11 @@ describe("workspace context selection", () => {
     expect(resolveDefaultWorkspaceSection("HospitalAdmin", allowed, ["patient.register", "queue.manage"])).toBe("reception");
     expect(resolveDefaultWorkspaceSection("HospitalAdmin", allowed, ["encounter.read"])).toBe("clinical");
     expect(resolveDefaultWorkspaceSection("FacilityManager", allowed, ["facility.read", "facility.write"])).toBe("facilities");
+    expect(resolveDefaultWorkspaceSection(
+      "TenantAdmin",
+      [...allowed, "memberships"],
+      ["membership.manage", "facility.read", "facility.write"]
+    )).toBe("overview");
     expect(resolveDefaultWorkspaceSection("FacilityViewer", allowed, ["facility.read"])).toBe("overview");
   });
 
@@ -297,6 +302,12 @@ describe("workspace context selection", () => {
     expect(resolveDefaultWorkspaceSection("PatientRegistrar", ["overview", "billing"], ["patient.register"])).toBe("overview");
     expect(resolveDefaultWorkspaceSection("ClinicalUser", ["overview"], ["encounter.read"], ["clinical", "overview"])).toBe("overview");
     expect(resolveDefaultWorkspaceSection("CustomRole", ["clinical", "billing"], [], ["billing", "clinical"])).toBe("billing");
+    expect(resolveDefaultWorkspaceSection(
+      "TenantAdmin", ["overview", "facilities"], ["facility.write"]
+    )).toBe("facilities");
+    expect(resolveDefaultWorkspaceSection(
+      "TenantAdmin", ["facilities"], ["membership.manage", "facility.write"]
+    )).toBe("facilities");
     expect(resolveDefaultWorkspaceSection("PatientRegistrar", [])).toBe("");
   });
 
