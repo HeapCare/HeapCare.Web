@@ -5,6 +5,7 @@ import {
   createHospital,
   deleteWard,
   listBeds,
+  listFacilitySites,
   listRooms,
   listWards
 } from "../../api/heapcare";
