@@ -27,6 +27,29 @@ describe("getOverviewStartActions", () => {
       .toEqual(["clinical", "ipd-admissions", "queue", "patient-search"]);
   });
 
+  it("prioritizes Team access for Tenant Admin before the facility registry", () => {
+    const capabilities: OverviewWorkspaceCapabilities = {
+      ...allCapabilities,
+      canReadPatients: false,
+      canRegisterPatients: false,
+      canReadAppointments: false,
+      canPublishAvailability: false,
+      canReadQueue: false,
+      canReadClinical: false,
+      canOpenAdmissions: false,
+      canReadBilling: false,
+      canReadFacilities: true,
+      canReadStaff: false,
+      canManageMemberships: true
+    };
+    expect(getOverviewStartActions("TenantAdmin", capabilities).map(action => action.id))
+      .toEqual(["memberships", "facilities", "setup"]);
+
+    const administration = getOverviewStartActionGroups("TenantAdmin", capabilities)
+      .find(group => group.id === "administration");
+    expect(administration?.recommendedActionId).toBe("memberships");
+  });
+
   it("prioritizes setup and hospital governance for a Hospital Admin", () => {
     expect(getOverviewStartActions("HospitalAdmin", allCapabilities).map(action => action.id))
       .toEqual(["setup", "facilities", "staff", "memberships"]);
