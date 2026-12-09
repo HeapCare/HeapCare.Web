@@ -96,8 +96,34 @@ describe("MyAppointmentsPreview", () => {
       defaultProps.tenantId
     );
     expect(screen.queryByText(appointment.patientId)).not.toBeInTheDocument();
+    expect(screen.getByText(/Only appointments linked to your staff profile and an active assignment are included/)).toBeInTheDocument();
+    expect(screen.getByText(/separate from the full department worklist/)).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("Showing 1 of 1 assigned appointment(s).");
+    expect(screen.getByRole("status")).toHaveAttribute("aria-live", "polite");
+    expect(screen.getByRole("region", { name: "My booked appointments" })).toHaveAttribute("aria-busy", "false");
     expect(screen.getByText(/Patient names and identifiers are not shown/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Open appointment schedule" })).toHaveAttribute("href", "/appointment-management#appointment-management");
+  });
+
+  it("marks the personal appointment preview busy while the staff-linked list loads", async () => {
+    let resolveAppointments: ((value: Awaited<ReturnType<typeof listAppointments>>) => void) | undefined;
+    appointmentsMock.mockReturnValueOnce(new Promise(resolve => { resolveAppointments = resolve; }));
+
+    renderPreview();
+
+    expect(await screen.findByText("Loading your assigned appointments…")).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "My booked appointments" })).toHaveAttribute("aria-busy", "true");
+
+    resolveAppointments?.({
+      items: [appointment],
+      page: 1,
+      pageSize: 25,
+      totalCount: 1,
+      totalPages: 1
+    });
+
+    expect(await screen.findByRole("status")).toHaveTextContent("Showing 1 of 1 assigned appointment(s).");
+    expect(screen.getByRole("region", { name: "My booked appointments" })).toHaveAttribute("aria-busy", "false");
   });
 
   it("does not query appointments when the staff member has no effective assignment in scope", async () => {
