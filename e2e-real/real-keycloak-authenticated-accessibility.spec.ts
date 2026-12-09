@@ -90,6 +90,18 @@ for (const roleCase of authenticatedRoleCases) {
       const hospitalId = roleCase.tenant === "tenantAId" ? manifest.hospitalAId : manifest.hospitalBId;
       expect(hospitalId, roleCase.name + " hospital fixture must be provisioned").toBeTruthy();
       await expect(page.locator("#hospital-select")).toHaveValue(hospitalId!);
+
+      // The selected Tenant is the organization; the Hospital is a separate
+      // operating context inside it. Do not label a physical Hospital as the org.
+      const contextSummary = page.locator(".context-intro");
+      const selectedTenantName = (await tenantSelect.locator("option:checked").textContent())?.split(" · ")[0].trim();
+      const selectedHospitalName = (await page.locator("#hospital-select option:checked").textContent())?.split(" · ")[0].trim();
+      expect(selectedTenantName, roleCase.name + " selected organization label must be available").toBeTruthy();
+      expect(selectedHospitalName, roleCase.name + " selected hospital label must be available").toBeTruthy();
+      await expect(contextSummary.locator("label")).toHaveText("ACTIVE ORGANIZATION");
+      await expect(contextSummary.locator("h2")).toHaveText(selectedTenantName!);
+      await expect(contextSummary).toContainText("Hospital: " + selectedHospitalName);
+      await expect(contextSummary).toContainText("Role: " + roleCase.name);
     }
 
     const documentLanguage = await page.locator("html").getAttribute("lang");
