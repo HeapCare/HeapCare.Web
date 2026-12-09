@@ -1055,6 +1055,8 @@ for (const roleCase of persistedRoleBrowserCases) {
         !("dateOfBirth" in item) && !("patientId" in item) && !("phone" in item) && !("address" in item)
       )).toBe(true);
       const ledgerResults = page.getByRole("region", { name: "Patient billing ledger results" });
+      await expect(ledgerResults).toHaveAttribute("aria-busy", "false");
+      await expect(ledgerResults.getByRole("status")).toContainText(/Showing \d+ of \d+ matching ledger rows/);
       await expect(ledgerResults).toContainText(manifest.billingPatientName!);
       await expect(ledgerResults).toContainText(manifest.billingPatientMrn!);
 
