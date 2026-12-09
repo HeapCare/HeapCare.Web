@@ -92,7 +92,7 @@ export function PatientHistoryTimeline({
                     <button
                       type="button"
                       className="clinical-history-view-note"
-                      aria-label={`View signed note from ${formatVisitTime(item.startedAtUtc, timeZoneId)}`}
+                      aria-label={`${openingNoteId === item.id ? "Loading signed note from" : "View signed note from"} ${formatVisitTime(item.startedAtUtc, timeZoneId)}`}
                       disabled={openingNoteId === item.id}
                       onClick={() => onViewNote?.(item)}
                     >
