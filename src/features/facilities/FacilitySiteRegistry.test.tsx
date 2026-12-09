@@ -52,13 +52,6 @@ describe("FacilitySiteRegistry", () => {
       careFacilityKind: "Hospital",
       isPrimary: false
     });
-    vi.mocked(linkCareFacilityToSite).mockResolvedValue({
-      id: "link-additional",
-      careFacilityId: "care-facility-1",
-      careFacilityName: "City Hospital Operations",
-      careFacilityKind: "Hospital",
-      isPrimary: false
-    });
   });
 
   it("loads sites read-only without mutation or delete controls", async () => {
@@ -110,7 +103,10 @@ describe("FacilitySiteRegistry", () => {
       "Add an existing operating facility to this location"
     );
     fireEvent.change(linkSelect, { target: { value: "care-facility-1" } });
-    fireEvent.click(within(card as HTMLElement).getByRole("button", { name: "Add association" }));
+    await waitFor(() => expect(linkSelect).toHaveValue("care-facility-1"));
+    const addAssociationButton = within(card as HTMLElement).getByRole("button", { name: "Add association" });
+    expect(addAssociationButton).toBeEnabled();
+    fireEvent.click(addAssociationButton);
     await waitFor(() => expect(linkCareFacilityToSite).toHaveBeenCalledWith(
       baseProps.baseUrl,
       baseProps.accessToken,
