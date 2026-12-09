@@ -110,25 +110,6 @@ describe("FacilitySiteRegistry", () => {
       "Add an existing operating facility to this location"
     );
     fireEvent.change(linkSelect, { target: { value: "care-facility-1" } });
-    await waitFor(() => expect(linkCareFacilityToSite).toHaveBeenCalledWith(
-      baseProps.baseUrl,
-      baseProps.accessToken,
-      baseProps.tenantId,
-      branchSite.id,
-      "care-facility-1"
-    ));
-  });
-
-
-  it("links an existing operating CareFacility to a Branch as a non-primary association", async () => {
-    render(<FacilitySiteRegistry {...baseProps} canWrite={true}/>);
-    await screen.findByText("North Branch");
-    const card = screen.getByText("North Branch").closest("article");
-    expect(card).not.toBeNull();
-    const linkSelect = within(card as HTMLElement).getByLabelText(
-      "Add an existing operating facility to this location"
-    );
-    fireEvent.change(linkSelect, { target: { value: "care-facility-1" } });
     fireEvent.click(within(card as HTMLElement).getByRole("button", { name: "Add association" }));
     await waitFor(() => expect(linkCareFacilityToSite).toHaveBeenCalledWith(
       baseProps.baseUrl,
