@@ -1,4 +1,4 @@
-import { fireEvent, render,screen,within } from "@testing-library/react";
+import { fireEvent, render,screen,waitFor,within } from "@testing-library/react";
 import type { ComponentProps } from "react";
 import { describe,expect,it,vi } from "vitest";
 import { listQueue } from "../../api/heapcare";
@@ -78,6 +78,32 @@ describe("ClinicalWorkspace", () => {
     expect(await screen.findByText(/no longer in the current clinical worklist/)).toBeInTheDocument();
     expect(onHandoffResolved).toHaveBeenCalledWith("queue-entry-stale");
   });
+  it("marks the department worklist busy while its queue request is loading", async () => {
+    let resolveQueue: ((value: Awaited<ReturnType<typeof listQueue>>) => void) | undefined;
+    listQueueMock.mockReturnValueOnce(new Promise(resolve => { resolveQueue = resolve; }));
+
+    renderWorkspace({
+      departments: [departments[0]],
+      preferredDepartmentId: "department-a",
+      isActive: true
+    });
+
+    const worklist = screen.getByRole("region", { name: "Department worklist" });
+    expect(worklist).toHaveAttribute("aria-busy", "true");
+    await waitFor(() => expect(listQueueMock).toHaveBeenCalledTimes(1));
+
+    resolveQueue?.({
+      items: [],
+      page: 1,
+      pageSize: 50,
+      totalCount: 0,
+      totalPages: 0
+    });
+
+    await waitFor(() => expect(worklist).toHaveAttribute("aria-busy", "false"));
+    expect(worklist).toHaveTextContent("No in-progress consultations or completed visits");
+  });
+
   it("explains why the clinical queue is unavailable when no departments exist", () => {
     renderWorkspace();
 

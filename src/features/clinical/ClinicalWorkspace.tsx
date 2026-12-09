@@ -576,7 +576,7 @@ export function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,depar
       timeZoneId={timeZoneId}
       isActive={isActive}
     />}
-    <div className="search-panel clinical-panel">
+    <div className="search-panel clinical-panel" role="region" aria-label="Department worklist" aria-busy={loadingQueue}>
       <div className="appointment-grid">
         <div><label htmlFor="clinical-department">Department</label><select id="clinical-department" value={departmentId} onChange={e=>{setDepartmentId(e.target.value);onDepartmentChange(e.target.value);setQueue([]);setQueueLoaded(false);setQueueError("");clearEncounterContext();}} disabled={actionBusy||loadingQueue}><option value="">Select department</option>{departments.map(d=><option key={d.id} value={d.id}>{d.name}{d.code?" · "+d.code:""}</option>)}</select></div>
         <div><label htmlFor="clinical-queue-date">Queue date</label><input id="clinical-queue-date" type="date" value={queueDate} onChange={e=>{setQueueDate(e.target.value);onBusinessDateChange(e.target.value);setQueue([]);setQueueLoaded(false);setQueueError("");clearEncounterContext();}} disabled={actionBusy||loadingQueue}/></div>
