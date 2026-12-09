@@ -1,5 +1,6 @@
 import type { OpdEncounterHistoryNote } from "../../api/heapcare";
 import { formatDateTimeInTimeZone } from "../../utils/dateTime";
+import { formatEncounterStatusLabel } from "../../utils/clinicalStatus";
 
 interface HistoricalEncounterNoteProps {
   encounter: OpdEncounterHistoryNote;
@@ -20,11 +21,17 @@ const noteSections = [
 ] as const;
 
 export function HistoricalEncounterNote({ encounter, onClose, timeZoneId = "Asia/Kolkata" }: HistoricalEncounterNoteProps) {
+  const statusLabel = formatEncounterStatusLabel(encounter.status);
+  const statusClass = encounter.status.toLowerCase().replace(/[^a-z0-9-]/g, "");
+
   return (
     <section className="historical-encounter-note" aria-labelledby={`historical-note-title-${encounter.id}`}>
       <header className="historical-encounter-note-heading">
         <div>
-          <h4 id={`historical-note-title-${encounter.id}`}>Previous signed encounter note</h4>
+          <h4 id={`historical-note-title-${encounter.id}`}>Previous encounter note</h4>
+          <span className={`queue-status queue-status-${statusClass}`} aria-label={`Encounter status: ${statusLabel}`}>
+            {statusLabel}
+          </span>
           <p className="helper-text">
             Read-only clinical record · Started {formatTimestamp(encounter.startedAtUtc, timeZoneId)}
             {encounter.signedAtUtc ? ` · Signed ${formatTimestamp(encounter.signedAtUtc, timeZoneId)}` : ""}
