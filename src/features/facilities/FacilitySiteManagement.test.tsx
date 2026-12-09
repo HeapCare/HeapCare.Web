@@ -168,7 +168,6 @@ describe("FacilitySiteManagement", () => {
     render(<FacilitySiteManagement {...baseProps} />);
     await screen.findByText("Central Hospital");
 
-    fireEvent.click(screen.getByRole("button", { name: "Edit North Branch" }).parentElement?.querySelector("button") ?? screen.getByRole("button", { name: "Edit Central Hospital" }));
     fireEvent.change(screen.getByLabelText("Physical site"), { target: { value: "site-hospital" } });
     fireEvent.change(screen.getByLabelText("Operating facility"), { target: { value: "care-facility-1" } });
     fireEvent.click(screen.getByRole("button", { name: "Save association" }));

@@ -8,7 +8,7 @@ import {
   listRooms,
   listWards
 } from "../../api/heapcare";
-import type { Bed, Department, Hospital, Room, Ward } from "../../api/heapcare";
+import type { Bed, Department, Hospital, Room, UserTenantRoleAssignment, Ward } from "../../api/heapcare";
 import { FacilityManagement } from "./FacilityManagement";
 
 vi.mock("../../api/heapcare", () => ({
@@ -19,6 +19,10 @@ vi.mock("../../api/heapcare", () => ({
   },
   createBed: vi.fn(),
   createDepartment: vi.fn(),
+  createFacilitySite: vi.fn(),
+  linkFacilitySiteCareFacility: vi.fn(),
+  listFacilitySites: vi.fn(),
+  updateFacilitySite: vi.fn(),
   createHospital: vi.fn(),
   createRoom: vi.fn(),
   createWard: vi.fn(),
@@ -64,8 +68,59 @@ describe("FacilityManagement", () => {
     vi.mocked(listWards).mockResolvedValue(page([]));
     vi.mocked(listRooms).mockResolvedValue(page([]));
     vi.mocked(listBeds).mockResolvedValue(page([]));
+    vi.mocked(listFacilitySites).mockResolvedValue(page([]));
     vi.mocked(createHospital).mockResolvedValue({ id: "hospital-2", name: "North Hospital", code: null });
     vi.mocked(createBed).mockResolvedValue(bed);
+  });
+
+  it("shows the tenant site registry only when facility.read and Tenant scope share one active assignment", async () => {
+    const tenantAssignment: UserTenantRoleAssignment = {
+      assignmentId: "tenant-facility-reader",
+      roleId: "role-tenant-admin",
+      roleCode: "TenantAdmin",
+      status: "Active",
+      effectiveFromUtc: "2026-12-01T00:00:00Z",
+      effectiveUntilUtc: null,
+      scopes: [{ scopeType: "Tenant", hospitalId: null, departmentId: null }],
+      permissions: ["facility.read", "facility.write"]
+    };
+    render(
+      <FacilityManagement
+        {...baseProps}
+        permissions={["facility.read", "facility.write"]}
+        scopes={[{ scopeType: "Tenant", hospitalId: null, departmentId: null }]}
+        roleAssignments={[tenantAssignment]}
+      />
+    );
+
+    expect(await screen.findByRole("heading", { name: "Physical sites and branches" })).toBeInTheDocument();
+    expect(listFacilitySites).toHaveBeenCalledWith(
+      baseProps.baseUrl, baseProps.accessToken, baseProps.tenantId, 1, 100
+    );
+  });
+
+  it("does not show the tenant site registry for Hospital-only facility assignments", () => {
+    const hospitalAssignment: UserTenantRoleAssignment = {
+      assignmentId: "hospital-facility-reader",
+      roleId: "role-hospital-admin",
+      roleCode: "HospitalAdmin",
+      status: "Active",
+      effectiveFromUtc: "2026-12-01T00:00:00Z",
+      effectiveUntilUtc: null,
+      scopes: [{ scopeType: "Hospital", hospitalId: hospital.id, departmentId: null }],
+      permissions: ["facility.read", "facility.write"]
+    };
+    render(
+      <FacilityManagement
+        {...baseProps}
+        permissions={["facility.read", "facility.write"]}
+        scopes={[{ scopeType: "Hospital", hospitalId: hospital.id, departmentId: null }]}
+        roleAssignments={[hospitalAssignment]}
+      />
+    );
+
+    expect(screen.queryByRole("heading", { name: "Physical sites and branches" })).not.toBeInTheDocument();
+    expect(listFacilitySites).not.toHaveBeenCalled();
   });
 
   it("does not expose mutation controls to a read-only facility membership", async () => {
