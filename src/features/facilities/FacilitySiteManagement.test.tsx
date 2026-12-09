@@ -95,7 +95,7 @@ describe("FacilitySiteManagement", () => {
 
   it("lists tenant-owned physical sites and clearly separates operating ownership", async () => {
     render(<FacilitySiteManagement {...baseProps} />);
-    expect(await screen.findByText("Central Hospital")).toBeInTheDocument();
+    expect(await screen.findByText("Central Hospital", { selector: ".facility-sites-title-line > strong" })).toBeInTheDocument();
     expect(screen.getByText("Hospital", { selector: ".facility-site-kind" })).toBeInTheDocument();
     expect(screen.getByText("Primary site")).toBeInTheDocument();
     expect(screen.getByText(/does not grant access to its records/i)).toBeInTheDocument();
@@ -116,14 +116,14 @@ describe("FacilitySiteManagement", () => {
       permissions: ["facility.read"]
     };
     render(<FacilitySiteManagement {...baseProps} roleAssignments={[readOnly]} />);
-    expect(await screen.findByText("Central Hospital")).toBeInTheDocument();
+    expect(await screen.findByText("Central Hospital", { selector: ".facility-sites-title-line > strong" })).toBeInTheDocument();
     expect(screen.queryByLabelText("Site name *")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Save association" })).not.toBeInTheDocument();
   });
 
   it("creates a child Branch using the existing site as parent", async () => {
     render(<FacilitySiteManagement {...baseProps} />);
-    await screen.findByText("Central Hospital");
+    await screen.findByText("Central Hospital", { selector: ".facility-sites-title-line > strong" });
 
     fireEvent.change(screen.getByLabelText("Site name *"), { target: { value: "North Branch" } });
     fireEvent.change(screen.getByLabelText("Site code"), { target: { value: "north" } });
@@ -149,7 +149,7 @@ describe("FacilitySiteManagement", () => {
 
   it("updates a selected site without exposing physical deletion", async () => {
     render(<FacilitySiteManagement {...baseProps} />);
-    await screen.findByText("Central Hospital");
+    await screen.findByText("Central Hospital", { selector: ".facility-sites-title-line > strong" });
     fireEvent.click(screen.getByRole("button", { name: "Edit Central Hospital" }));
     fireEvent.change(screen.getByLabelText("Site name *"), { target: { value: "Central Hospital Campus" } });
     fireEvent.click(screen.getByRole("button", { name: "Save site" }));
@@ -166,7 +166,7 @@ describe("FacilitySiteManagement", () => {
 
   it("links a CareFacility to a physical site and can promote the association to primary", async () => {
     render(<FacilitySiteManagement {...baseProps} />);
-    await screen.findByText("Central Hospital");
+    await screen.findByText("Central Hospital", { selector: ".facility-sites-title-line > strong" });
 
     fireEvent.change(screen.getByLabelText("Physical site"), { target: { value: "site-hospital" } });
     fireEvent.change(screen.getByLabelText("Operating facility"), { target: { value: "care-facility-1" } });
