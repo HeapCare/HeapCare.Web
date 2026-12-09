@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { OpdEncounterHistoryItem } from "../../api/heapcare";
 import { PatientHistoryTimeline } from "./PatientHistoryTimeline";
@@ -199,6 +199,44 @@ describe("PatientHistoryTimeline", () => {
     expect(screen.getAllByRole("button", { name: /View signed note from/ })).toHaveLength(1);
     fireEvent.click(viewButton);
     expect(onViewNote).toHaveBeenCalledWith(visits[0]);
+  });
+
+  it("announces a historical-note fetch and marks the visit-history region busy until it completes", () => {
+    const { rerender } = render(
+      <PatientHistoryTimeline
+        items={visits}
+        totalCount={2}
+        loading={false}
+        loadingMore={false}
+        error=""
+        onLoadMore={vi.fn()}
+        canViewNotes
+        openingNoteId={visits[0].id}
+        onViewNote={vi.fn()}
+      />
+    );
+
+    const historyRegion = screen.getByRole("region", { name: "OPD visit history" });
+    expect(historyRegion).toHaveAttribute("aria-busy", "true");
+    expect(within(historyRegion).getByText("Loading previous signed note…")).toHaveAttribute("aria-live", "polite");
+    expect(within(historyRegion).getByRole("button", { name: "Loading note…" })).toBeDisabled();
+
+    rerender(
+      <PatientHistoryTimeline
+        items={visits}
+        totalCount={2}
+        loading={false}
+        loadingMore={false}
+        error=""
+        onLoadMore={vi.fn()}
+        canViewNotes
+        openingNoteId={null}
+        onViewNote={vi.fn()}
+      />
+    );
+
+    expect(historyRegion).toHaveAttribute("aria-busy", "false");
+    expect(within(historyRegion).queryByText("Loading previous signed note…")).not.toBeInTheDocument();
   });
 
   it("does not offer a duplicate historical-note action for the encounter already open in the workspace", () => {
