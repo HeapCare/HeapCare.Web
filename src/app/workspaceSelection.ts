@@ -40,6 +40,29 @@ export interface ScopedPermissionAssignment {
  * This is a presentation helper only. Every API operation still performs its
  * own server-side permission-and-resource-scope authorization.
  */
+/**
+ * Returns true only when one active, effective assignment contains both the
+ * requested permission and a Tenant scope. Separate role assignments cannot
+ * be combined to satisfy this tenant-registry capability.
+ */
+export function hasTenantScopedPermission(
+  roleAssignments: ScopedPermissionAssignment[] | undefined,
+  permissionCode: string,
+  nowMilliseconds = Date.now()
+): boolean {
+  if (!permissionCode) return false;
+
+  return (roleAssignments ?? []).some(assignment => {
+    if (assignment.status !== "Active" || !assignment.permissions.includes(permissionCode)) return false;
+    const startsAt = Date.parse(assignment.effectiveFromUtc);
+    if (!Number.isFinite(startsAt) || startsAt > nowMilliseconds) return false;
+    if (assignment.effectiveUntilUtc) {
+      const endsAt = Date.parse(assignment.effectiveUntilUtc);
+      if (!Number.isFinite(endsAt) || endsAt <= nowMilliseconds) return false;
+    }
+    return assignment.scopes.some(scope => scope.scopeType === "Tenant");
+  });
+}
 export function resolveTenantContextPermissions(
   legacyPermissions: string[],
   roleAssignments: ScopedPermissionAssignment[] | undefined,
