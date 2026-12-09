@@ -63,8 +63,7 @@ import {
   type Appointment,
   type QueueEntry,
   type QueueAction,
-  type OpdEncounter,
-  type UserTenantRoleAssignment
+  type OpdEncounter
 } from "../api/heapcare";
 
 const apiBaseUrl = import.meta.env.VITE_API_BASE_URL as string | undefined;
