@@ -1412,7 +1412,7 @@ test("real Keycloak TenantAdmin can manage physical sites and add a non-primary 
   // TenantAdmin can edit descriptive site metadata, but the existing primary
   // Hospital compatibility mapping must remain Hospital-kind and active.
   const primarySite = registry.locator("article.facility-site-card").filter({
-    has: registry.getByRole("heading", { name: "CI Hospital Main Entrance" })
+    hasText: /^CI Hospital Main Entrance/
   });
   await expect(primarySite).toBeVisible();
   await primarySite.getByRole("button", { name: "Edit location" }).click();
@@ -1444,7 +1444,7 @@ test("real Keycloak TenantAdmin can manage physical sites and add a non-primary 
   expect(createdSite.parentSiteId).toBe(hospitalId);
 
   const createdSiteCard = registry.locator("article.facility-site-card").filter({
-    has: registry.getByRole("heading", { name: siteName })
+    hasText: siteName
   });
   await expect(createdSiteCard).toBeVisible();
   await expect(createdSiteCard).toContainText("Parent: CI Hospital Main Entrance");
