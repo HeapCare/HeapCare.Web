@@ -1369,6 +1369,134 @@ test("real Keycloak PlatformOperator can reach the control plane and close a pro
   await expect(tenantCard).toContainText("Closed tenants are terminal and cannot be reactivated.");
 });
 
+
+test("real Keycloak TenantAdmin can manage physical sites and add a non-primary operating-facility location", async ({ page, browserName }) => {
+  test.skip(browserName !== "chromium", "This site-registry mutation journey uses the shared disposable Tenant A fixture and runs only on Chromium.");
+
+  const manifest = loadBrowserUserManifest();
+  const credentials = loadBrowserUserForRole("tenant-a-admin");
+  const tenantId = manifest.tenantAId;
+  const hospitalId = manifest.hospitalAId;
+  expect(tenantId, "Tenant A must be present in the real-OIDC fixture").toBeTruthy();
+  expect(hospitalId, "Hospital A must be present in the real-OIDC fixture").toBeTruthy();
+
+  const apiRequests: Array<{ method: string; path: string; tenantId: string; hasBearerToken: boolean }> = [];
+  page.on("request", request => {
+    const url = new URL(request.url());
+    if (url.origin !== "http://localhost:8081" || !url.pathname.startsWith("/api/v1/facility-sites")) return;
+    const headers = request.headers();
+    apiRequests.push({
+      method: request.method(),
+      path: url.pathname,
+      tenantId: headers["x-tenant-id"] ?? "",
+      hasBearerToken: (headers.authorization ?? "").startsWith("Bearer ")
+    });
+  });
+
+  await signInWithKeycloak(page, credentials);
+  const tenantSelect = page.locator("#tenant-select");
+  await expect(tenantSelect.locator("option[value='" + tenantId + "']")).toHaveCount(1);
+  await tenantSelect.selectOption(tenantId!);
+  await expect(tenantSelect).toHaveValue(tenantId!);
+
+  const facilitiesLink = await ensureTaskNavigationLinkVisible(page, "Facility and beds");
+  await facilitiesLink.focus();
+  await expect(facilitiesLink).toBeFocused();
+  await page.keyboard.press("Enter");
+
+  const facilitiesSection = page.locator("#facilities");
+  await expect(facilitiesSection.getByRole("heading", { name: "Facility hierarchy" })).toBeVisible();
+  const registry = facilitiesSection.getByRole("region", { name: "Physical sites" });
+  await expect(registry).toBeVisible();
+
+  // TenantAdmin can edit descriptive site metadata, but the existing primary
+  // Hospital compatibility mapping must remain Hospital-kind and active.
+  const primarySite = registry.locator("article.facility-site-card").filter({
+    has: registry.getByRole("heading", { name: "CI Hospital Main Entrance" })
+  });
+  await expect(primarySite).toBeVisible();
+  await primarySite.getByRole("button", { name: "Edit location" }).click();
+  await expect(registry.getByLabel("Site type")).toBeDisabled();
+  await expect(registry.getByLabel("Site is active")).toBeDisabled();
+  await registry.getByRole("button", { name: "Cancel" }).click();
+
+  const unique = Date.now().toString();
+  const siteName = "CI Browser Physical Branch " + unique;
+  const siteCode = "WEB-" + unique.slice(-10);
+  await registry.getByRole("button", { name: "Add site" }).click();
+  await registry.getByLabel("Site name *").fill(siteName);
+  await registry.getByLabel("Site code").fill(siteCode);
+  await registry.getByLabel("Site type").selectOption("Branch");
+  await registry.getByLabel("Parent site").selectOption(hospitalId!);
+
+  const createSiteResponsePromise = page.waitForResponse(response => {
+    const url = new URL(response.url());
+    return url.origin === "http://localhost:8081" &&
+      url.pathname === "/api/v1/facility-sites" &&
+      response.request().method() === "POST";
+  });
+  await registry.getByRole("button", { name: "Create site" }).click();
+  const createSiteResponse = await createSiteResponsePromise;
+  expect(createSiteResponse.status()).toBe(201);
+  const createdSite = await createSiteResponse.json() as { id: string; siteKind: string; parentSiteId: string | null };
+  expect(createdSite.id).toBeTruthy();
+  expect(createdSite.siteKind).toBe("Branch");
+  expect(createdSite.parentSiteId).toBe(hospitalId);
+
+  const createdSiteCard = registry.locator("article.facility-site-card").filter({
+    has: registry.getByRole("heading", { name: siteName })
+  });
+  await expect(createdSiteCard).toBeVisible();
+  await expect(createdSiteCard).toContainText("Parent: CI Hospital Main Entrance");
+
+  // Reuse an existing Hospital CareFacility rather than creating an operating
+  // facility through the location registry. This must create only an additional
+  // physical location; its existing primary mapping remains untouched.
+  const operatingFacilitySelect = createdSiteCard.getByLabel(
+    "Add an existing operating facility to this location"
+  );
+  await expect(operatingFacilitySelect.locator("option").nth(1)).toBeAttached();
+  const careFacilityId = await operatingFacilitySelect.locator("option").nth(1).getAttribute("value");
+  expect(careFacilityId).toBeTruthy();
+  await operatingFacilitySelect.selectOption(careFacilityId!);
+
+  const linkResponsePromise = page.waitForResponse(response => {
+    const url = new URL(response.url());
+    return url.origin === "http://localhost:8081" &&
+      url.pathname === "/api/v1/facility-sites/" + createdSite.id + "/care-facilities" &&
+      response.request().method() === "POST";
+  });
+  await createdSiteCard.getByRole("button", { name: "Add association" }).click();
+  const linkResponse = await linkResponsePromise;
+  expect(linkResponse.status()).toBe(201);
+  const association = await linkResponse.json() as { careFacilityId: string; isPrimary: boolean };
+  expect(association.careFacilityId).toBe(careFacilityId);
+  expect(association.isPrimary).toBe(false);
+
+  await expect(createdSiteCard).toContainText("Additional location");
+  await expect(registry.getByRole("button", { name: /delete/i })).toHaveCount(0);
+  await expect(registry.getByRole("button", { name: /reassign primary/i })).toHaveCount(0);
+
+  expect(apiRequests.some(item =>
+    item.method === "GET" &&
+    item.path === "/api/v1/facility-sites" &&
+    item.tenantId === tenantId &&
+    item.hasBearerToken
+  )).toBe(true);
+  expect(apiRequests.some(item =>
+    item.method === "POST" &&
+    item.path === "/api/v1/facility-sites" &&
+    item.tenantId === tenantId &&
+    item.hasBearerToken
+  )).toBe(true);
+  expect(apiRequests.some(item =>
+    item.method === "POST" &&
+    item.path.endsWith("/care-facilities") &&
+    item.tenantId === tenantId &&
+    item.hasBearerToken
+  )).toBe(true);
+});
+
 test("real Keycloak TenantAdmin can add and revoke a separately scoped role assignment with the keyboard", async ({ page, browserName }) => {
   test.skip(browserName !== "chromium", "This mutation test runs only in the disposable Chromium full-stack fixture.");
 
