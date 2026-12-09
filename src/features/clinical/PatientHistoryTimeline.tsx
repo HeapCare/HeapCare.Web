@@ -40,7 +40,7 @@ export function PatientHistoryTimeline({
   const hasMore = items.length < totalCount;
 
   return (
-    <section className="clinical-history-panel" aria-labelledby="clinical-history-title" aria-busy={loading || loadingMore}>
+    <section className="clinical-history-panel" aria-labelledby="clinical-history-title" aria-busy={loading || loadingMore || Boolean(openingNoteId)}>
       <div className="clinical-history-heading">
         <div>
           <h4 id="clinical-history-title">OPD visit history</h4>
@@ -57,6 +57,11 @@ export function PatientHistoryTimeline({
 
       {loading && items.length === 0 && (
         <p className="inline-status" role="status">Loading authorized visit history…</p>
+      )}
+      {openingNoteId && (
+        <p className="inline-status" role="status" aria-live="polite" aria-atomic="true">
+          Loading previous signed note…
+        </p>
       )}
 
       {error && <p className="inline-error" role="alert">{error}</p>}
@@ -87,7 +92,7 @@ export function PatientHistoryTimeline({
                     <button
                       type="button"
                       className="clinical-history-view-note"
-                      aria-label={`View signed note from ${formatVisitTime(item.startedAtUtc, timeZoneId)}`}
+                      aria-label={`${openingNoteId === item.id ? "Loading signed note from" : "View signed note from"} ${formatVisitTime(item.startedAtUtc, timeZoneId)}`}
                       disabled={openingNoteId === item.id}
                       onClick={() => onViewNote?.(item)}
                     >
