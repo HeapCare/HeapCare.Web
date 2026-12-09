@@ -113,6 +113,7 @@ describe("MyAppointmentsPreview", () => {
 
     expect(await screen.findByText("Loading your assigned appointments…")).toBeInTheDocument();
     expect(screen.getByRole("region", { name: "My booked appointments" })).toHaveAttribute("aria-busy", "true");
+    await waitFor(() => expect(appointmentsMock).toHaveBeenCalledTimes(1));
 
     resolveAppointments?.({
       items: [appointment],
@@ -122,7 +123,8 @@ describe("MyAppointmentsPreview", () => {
       totalPages: 1
     });
 
-    expect(await screen.findByRole("status")).toHaveTextContent("Showing 1 of 1 assigned appointment(s).");
+    expect(await screen.findByText("Showing 1 of 1 assigned appointment(s).")).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("Showing 1 of 1 assigned appointment(s).");
     expect(screen.getByRole("region", { name: "My booked appointments" })).toHaveAttribute("aria-busy", "false");
   });
 
