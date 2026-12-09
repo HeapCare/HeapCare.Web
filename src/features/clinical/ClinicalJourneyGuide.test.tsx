@@ -22,6 +22,7 @@ describe("ClinicalJourneyGuide", () => {
     renderGuide();
     const guide = screen.getByRole("region", { name: "Clinical consultation journey" });
     expect(guide).toBeInTheDocument();
+    expect(guide).toHaveAttribute("aria-busy", "false");
     expect(screen.getByText("2 in-progress or completed visits available in the department worklist")).toBeInTheDocument();
     expect(screen.getByText(/Queue rows never expose patient identity/)).toBeInTheDocument();
     expect(screen.getByText("Work available")).toBeInTheDocument();
@@ -41,6 +42,8 @@ describe("ClinicalJourneyGuide", () => {
 
   it("announces loading and empty queue states distinctly", () => {
     const { rerender } = renderGuide({ queueLoading: true, queueCount: 0 });
+    const guide = screen.getByRole("region", { name: "Clinical consultation journey" });
+    expect(guide).toHaveAttribute("aria-busy", "true");
     expect(screen.getByText("Loading the selected department's consultation worklist and recent completed visits")).toBeInTheDocument();
     expect(screen.getByText("Loading work")).toBeInTheDocument();
 
@@ -57,6 +60,7 @@ describe("ClinicalJourneyGuide", () => {
       />
     );
     expect(screen.getByText("No work available")).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Clinical consultation journey" })).toHaveAttribute("aria-busy", "false");
     expect(screen.getByText(/No in-progress consultations or completed visits are currently available for the selected department and date/)).toBeInTheDocument();
   });
 

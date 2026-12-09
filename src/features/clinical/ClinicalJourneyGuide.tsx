@@ -148,7 +148,7 @@ export function ClinicalJourneyGuide({
               : "Read-only access";
 
   return (
-    <section className="clinical-journey-guide" aria-label="Clinical consultation journey">
+    <section className="clinical-journey-guide" aria-label="Clinical consultation journey" aria-busy={queueLoading}>
       <div className="clinical-journey-guide-heading">
         <div>
           <p>CLINICAL WORKFLOW</p>
