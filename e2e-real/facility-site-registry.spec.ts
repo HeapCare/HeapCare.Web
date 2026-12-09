@@ -97,7 +97,7 @@ test("real Keycloak Hospital-only HospitalAdmin does not receive tenant-wide sit
   const siteRegistryRequests: string[] = [];
   page.on("request", request => {
     const url = new URL(request.url());
-    if (url.origin === "http://localhost:8081" && url.pathname.startsWith("/api/v1/facility-sites")) {
+    if (url.pathname.startsWith("/api/v1/facility-sites")) {
       siteRegistryRequests.push(request.method() + " " + url.pathname);
     }
   });
