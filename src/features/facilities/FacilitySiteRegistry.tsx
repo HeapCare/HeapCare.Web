@@ -53,6 +53,7 @@ export function FacilitySiteRegistry({ baseUrl, accessToken, tenantId, canWrite,
   const [parentSiteId, setParentSiteId] = useState("");
   const [timeZoneId, setTimeZoneId] = useState("Asia/Kolkata");
   const [isActive, setIsActive] = useState(true);
+  const [selectedCareFacilityBySite, setSelectedCareFacilityBySite] = useState<Record<string, string>>({});
   const requestVersion = useRef(0);
 
   const careFacilities = useMemo(() => {
@@ -215,8 +216,9 @@ export function FacilitySiteRegistry({ baseUrl, accessToken, tenantId, canWrite,
         baseUrl, accessToken, tenantId, site.id, careFacilityId
       );
       if (association.isPrimary) {
-        throw new Error("The additional operating-facility association was unexpectedly marked primary.");
+        throw new Error("The API returned a primary association for an additional location.");
       }
+      setSelectedCareFacilityBySite(current => ({ ...current, [site.id]: "" }));
       setSuccess("Operating facility linked as an additional, non-primary location.");
       try {
         await refreshSites();
@@ -344,12 +346,12 @@ export function FacilitySiteRegistry({ baseUrl, accessToken, tenantId, canWrite,
                     <label htmlFor={`facility-site-operating-link-${site.id}`}>Add an existing operating facility to this location</label>
                     <select
                       id={`facility-site-operating-link-${site.id}`}
-                      defaultValue=""
+                      value={selectedCareFacilityBySite[site.id] ?? ""}
                       disabled={busy}
-                      onChange={event => {
-                        const selected = event.target.value;
-                        if (selected) void addAssociation(site, selected);
-                      }}
+                      onChange={event => setSelectedCareFacilityBySite(current => ({
+                        ...current,
+                        [site.id]: event.target.value
+                      }))}
                     >
                       <option value="">Select operating facility</option>
                       {availableFacilities.map(item => (
@@ -358,6 +360,13 @@ export function FacilitySiteRegistry({ baseUrl, accessToken, tenantId, canWrite,
                         </option>
                       ))}
                     </select>
+                    <button
+                      type="button"
+                      onClick={() => void addAssociation(site, selectedCareFacilityBySite[site.id] ?? "")}
+                      disabled={busy || !(selectedCareFacilityBySite[site.id] ?? "")}
+                    >
+                      Add association
+                    </button>
                     <small>New associations remain non-primary. The current primary operating location is unchanged.</small>
                   </div>
                 )}

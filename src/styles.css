@@ -2001,3 +2001,11 @@ button:not(:disabled):active{transform:translateY(1px)}
  .facility-site-form-grid { grid-template-columns:1fr; }
  .facility-site-form-actions button { flex:1; }
 }
+
+.facility-site-link-form { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:7px 9px; align-items:end; padding-top:8px; border-top:1px solid #edf1f3; }
+.facility-site-link-form label { grid-column:1/-1; color:#526b7a; font-size:9px; font-weight:750; }
+.facility-site-link-form select { min-width:0; width:100%; min-height:40px; border:1px solid #d6e1e7; border-radius:7px; padding:8px 10px; background:#fff; color:#193247; font:inherit; font-size:10px; }
+.facility-site-link-form button { min-height:40px; border:0; border-radius:7px; padding:8px 11px; background:#0e827c; color:#fff; font:inherit; font-size:10px; font-weight:750; cursor:pointer; white-space:nowrap; }
+.facility-site-link-form small { grid-column:1/-1; color:#718691; font-size:9px; line-height:1.45; }
+.facility-site-link-form button:disabled,.facility-site-link-form select:disabled { opacity:.55; cursor:not-allowed; }
+@media (max-width:520px) { .facility-site-link-form { grid-template-columns:1fr; } .facility-site-link-form label,.facility-site-link-form small { grid-column:auto; } }
