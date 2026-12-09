@@ -123,7 +123,7 @@ describe("MyAppointmentsPreview", () => {
       totalPages: 1
     });
 
-    expect(await screen.findByText("Showing 1 of 1 assigned appointment(s).")).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Showing 1 of 1 assigned appointment(s)."));
     expect(screen.getByRole("status")).toHaveTextContent("Showing 1 of 1 assigned appointment(s).");
     expect(screen.getByRole("region", { name: "My booked appointments" })).toHaveAttribute("aria-busy", "false");
   });
