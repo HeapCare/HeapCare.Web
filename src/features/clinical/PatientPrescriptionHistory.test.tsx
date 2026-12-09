@@ -60,6 +60,37 @@ describe("PatientPrescriptionHistory", () => {
     expect(screen.queryByRole("button", { name: /sign|cancel|dispense|edit/i })).not.toBeInTheDocument();
   });
 
+  it("announces the loaded prescription count and marks pagination updates busy", () => {
+    const { rerender } = render(
+      <PatientPrescriptionHistory
+        items={[records[0]]}
+        totalCount={30}
+        loading={false}
+        loadingMore
+        error=""
+        onLoadMore={vi.fn()}
+      />
+    );
+
+    expect(screen.getByRole("status")).toHaveTextContent("Showing 1 of 30");
+    expect(screen.getByRole("status")).toHaveAttribute("aria-live", "polite");
+    expect(screen.getByRole("region", { name: "Prescription history" })).toHaveAttribute("aria-busy", "true");
+
+    rerender(
+      <PatientPrescriptionHistory
+        items={records}
+        totalCount={30}
+        loading={false}
+        loadingMore={false}
+        error=""
+        onLoadMore={vi.fn()}
+      />
+    );
+
+    expect(screen.getByRole("status")).toHaveTextContent("Showing 2 of 30");
+    expect(screen.getByRole("region", { name: "Prescription history" })).toHaveAttribute("aria-busy", "false");
+  });
+
   it("loads older prescriptions only when another page is available", () => {
     const onLoadMore = vi.fn();
     render(
