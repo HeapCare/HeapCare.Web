@@ -40,7 +40,7 @@ export function PatientHistoryTimeline({
   const hasMore = items.length < totalCount;
 
   return (
-    <section className="clinical-history-panel" aria-labelledby="clinical-history-title">
+    <section className="clinical-history-panel" aria-labelledby="clinical-history-title" aria-busy={loading || loadingMore}>
       <div className="clinical-history-heading">
         <div>
           <h4 id="clinical-history-title">OPD visit history</h4>
@@ -49,7 +49,7 @@ export function PatientHistoryTimeline({
           </p>
         </div>
         {!loading && totalCount > 0 && (
-          <span className="clinical-history-count">
+          <span className="clinical-history-count" role="status" aria-live="polite" aria-atomic="true">
             Showing {items.length} of {totalCount}
           </span>
         )}
