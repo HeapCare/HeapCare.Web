@@ -141,7 +141,7 @@ export function MyAppointmentsPreview({
   }, [baseUrl, accessToken, tenantId, hospitalId, departmentId, businessDate, isActive, retryVersion]);
 
   return (
-    <section className="overview-work-panel" aria-labelledby="clinical-my-appointments-title">
+    <section className="overview-work-panel" aria-labelledby="clinical-my-appointments-title" aria-busy={loading}>
       <section className="overview-work-card">
         <header>
           <h4 id="clinical-my-appointments-title">My booked appointments</h4>
@@ -149,7 +149,7 @@ export function MyAppointmentsPreview({
         </header>
         <p className="overview-work-message">
           {departmentName || "Selected department"} · {businessDate || "Date not selected"}.
-          Patient names and identifiers are not shown in this preview.
+          Only appointments linked to your staff profile and an active assignment are included. This personal list is separate from the full department worklist. Patient names and identifiers are not shown in this preview.
         </p>
         {loading && <p className="overview-work-message" role="status">Loading your assigned appointments…</p>}
         {error && <p className="inline-error" role="alert">{error}</p>}
@@ -165,7 +165,7 @@ export function MyAppointmentsPreview({
                 </li>
               ))}
             </ul>
-            <small>
+            <small role="status" aria-live="polite" aria-atomic="true">
               Showing {Math.min(appointments.length, 5)} of {totalCount} assigned appointment(s).
               Open the schedule to review the full list.
             </small>
