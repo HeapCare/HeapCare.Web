@@ -2009,3 +2009,8 @@ button:not(:disabled):active{transform:translateY(1px)}
 .facility-site-link-form small { grid-column:1/-1; color:#718691; font-size:9px; line-height:1.45; }
 .facility-site-link-form button:disabled,.facility-site-link-form select:disabled { opacity:.55; cursor:not-allowed; }
 @media (max-width:520px) { .facility-site-link-form { grid-template-columns:1fr; } .facility-site-link-form label,.facility-site-link-form small { grid-column:auto; } }
+
+
+/* Keep organization, hospital and department context visually distinct. */
+.context-tags{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
+.context-tags span{display:inline-flex;align-items:center;max-width:100%;padding:6px 9px;border:1px solid #dfe9ed;border-radius:999px;background:#f6f9fa;color:#476274;font-size:11px;font-weight:600;line-height:1.35}

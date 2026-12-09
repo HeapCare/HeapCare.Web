@@ -1318,9 +1318,17 @@ function Workspace() {
         <section className="context-panel">
           <div className="context-intro">
             <label>ACTIVE ORGANIZATION</label>
-            <h2>{selectedHospital?.name ?? selectedContext?.tenantName ?? "Select your hospital context"}</h2>
-            <p>{selectedHospital ? `Working in ${selectedHospital.name}. Data access is scoped to this selected hospital.` : selectedContext ? `Tenant ${selectedContext.tenantName} is selected. Choose a hospital to continue.` : "Only active memberships assigned to your validated sign-in are listed."}</p>
-            {selectedContext && <div className="context-tags"><span>{selectedContext.role}</span><span>{selectedHospital ? "Hospital selected" : "Hospital required"}</span>{selectedHospital && <span>{selectedDepartment ? `Department: ${selectedDepartment.name}` : "No department selected"}</span>}</div>}
+            <h2>{selectedContext?.tenantName ?? "Select your organization context"}</h2>
+            <p>{selectedHospital
+              ? `Hospital: ${selectedHospital.name}. Your current workspace is scoped to this hospital within the selected organization.`
+              : selectedContext
+                ? `Organization ${selectedContext.tenantName} is selected. Choose a hospital within this organization to continue.`
+                : "Only active tenant memberships assigned to your validated sign-in are listed."}</p>
+            {selectedContext && <div className="context-tags">
+              <span>Role: {selectedContext.role}</span>
+              <span>{selectedHospital ? `Hospital: ${selectedHospital.name}` : "Hospital: required"}</span>
+              {selectedHospital && <span>{selectedDepartment ? `Department: ${selectedDepartment.name}` : "Department: not selected"}</span>}
+            </div>}
           </div>
           <div className="context-controls">
             <label htmlFor="tenant-select">Tenant</label>
