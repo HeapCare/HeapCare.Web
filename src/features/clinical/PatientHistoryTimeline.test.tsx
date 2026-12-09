@@ -130,6 +130,37 @@ describe("PatientHistoryTimeline", () => {
     expect(screen.queryByRole("button", { name: "Retry visit history" })).not.toBeInTheDocument();
   });
 
+  it("announces the loaded visit count and marks pagination updates busy", () => {
+    const { rerender } = render(
+      <PatientHistoryTimeline
+        items={[visits[0]]}
+        totalCount={30}
+        loading={false}
+        loadingMore
+        error=""
+        onLoadMore={vi.fn()}
+      />
+    );
+
+    expect(screen.getByRole("status")).toHaveTextContent("Showing 1 of 30");
+    expect(screen.getByRole("status")).toHaveAttribute("aria-live", "polite");
+    expect(screen.getByRole("region", { name: "OPD visit history" })).toHaveAttribute("aria-busy", "true");
+
+    rerender(
+      <PatientHistoryTimeline
+        items={visits}
+        totalCount={30}
+        loading={false}
+        loadingMore={false}
+        error=""
+        onLoadMore={vi.fn()}
+      />
+    );
+
+    expect(screen.getByRole("status")).toHaveTextContent("Showing 2 of 30");
+    expect(screen.getByRole("region", { name: "OPD visit history" })).toHaveAttribute("aria-busy", "false");
+  });
+
   it("loads older visits only when a next page is available", () => {
     const onLoadMore = vi.fn();
     render(
