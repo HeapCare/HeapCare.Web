@@ -3,10 +3,11 @@ import type { FormEvent } from "react";
 import {
   ApiError,
   createFacilitySite,
+  linkCareFacilityToSite,
   listFacilitySites,
   updateFacilitySite
 } from "../../api/heapcare";
-import type { FacilitySite, FacilitySiteInput, FacilitySiteKind } from "../../api/heapcare";
+import type { CareFacilitySiteAssociation, FacilitySite, FacilitySiteInput, FacilitySiteKind } from "../../api/heapcare";
 
 const SITE_PAGE_SIZE = 100;
 const SITE_KINDS: FacilitySiteKind[] = ["Hospital", "Campus", "Branch", "Clinic"];
@@ -53,6 +54,18 @@ export function FacilitySiteRegistry({ baseUrl, accessToken, tenantId, canWrite,
   const [timeZoneId, setTimeZoneId] = useState("Asia/Kolkata");
   const [isActive, setIsActive] = useState(true);
   const requestVersion = useRef(0);
+
+  const careFacilities = useMemo(() => {
+    const unique = new Map<string, CareFacilitySiteAssociation>();
+    for (const site of sites) {
+      for (const association of site.careFacilities) {
+        if (!unique.has(association.careFacilityId)) unique.set(association.careFacilityId, association);
+      }
+    }
+    return [...unique.values()].sort((left, right) =>
+      left.careFacilityName.localeCompare(right.careFacilityName)
+    );
+  }, [sites]);
 
   const siteById = useMemo(() => new Map(sites.map(site => [site.id, site])), [sites]);
   const editingSite = editingId ? siteById.get(editingId) : undefined;
@@ -190,6 +203,34 @@ export function FacilitySiteRegistry({ baseUrl, accessToken, tenantId, canWrite,
     }
   }
 
+
+  async function addAssociation(site: FacilitySite, careFacilityId: string) {
+    if (!canWrite || !site.isActive || !careFacilityId || busy) return;
+    setBusy(true);
+    onBusyChange(true);
+    setError("");
+    setSuccess("");
+    try {
+      const association = await linkCareFacilityToSite(
+        baseUrl, accessToken, tenantId, site.id, careFacilityId
+      );
+      if (association.isPrimary) {
+        throw new Error("The additional operating-facility association was unexpectedly marked primary.");
+      }
+      setSuccess("Operating facility linked as an additional, non-primary location.");
+      try {
+        await refreshSites();
+      } catch {
+        setError("The association was saved, but the site list could not be refreshed. Use Refresh sites to reload the registry.");
+      }
+    } catch (cause) {
+      setError(getErrorMessage(cause));
+    } finally {
+      setBusy(false);
+      onBusyChange(false);
+    }
+  }
+
   async function refreshFromButton() {
     setLoading(true);
     setError("");
@@ -276,6 +317,8 @@ export function FacilitySiteRegistry({ baseUrl, accessToken, tenantId, canWrite,
             {sites.map(site => {
               const parentName = site.parentSiteId ? siteById.get(site.parentSiteId)?.name ?? "Parent site" : "Top-level location";
               const hasPrimary = site.careFacilities.some(link => link.isPrimary);
+              const alreadyLinked = new Set(site.careFacilities.map(link => link.careFacilityId));
+              const availableFacilities = careFacilities.filter(link => !alreadyLinked.has(link.careFacilityId));
               return <article className="facility-site-card" key={site.id}>
                 <div className="facility-site-card-heading">
                   <div>
@@ -296,6 +339,28 @@ export function FacilitySiteRegistry({ baseUrl, accessToken, tenantId, canWrite,
                   <button type="button" className="clinical-secondary" onClick={() => startEdit(site)} disabled={busy}>Edit location</button>
                   {hasPrimary && <small>Primary location protections apply.</small>}
                 </div>}
+                {canWrite && site.isActive && availableFacilities.length > 0 && (
+                  <div className="facility-site-link-form">
+                    <label htmlFor={`facility-site-operating-link-${site.id}`}>Add an existing operating facility to this location</label>
+                    <select
+                      id={`facility-site-operating-link-${site.id}`}
+                      defaultValue=""
+                      disabled={busy}
+                      onChange={event => {
+                        const selected = event.target.value;
+                        if (selected) void addAssociation(site, selected);
+                      }}
+                    >
+                      <option value="">Select operating facility</option>
+                      {availableFacilities.map(item => (
+                        <option key={item.careFacilityId} value={item.careFacilityId}>
+                          {item.careFacilityName} · {item.careFacilityKind}
+                        </option>
+                      ))}
+                    </select>
+                    <small>New associations remain non-primary. The current primary operating location is unchanged.</small>
+                  </div>
+                )}
               </article>;
             })}
           </div>}

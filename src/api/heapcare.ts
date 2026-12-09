@@ -376,6 +376,23 @@ export function updateFacilitySite(
 ): Promise<FacilitySite> {
   return putJson(baseUrl, "/api/v1/facility-sites/" + encodeURIComponent(siteId), accessToken, tenantId, input);
 }
+
+export function linkCareFacilityToSite(
+  baseUrl: string,
+  accessToken: string,
+  tenantId: string,
+  siteId: string,
+  careFacilityId: string
+): Promise<CareFacilitySiteAssociation> {
+  return postJson(
+    baseUrl,
+    `/api/v1/facility-sites/${encodeURIComponent(siteId)}/care-facilities`,
+    accessToken,
+    tenantId,
+    { careFacilityId }
+  );
+}
+
 export function listTenantMemberships(
   baseUrl: string,
   accessToken: string,

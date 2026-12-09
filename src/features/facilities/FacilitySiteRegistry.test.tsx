@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { createFacilitySite, listFacilitySites, updateFacilitySite } from "../../api/heapcare";
+import { createFacilitySite, linkCareFacilityToSite, listFacilitySites, updateFacilitySite } from "../../api/heapcare";
 import type { FacilitySite } from "../../api/heapcare";
 import { FacilitySiteRegistry } from "./FacilitySiteRegistry";
 
@@ -11,6 +11,7 @@ vi.mock("../../api/heapcare", () => ({
     }
   },
   createFacilitySite: vi.fn(),
+  linkCareFacilityToSite: vi.fn(),
   listFacilitySites: vi.fn(),
   updateFacilitySite: vi.fn()
 }));
@@ -44,6 +45,13 @@ describe("FacilitySiteRegistry", () => {
       parentSiteId: "site-hospital", timeZoneId: "Asia/Kolkata", isActive: true, careFacilities: []
     });
     vi.mocked(updateFacilitySite).mockResolvedValue({...branchSite, name: "North Branch Updated", code: "NORTH-2"});
+    vi.mocked(linkCareFacilityToSite).mockResolvedValue({
+      id: "link-additional",
+      careFacilityId: "care-facility-1",
+      careFacilityName: "City Hospital Operations",
+      careFacilityKind: "Hospital",
+      isPrimary: false
+    });
   });
 
   it("loads sites read-only without mutation or delete controls", async () => {
@@ -82,6 +90,25 @@ describe("FacilitySiteRegistry", () => {
     await waitFor(() => expect(updateFacilitySite).toHaveBeenCalledWith(
       baseProps.baseUrl, baseProps.accessToken, baseProps.tenantId, branchSite.id,
       {name:"North Branch Updated",code:"NORTH-2",siteKind:"Branch",parentSiteId:"site-hospital",timeZoneId:"Asia/Kolkata",isActive:true}
+    ));
+  });
+
+
+  it("links an existing operating CareFacility to a Branch as a non-primary association", async () => {
+    render(<FacilitySiteRegistry {...baseProps} canWrite={true}/>);
+    await screen.findByText("North Branch");
+    const card = screen.getByText("North Branch").closest("article");
+    expect(card).not.toBeNull();
+    const linkSelect = within(card as HTMLElement).getByLabelText(
+      "Add an existing operating facility to this location"
+    );
+    fireEvent.change(linkSelect, { target: { value: "care-facility-1" } });
+    await waitFor(() => expect(linkCareFacilityToSite).toHaveBeenCalledWith(
+      baseProps.baseUrl,
+      baseProps.accessToken,
+      baseProps.tenantId,
+      branchSite.id,
+      "care-facility-1"
     ));
   });
 
