@@ -713,6 +713,7 @@ for (const roleCase of persistedRoleBrowserCases) {
       await viewHistoricalNote.click();
       await expect(historyTimeline).toHaveAttribute("aria-busy", "true");
       await expect(historyTimeline.getByText("Loading previous signed note…")).toBeVisible();
+      await expect(historyTimeline.getByRole("button", { name: /Loading signed note from/ })).toBeDisabled();
       releaseHistoricalNote();
       const historicalResponse = await historicalNoteResponse;
       await page.unroute(historicalNoteUrl);
