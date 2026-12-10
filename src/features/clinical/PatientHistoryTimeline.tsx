@@ -60,7 +60,7 @@ export function PatientHistoryTimeline({
       )}
       {openingNoteId && (
         <p className="inline-status" role="status" aria-live="polite" aria-atomic="true">
-          Loading previous signed note…
+          Loading previous encounter note…
         </p>
       )}
 
@@ -92,11 +92,11 @@ export function PatientHistoryTimeline({
                     <button
                       type="button"
                       className="clinical-history-view-note"
-                      aria-label={`${openingNoteId === item.id ? "Loading signed note from" : "View signed note from"} ${formatVisitTime(item.startedAtUtc, timeZoneId)}`}
+                      aria-label={`${openingNoteId === item.id ? "Loading encounter note from" : "View encounter note from"} ${formatVisitTime(item.startedAtUtc, timeZoneId)}`}
                       disabled={openingNoteId === item.id}
                       onClick={() => onViewNote?.(item)}
                     >
-                      {openingNoteId === item.id ? "Loading note…" : "View signed note"}
+                      {openingNoteId === item.id ? "Loading note…" : "View encounter note"}
                     </button>
                   )}
                 </div>

@@ -693,8 +693,9 @@ for (const roleCase of persistedRoleBrowserCases) {
       await expect(page.getByRole("button", { name: "Review and sign" })).not.toBeVisible();
       const historyTimeline = page.locator(".clinical-history-panel");
       await expect(historyTimeline.getByRole("heading", { name: "OPD visit history" })).toBeVisible();
-      const viewHistoricalNote = historyTimeline.getByRole("button", { name: /View signed note from/ });
+      const viewHistoricalNote = historyTimeline.getByRole("button", { name: /View encounter note from/ });
       await expect(viewHistoricalNote).toBeVisible();
+      await expect(viewHistoricalNote).toHaveText("View encounter note");
       const historicalNoteUrl =
         "http://localhost:8081/api/v1/hospitals/" + manifest.hospitalAId +
         "/opd/patients/" + manifest.clinicalPatientId +
@@ -712,14 +713,14 @@ for (const roleCase of persistedRoleBrowserCases) {
       );
       await viewHistoricalNote.click();
       await expect(historyTimeline).toHaveAttribute("aria-busy", "true");
-      await expect(historyTimeline.getByText("Loading previous signed note…")).toBeVisible();
-      await expect(historyTimeline.getByRole("button", { name: /Loading signed note from/ })).toBeDisabled();
+      await expect(historyTimeline.getByText("Loading previous encounter note…")).toBeVisible();
+      await expect(historyTimeline.getByRole("button", { name: /Loading encounter note from/ })).toBeDisabled();
       releaseHistoricalNote();
       const historicalResponse = await historicalNoteResponse;
       await page.unroute(historicalNoteUrl);
       expect(historicalResponse.status()).toBe(200);
       await expect(historyTimeline).toHaveAttribute("aria-busy", "false");
-      await expect(historyTimeline.getByText("Loading previous signed note…")).toHaveCount(0);
+      await expect(historyTimeline.getByText("Loading previous encounter note…")).toHaveCount(0);
       const historicalPayload = await historicalResponse.json() as {
         id: string;
         hospitalId: string;
