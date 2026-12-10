@@ -60,6 +60,13 @@ describe("AppointmentBookingWorkspace",()=>{
     fireEvent.change(screen.getByLabelText("Provider availability"),{target:{value:session.id}});
     expect(props.onSelectSession).toHaveBeenCalledWith(session.id);
   });
+
+  it("locks availability search and provider-session changes while a workflow request is active", () => {
+    renderWorkspace({ availabilitySessions: [session], isWorkflowBusy: true, slotsLoading: true });
+
+    expect(screen.getByRole("button", { name: "Find available appointments" })).toBeDisabled();
+    expect(screen.getByLabelText("Provider availability")).toBeDisabled();
+  });
   it("shows a clear status empty state after a successful search finds no published provider sessions", () => {
     renderWorkspace({ availabilitySearchComplete: true });
 
