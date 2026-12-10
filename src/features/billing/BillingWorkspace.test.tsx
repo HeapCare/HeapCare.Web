@@ -422,6 +422,28 @@ describe("BillingWorkspace automatic visit loading", () => {
     await waitFor(() => expect(document.querySelector("#billing")).not.toHaveAttribute("data-print-target"));
   });
 
+  it("formats payment history timestamps in the hospital timezone", async () => {
+    listQueueMock.mockResolvedValue({
+      items: [billableVisit], page: 1, pageSize: 50, totalCount: 1, totalPages: 1
+    });
+    listPaymentsMock.mockResolvedValue([operationalPayment]);
+
+    renderBilling({
+      preferredDepartmentId: departmentA.id,
+      permissions: ["billing.invoice.read", "billing.invoice.manage"],
+      isActive: false
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Load billable visits" }));
+    fireEvent.change(await screen.findByLabelText("In-progress or completed visit"), {
+      target: { value: billableVisit.id }
+    });
+
+    expect(await screen.findByRole("heading", { name: "Payment history" })).toBeInTheDocument();
+    expect(screen.getByText(/30 Nov 2026, 10:30 am/)).toBeInTheDocument();
+    expect(screen.getByText(/₹500\.00 · UPI/)).toBeInTheDocument();
+  });
+
   it("prints only the selected payment receipt and does not expose PatientId", async () => {
     listQueueMock.mockResolvedValue({
       items: [billableVisit], page: 1, pageSize: 50, totalCount: 1, totalPages: 1

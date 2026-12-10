@@ -1,6 +1,7 @@
 import { useCallback,useEffect,useRef,useState } from "react";
 import type { FormEvent } from "react";
 import { ActionPrerequisiteHint } from "../../components/ActionPrerequisiteHint";
+import { formatDateTimeInTimeZone } from "../../utils/dateTime";
 import { resolveBillingHandoffEntry, type BillingHandoffTarget } from "./billingHandoff";
 import {
   ApiError,
@@ -37,6 +38,7 @@ interface BillingJourneyStep {
 }
 
 const localBusinessDate=()=>new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata"}).format(new Date());
+const BILLING_TIME_ZONE = "Asia/Kolkata";
 const money=(value:number)=>new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:2}).format(value);
 const errorMessage=(error:unknown)=>error instanceof ApiError?error.message:error instanceof Error?error.message:"The billing request could not be completed.";
 
@@ -599,7 +601,7 @@ export function BillingWorkspace({baseUrl,accessToken,tenantId,hospitalId,hospit
         {payments.length>0&&<div className="billing-payment-history">
           <h3>Payment history</h3>
           {payments.map(payment=><div className="billing-payment-history-row" key={payment.id}>
-            <div><strong>{payment.receiptNumber}</strong><small>{money(payment.amount)} · {payment.method} · {new Date(payment.paidAtUtc).toLocaleString()}</small></div>
+            <div><strong>{payment.receiptNumber}</strong><small>{money(payment.amount)} · {payment.method} · {formatDateTimeInTimeZone(payment.paidAtUtc, BILLING_TIME_ZONE)}</small></div>
             <button type="button" onClick={()=>openReceipt(payment.id)} disabled={loading||receiptLoadingId===payment.id}>{receiptLoadingId===payment.id?"Loading…":"View receipt"}</button>
           </div>)}
         </div>}
