@@ -1185,6 +1185,8 @@ function Workspace() {
     if (departmentId && !departments.some(item => item.id === departmentId)) return;
     patientSearchRequestId.current += 1;
     setSearchLoading(false);
+    availabilitySlotsRequestVersion.current += 1;
+    setSlotsLoading(false);
 
     setSelectedDepartmentId(departmentId);
     // An open patient workspace is bound to the department under which the
