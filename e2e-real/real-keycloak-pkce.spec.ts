@@ -746,8 +746,9 @@ for (const roleCase of persistedRoleBrowserCases) {
       ]) {
         expect(excludedKey in historicalPayload, "Historical note response must omit " + excludedKey).toBe(false);
       }
-      await expect(page.getByRole("heading", { name: "Previous signed encounter note" })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Previous encounter note" })).toBeVisible();
       const historicalPanel = page.locator(".historical-encounter-note");
+      await expect(historicalPanel.getByLabel("Encounter status: Closed")).toHaveText("Closed");
       await expect(historicalPanel).toContainText("CI synthetic encounter fixture");
       await expect(historicalPanel).toContainText("Synthetic CI assessment placeholder only.");
       await expect(historicalPanel).toContainText("Append-only amendments");

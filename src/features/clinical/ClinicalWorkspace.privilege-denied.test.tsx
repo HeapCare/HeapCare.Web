@@ -460,11 +460,11 @@ describe("ClinicalWorkspace clinical privilege denial", () => {
     const viewButton = await screen.findByRole("button", { name: /View signed note from/ });
     fireEvent.click(viewButton);
 
-    expect(await screen.findByRole("heading", { name: "Previous signed encounter note" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Previous encounter note" })).toBeInTheDocument();
     expect(screen.getByText("Synthetic historical complaint")).toBeInTheDocument();
     expect(screen.getByText("Synthetic historical assessment")).toBeInTheDocument();
     expect(screen.getByText(/Read-only clinical record/)).toBeInTheDocument();
-    const historicalViewer = screen.getByRole("region", { name: "Previous signed encounter note" });
+    const historicalViewer = screen.getByRole("region", { name: "Previous encounter note" });
     expect(within(historicalViewer).queryByRole("button", { name: /save|sign|amend/i })).not.toBeInTheDocument();
     expect(getHistoricalEncounterMock).toHaveBeenCalledWith(
       "https://api.heapcare.test",
@@ -476,7 +476,7 @@ describe("ClinicalWorkspace clinical privilege denial", () => {
     );
 
     fireEvent.click(screen.getByRole("button", { name: "Close historical note" }));
-    expect(screen.queryByRole("heading", { name: "Previous signed encounter note" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Previous encounter note" })).not.toBeInTheDocument();
     expect(container.querySelector(".clinical-history-panel")).toBeInTheDocument();
   });
 
@@ -631,7 +631,7 @@ describe("ClinicalWorkspace clinical privilege denial", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "This signed visit is no longer available in the current patient context."
     );
-    expect(screen.queryByRole("heading", { name: "Previous signed encounter note" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Previous encounter note" })).not.toBeInTheDocument();
   });
 
   it("saves the draft, keeps the encounter unsigned and explains the verified privilege requirement after signing is denied", async () => {

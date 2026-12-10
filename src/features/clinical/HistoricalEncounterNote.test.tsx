@@ -28,7 +28,8 @@ describe("HistoricalEncounterNote", () => {
   it("renders historical content and amendments as a read-only record without exposing author identity keys", () => {
     render(<HistoricalEncounterNote encounter={encounter} onClose={vi.fn()} />);
 
-    expect(screen.getByRole("heading", { name: "Previous signed encounter note" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Previous encounter note" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Encounter status: Signed")).toHaveTextContent("Signed");
     expect(screen.getByText("Synthetic historical complaint")).toBeInTheDocument();
     expect(screen.getByText("Synthetic historical assessment")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Append-only amendments" })).toBeInTheDocument();
@@ -36,6 +37,19 @@ describe("HistoricalEncounterNote", () => {
     expect(screen.getByText("Synthetic append-only amendment content")).toBeInTheDocument();
     expect(screen.queryByText(/private-author-subject|private-signer-subject|private-amendment-author/)).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /save|sign|amend/i })).not.toBeInTheDocument();
+  });
+
+  it("shows a Closed historical note as Closed rather than calling it signed", () => {
+    render(
+      <HistoricalEncounterNote
+        encounter={{ ...encounter, status: "Closed" }}
+        onClose={vi.fn()}
+      />
+    );
+
+    expect(screen.getByRole("heading", { name: "Previous encounter note" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Encounter status: Closed")).toHaveTextContent("Closed");
+    expect(screen.queryByRole("heading", { name: "Previous signed encounter note" })).not.toBeInTheDocument();
   });
 
   it("announces fields that were not recorded and closes the historical view", () => {
