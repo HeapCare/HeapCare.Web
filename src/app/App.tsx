@@ -146,6 +146,7 @@ function Workspace() {
   const [patients,setPatients] = useState<Patient[]>([]);
   const [matchedPatientIdentifier,setMatchedPatientIdentifier] = useState<PatientIdentifier|null>(null);
   const patientSearchRequestId = useRef(0);
+  const availabilitySlotsRequestVersion = useRef(0);
   const [patientTotal,setPatientTotal] = useState(0);
   const [patientPage,setPatientPage] = useState(1);
   const [patientTotalPages,setPatientTotalPages] = useState(0);
@@ -716,6 +717,8 @@ function Workspace() {
 
   async function loadAvailability() {
     if(!user||!apiBaseUrl||!selectedTenantId||!selectedHospitalId||!selectedDepartmentId)return;
+    availabilitySlotsRequestVersion.current += 1;
+    setSlotsLoading(false);
     setAvailabilityLoading(true);setAvailabilitySearchComplete(false);setAvailabilityError("");setAvailabilitySessions([]);setSelectedSessionId("");setSlots([]);setSelectedSlotStart("");setBookingError("");setBookedAppointment(null);setQueueEntry(null);
     try {
       const page=await listAvailabilitySessions(apiBaseUrl,user.access_token,selectedTenantId,selectedHospitalId,appointmentDate,selectedDepartmentId);
@@ -726,12 +729,19 @@ function Workspace() {
   }
 
   async function selectAvailabilitySession(sessionId:string) {
+    const requestVersion = ++availabilitySlotsRequestVersion.current;
     setSelectedSessionId(sessionId);setSlots([]);setSelectedSlotStart("");setAvailabilityError("");
-    if(!user||!apiBaseUrl||!selectedTenantId||!selectedHospitalId||!sessionId)return;
+    if(!user||!apiBaseUrl||!selectedTenantId||!selectedHospitalId||!sessionId){
+      setSlotsLoading(false);
+      return;
+    }
     setSlotsLoading(true);
-    try{setSlots(await getAppointmentSlots(apiBaseUrl,user.access_token,selectedTenantId,selectedHospitalId,sessionId));}
-    catch(error){setAvailabilityError(getErrorMessage(error));}
-    finally{setSlotsLoading(false);}
+    try{
+      const result = await getAppointmentSlots(apiBaseUrl,user.access_token,selectedTenantId,selectedHospitalId,sessionId);
+      if(requestVersion === availabilitySlotsRequestVersion.current)setSlots(result);
+    }
+    catch(error){if(requestVersion === availabilitySlotsRequestVersion.current)setAvailabilityError(getErrorMessage(error));}
+    finally{if(requestVersion === availabilitySlotsRequestVersion.current)setSlotsLoading(false);}
   }
 
   async function handleBookAppointment(event:FormEvent<HTMLFormElement>) {
@@ -987,6 +997,8 @@ function Workspace() {
   }
 
   function clearPatientWorkflowProgress(options: { preserveDepartmentQueue?: boolean } = {}) {
+    availabilitySlotsRequestVersion.current += 1;
+    setSlotsLoading(false);
     setAvailabilitySessions([]);
     setAvailabilitySearchComplete(false);
     setSelectedSessionId("");
