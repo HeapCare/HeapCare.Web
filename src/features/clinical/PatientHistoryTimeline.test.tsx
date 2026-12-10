@@ -178,11 +178,17 @@ describe("PatientHistoryTimeline", () => {
     expect(onLoadMore).toHaveBeenCalledTimes(1);
   });
 
-  it("opens signed or closed visit notes only when the current chart can read them", () => {
+  it("opens Signed and Closed historical encounter notes only when the current chart can read them", () => {
     const onViewNote = vi.fn();
+    const closedVisit: OpdEncounterHistoryItem = {
+      ...visits[1],
+      id: "encounter-closed",
+      status: "Closed",
+      closedAtUtc: "2026-11-18T09:30:00Z"
+    };
     render(
       <PatientHistoryTimeline
-        items={visits}
+        items={[visits[0], closedVisit]}
         totalCount={2}
         loading={false}
         loadingMore={false}
@@ -194,10 +200,11 @@ describe("PatientHistoryTimeline", () => {
       />
     );
 
-    const viewButton = screen.getByRole("button", { name: /View signed note from/ });
-    expect(viewButton).toBeInTheDocument();
-    expect(screen.getAllByRole("button", { name: /View signed note from/ })).toHaveLength(1);
-    fireEvent.click(viewButton);
+    const noteButtons = screen.getAllByRole("button", { name: /View encounter note from/ });
+    expect(noteButtons).toHaveLength(2);
+    expect(noteButtons[0]).toHaveTextContent("View encounter note");
+    expect(noteButtons[1]).toHaveTextContent("View encounter note");
+    fireEvent.click(noteButtons[0]);
     expect(onViewNote).toHaveBeenCalledWith(visits[0]);
   });
 
@@ -218,8 +225,8 @@ describe("PatientHistoryTimeline", () => {
 
     const historyRegion = screen.getByRole("region", { name: "OPD visit history" });
     expect(historyRegion).toHaveAttribute("aria-busy", "true");
-    expect(within(historyRegion).getByText("Loading previous signed note…")).toHaveAttribute("aria-live", "polite");
-    const loadingNoteButton = within(historyRegion).getByRole("button", { name: /Loading signed note from/ });
+    expect(within(historyRegion).getByText("Loading previous encounter note…")).toHaveAttribute("aria-live", "polite");
+    const loadingNoteButton = within(historyRegion).getByRole("button", { name: /Loading encounter note from/ });
     expect(loadingNoteButton).toBeDisabled();
     expect(loadingNoteButton).toHaveTextContent("Loading note…");
 
@@ -238,7 +245,7 @@ describe("PatientHistoryTimeline", () => {
     );
 
     expect(historyRegion).toHaveAttribute("aria-busy", "false");
-    expect(within(historyRegion).queryByText("Loading previous signed note…")).not.toBeInTheDocument();
+    expect(within(historyRegion).queryByText("Loading previous encounter note…")).not.toBeInTheDocument();
   });
 
   it("does not offer a duplicate historical-note action for the encounter already open in the workspace", () => {
@@ -256,7 +263,7 @@ describe("PatientHistoryTimeline", () => {
       />
     );
 
-    expect(screen.queryByRole("button", { name: /View signed note from/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /View encounter note from/ })).not.toBeInTheDocument();
   });
 
   it("does not show historical note actions when the chart permission gate is absent", () => {
@@ -272,7 +279,7 @@ describe("PatientHistoryTimeline", () => {
       />
     );
 
-    expect(screen.queryByRole("button", { name: /View signed note from/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /View encounter note from/ })).not.toBeInTheDocument();
   });
 
   it("shows a non-blocking error while preserving loaded visit summaries", () => {
