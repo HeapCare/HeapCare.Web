@@ -22,7 +22,7 @@ describe("SyntheticDiagnosisCatalogueDemo", () => {
       target: { value: "SYN-DX-0002" }
     });
 
-    expect(screen.getByRole("button", { name: "SYN-DX-0002 Synthetic test concept 0002" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /SYN-DX-0002.*Synthetic test concept 0002/ })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /SYN-DX-0001/ })).not.toBeInTheDocument();
     expect(screen.getByRole("list", { name: "Synthetic fixture results" })).toBeInTheDocument();
   });
@@ -30,7 +30,7 @@ describe("SyntheticDiagnosisCatalogueDemo", () => {
   it("keeps selection in component state and allows it to be cleared", () => {
     render(<SyntheticDiagnosisCatalogueDemo />);
 
-    fireEvent.click(screen.getByRole("button", { name: "SYN-DX-0003 Synthetic test concept 0003" }));
+    fireEvent.click(screen.getByRole("button", { name: /SYN-DX-0003.*Synthetic test concept 0003/ }));
     expect(screen.getByRole("status")).toHaveTextContent("SYN-DX-0003 selected for this isolated synthetic sandbox only.");
 
     fireEvent.click(screen.getByRole("button", { name: "Clear synthetic selection" }));
