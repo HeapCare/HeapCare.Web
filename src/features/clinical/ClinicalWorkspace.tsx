@@ -12,6 +12,7 @@ import { HistoricalEncounterNote } from "./HistoricalEncounterNote";
 import { PrescriptionWorkspace } from "./PrescriptionWorkspace";
 import { PatientPrescriptionHistory } from "./PatientPrescriptionHistory";
 import { PatientChartNavigation, type PatientChartSection } from "./PatientChartNavigation";
+import { SyntheticDiagnosisCatalogueDemo, isSyntheticDiagnosisDemoEnabled } from "./SyntheticDiagnosisCatalogueDemo";
 import {
   ApiError,
   listQueue,
@@ -554,6 +555,7 @@ export function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,depar
       : "";
   return <section className="section clinical-section" id="clinical">
     <div className="section-heading"><div><label>CLINICAL WORKSPACE</label><h2>Outpatient consultations</h2><p className="helper-text">Clinical records are separate from queue operations. A ClinicalUser membership may allow permitted OPD draft work. Signing and amendments additionally require a verified clinician identity, current professional credential and active hospital/department clinical privilege.</p></div></div>
+    {isSyntheticDiagnosisDemoEnabled(import.meta.env) && <SyntheticDiagnosisCatalogueDemo />}
     <ClinicalJourneyGuide
       queueCount={clinicalQueue.length}
       queueLoading={loadingQueue}
