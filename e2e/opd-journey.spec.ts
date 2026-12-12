@@ -617,7 +617,7 @@ test("staff-assisted OPD journey connects patient registration, walk-in, clinica
   await expect(page.getByRole("button", { name: "Book appointment with selected patient" })).toHaveCount(0);
 
   await page.getByRole("link", { name: "Register a walk-in" }).click();
-  await expect(page.getByRole("heading", { name: "Arrival queue" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Department queue" })).toBeVisible();
   await page.getByRole("button", { name: "Add to queue" }).click();
   await expect(page.locator(".token-card")).toContainText("12");
   await expect(page.getByRole("region", { name: "Outpatient patient journey" }).getByText("Walk-in added")).toBeVisible();
