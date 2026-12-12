@@ -275,7 +275,7 @@ export function InpatientAdmissionDesk({
         </ol>
       </section>
       {canReadBedBoard && (
-        <div className="search-panel ipd-bed-board" role="region" aria-labelledby="ipd-bed-board-heading">
+        <div className="search-panel ipd-bed-board" role="region" aria-labelledby="ipd-bed-board-heading" aria-busy={bedBoardLoading}>
           <div className="section-heading">
             <div>
               <h3 id="ipd-bed-board-heading">Bed occupancy</h3>
@@ -296,7 +296,7 @@ export function InpatientAdmissionDesk({
           {bedBoardLoading && <p className="inline-status" role="status">Loading bed occupancy…</p>}
           {!bedBoardLoading && !bedBoardError && bedBoard && (
             <>
-              <p className="helper-text">{bedBoard.totalCount} bed{bedBoard.totalCount === 1 ? "" : "s"} in this authorized view.</p>
+              <p className="helper-text" role="status" aria-live="polite" aria-atomic="true">{bedBoard.totalCount} bed{bedBoard.totalCount === 1 ? "" : "s"} in this authorized view.</p>
               {bedBoard.items.length === 0 && <p className="inline-status">No beds are recorded in this inpatient scope.</p>}
               {bedBoard.items.map(item => {
                 const status = !item.isActive
