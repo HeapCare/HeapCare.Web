@@ -70,7 +70,7 @@ export function AppointmentBookingWorkspace(props:AppointmentBookingWorkspacePro
     <div className="search-panel">
       <div className="appointment-grid">
         <div><label htmlFor="appointment-department">Department</label><select id="appointment-department" value={selectedDepartmentId} onChange={event=>onDepartmentChange(event.target.value)} disabled={departmentsLoading||departments.length===0||isWorkflowBusy}><option value="">Select department</option>{departments.map(d=><option key={d.id} value={d.id}>{d.name}{d.code?" · "+d.code:""}</option>)}</select></div>
-        <div><label htmlFor="appointment-date">Appointment date</label><input id="appointment-date" type="date" min={getTodayBusinessDate(hospitalTimeZoneId)} value={appointmentDate} disabled={isWorkflowBusy||availabilityLoading||slotsLoading} onChange={event=>onAppointmentDateChange(event.target.value)} /></div>
+        <div><label htmlFor="appointment-date">Appointment date</label><input id="appointment-date" type="date" min={getTodayBusinessDate(hospitalTimeZoneId)} value={appointmentDate} disabled={(isWorkflowBusy&&!slotsLoading)||availabilityLoading} onChange={event=>onAppointmentDateChange(event.target.value)} /></div>
       </div>
       {departmentsLoading&&<p className="inline-status" role="status">Loading departments available to your hospital context…</p>}{departmentsError&&<p className="inline-error" role="alert">{departmentsError}</p>}
       {availabilityPrerequisite && <ActionPrerequisiteHint id="appointment-availability-prerequisite">{availabilityPrerequisite}</ActionPrerequisiteHint>}
