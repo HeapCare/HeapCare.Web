@@ -64,8 +64,7 @@ export function SyntheticDiagnosisCatalogueDemo() {
                 aria-pressed={selected?.id === fixture.id}
                 onClick={() => setSelected(fixture)}
               >
-                <span>{fixture.id}</span>
-                <span>{fixture.label}</span>
+                <strong>{fixture.id}</strong> — {fixture.label}
               </button>
             </li>
           ))}
