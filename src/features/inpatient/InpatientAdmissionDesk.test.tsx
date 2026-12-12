@@ -184,6 +184,25 @@ describe("InpatientAdmissionDesk", () => {
     );
   });
 
+  it("marks bed occupancy busy while loading and announces its authorized bed count", async () => {
+    let resolveBedBoard: ((value: InpatientBedBoardPage) => void) | undefined;
+    bedBoardMock.mockImplementationOnce(() => new Promise(resolve => { resolveBedBoard = resolve; }));
+
+    renderDesk(["inpatient.read"]);
+
+    const region = screen.getByRole("region", { name: "Bed occupancy" });
+    expect(region).toHaveAttribute("aria-busy", "true");
+    expect(within(region).getByRole("status")).toHaveTextContent("Loading bed occupancy");
+
+    resolveBedBoard?.(bedBoardPage);
+
+    await waitFor(() => expect(region).toHaveAttribute("aria-busy", "false"));
+    const count = within(region).getByText("3 beds in this authorized view.");
+    expect(count).toHaveAttribute("role", "status");
+    expect(count).toHaveAttribute("aria-live", "polite");
+    expect(count).toHaveAttribute("aria-atomic", "true");
+  });
+
   it("does not request or display the bed board without inpatient.read", async () => {
     renderDesk(["inpatient.admission.approve"]);
     expect(await screen.findByText("Synthetic admission reason")).toBeInTheDocument();
