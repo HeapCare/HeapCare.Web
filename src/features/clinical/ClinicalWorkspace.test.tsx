@@ -43,13 +43,19 @@ function renderWorkspace(values: Partial<ComponentProps<typeof ClinicalWorkspace
 
 describe("ClinicalWorkspace", () => {
   it("keeps the synthetic diagnosis sandbox isolated from patient-bound encounter records", () => {
-    renderWorkspace();
+    vi.stubEnv("DEV", true);
+    vi.stubEnv("MODE", "test");
+    try {
+      renderWorkspace();
 
-    const sandbox = screen.getByRole("complementary", { name: "Synthetic diagnosis fixture sandbox" });
-    expect(sandbox).toHaveTextContent("SYNTHETIC — NOT A VALID CLINICAL DIAGNOSIS");
-    expect(sandbox).toHaveTextContent("SYN-ENC-0001");
-    expect(sandbox).toHaveTextContent("not attached to a patient or real encounter");
-    expect(sandbox.querySelector(".encounter-panel")).toBeNull();
+      const sandbox = screen.getByRole("complementary", { name: "Synthetic diagnosis fixture sandbox" });
+      expect(sandbox).toHaveTextContent("SYNTHETIC — NOT A VALID CLINICAL DIAGNOSIS");
+      expect(sandbox).toHaveTextContent("SYN-ENC-0001");
+      expect(sandbox).toHaveTextContent("not attached to a patient or real encounter");
+      expect(sandbox.querySelector(".encounter-panel")).toBeNull();
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 
   it("highlights a My work hand-off token without opening the encounter or bypassing identity confirmation", async () => {
