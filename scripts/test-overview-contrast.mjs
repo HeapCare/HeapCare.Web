@@ -12,7 +12,7 @@ function readRuleColor(css, selector) {
   if (openBrace < 0 || closeBrace < 0) throw new Error(`Incomplete CSS rule: ${selector}`);
 
   const declarations = css.slice(openBrace + 1, closeBrace);
-  const color = declarations.match(/(?:^|[;\\n])\\s*color\\s*:\\s*(#[0-9a-f]{6})\\b/i)?.[1];
+  const color = declarations.match(/color\\s*:\\s*(#[0-9a-f]{6})/i)?.[1];
   if (!color) throw new Error(`Missing six-digit text color in CSS rule: ${selector}`);
   return color;
 }
