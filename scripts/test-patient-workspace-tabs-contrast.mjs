@@ -6,7 +6,7 @@ function readRuleColor(styles, selectorMarker) {
   const selectorIndex = styles.indexOf(selectorMarker);
   if (selectorIndex < 0) throw new Error(`Missing CSS selector: ${selectorMarker}`);
 
-  const openBrace = styles.lastIndexOf("{", selectorIndex);
+  const openBrace = styles.indexOf("{", selectorIndex);
   const closeBrace = styles.indexOf("}", openBrace + 1);
   if (openBrace < 0 || closeBrace < 0) throw new Error(`Incomplete CSS rule: ${selectorMarker}`);
 
