@@ -43,7 +43,7 @@ const overviewTextCases = [
 ] as const;
 
 describe("Overview text contrast", () => {
-  it.each(overviewTextCases)(\"$selector meets the 4.5:1 contrast target for small text\", ({ selector, background }) => {
+  it.each(overviewTextCases)("$selector meets the 4.5:1 contrast target for small text", ({ selector, background }) => {
     const foreground = readCssDeclaration(overviewStyles, selector, "color");
     expect(contrastRatio(foreground, background)).toBeGreaterThanOrEqual(4.5);
   });
