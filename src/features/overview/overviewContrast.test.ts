@@ -1,8 +1,7 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-const overviewStyles = readFileSync("src/features/overview/overview.css", "utf8");
-const globalStyles = readFileSync("src/styles.css", "utf8");
+import overviewStyles from "./overview.css?raw";
+import globalStyles from "../../styles.css?raw";
 
 function readCssDeclaration(styles: string, selector: string, property: string): string {
   const escapedSelector = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
