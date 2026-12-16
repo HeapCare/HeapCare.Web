@@ -4,11 +4,17 @@ import overviewStyles from "./overview.css?raw";
 import globalStyles from "../../styles.css?raw";
 
 function readCssDeclaration(styles: string, selector: string, property: string): string {
-  const escapedSelector = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const rule = styles.match(new RegExp(`(?:^|\\n)\\s*${escapedSelector}\\s*\\{([^}]*)\\}`));
-  const declaration = rule?.[1].match(new RegExp(`(?:^|;)\\s*${property}\\s*:\\s*([^;]+)`, "i"))?.[1]?.trim();
-  if (!declaration) throw new Error(`Missing ${property} declaration for ${selector}`);
-  return declaration;
+  const selectorIndex = styles.indexOf(selector);
+  if (selectorIndex < 0) throw new Error(`Missing CSS selector ${selector}`);
+
+  const openBrace = styles.indexOf("{", selectorIndex + selector.length);
+  const closeBrace = styles.indexOf("}", openBrace + 1);
+  if (openBrace < 0 || closeBrace < 0) throw new Error(`Incomplete CSS rule for ${selector}`);
+
+  const declarations = styles.slice(openBrace + 1, closeBrace);
+  const value = declarations.match(new RegExp(`(?:^|[;\\n])\\s*${property}\\s*:\\s*([^;}]+)`, "i"))?.[1]?.trim();
+  if (!value) throw new Error(`Missing ${property} declaration for ${selector}`);
+  return value;
 }
 
 function relativeLuminance(hex: string): number {
