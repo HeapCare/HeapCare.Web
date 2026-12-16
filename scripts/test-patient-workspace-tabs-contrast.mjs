@@ -11,7 +11,7 @@ function readRuleColor(styles, selectorMarker) {
   if (openBrace < 0 || closeBrace < 0) throw new Error(`Incomplete CSS rule: ${selectorMarker}`);
 
   const declarations = styles.slice(openBrace + 1, closeBrace);
-  const color = declarations.match(/color\\s*:\\s*(#[0-9a-f]{6})/i)?.[1];
+  const color = declarations.match(/color\s*:\s*(#[0-9a-f]{6})/i)?.[1];
   if (!color) throw new Error(`Missing six-digit text color in CSS rule: ${selectorMarker}`);
   return color;
 }
@@ -37,8 +37,8 @@ const checks = [
   { selector: ".patient-workspace-tabs-heading span", background: "#ffffff" },
   { selector: ".patient-workspace-tabs-heading small", background: "#ffffff" },
   { selector: ".patient-workspace-tabs-note", background: "#ffffff" },
-  { selector: ".patient-workspace-tab-close {\\n  flex: 0 0 30px;", background: "#f8fafb" },
-  { selector: ".patient-workspace-tab-close {\\n  flex: 0 0 30px;", background: "#eef8f6" }
+  { selector: ".patient-workspace-tab-close {\n  flex: 0 0 30px;", background: "#f8fafb" },
+  { selector: ".patient-workspace-tab-close {\n  flex: 0 0 30px;", background: "#eef8f6" }
 ];
 
 for (const check of checks) {
