@@ -109,6 +109,23 @@ describe("hospital operations overview", () => {
     expect(screen.getByRole("link", { name: "Open Department queue" })).toHaveAttribute("href", "#queue");
   });
 
+  it("uses the role-prioritized start actions as the single shortcut surface", () => {
+    render(<HospitalOverview {...props} primaryRole="PatientRegistrar" />);
+
+    const dailyWork = screen.getByRole("region", { name: "Daily work" });
+    expect(within(dailyWork).getByRole("link", { name: "Open Appointments" }))
+      .toHaveAttribute("href", "#appointment-management");
+    expect(within(dailyWork).getByRole("link", { name: "Open Department queue" }))
+      .toHaveAttribute("href", "#queue");
+
+    expect(screen.queryByText("QUICK ACCESS")).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Open schedule overview" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Open patient flow" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Open financial summary" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Open patient search" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Open workforce directory" })).not.toBeInTheDocument();
+  });
+
   it("separates everyday tasks from setup and administration for multi-capability users", () => {
     render(<HospitalOverview {...props} primaryRole="HospitalAdmin" />);
 
