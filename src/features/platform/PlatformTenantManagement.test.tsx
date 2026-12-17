@@ -120,7 +120,7 @@ describe("PlatformTenantManagement", () => {
     expect(activatePlatformTenant).not.toHaveBeenCalled();
     expect(await screen.findByText(/invitation created/i)).toBeInTheDocument();
     expect(screen.getByText(/No invitation email was sent/)).toBeInTheDocument();
-    expect(screen.getByText(/tenant remains in Provisioning/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/tenant remains in Provisioning/i)).toHaveLength(2);
 
     fireEvent.click(screen.getByRole("button", { name: "Activate after administrator acceptance" }));
     await waitFor(() => expect(activatePlatformTenant).toHaveBeenCalledWith(
