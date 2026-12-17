@@ -46,7 +46,7 @@ function statusClass(status: string): string {
   }
 }
 
-export function PlatformTenantManagement({ baseUrl, accessToken, currentIssuer, onBusyChange }: Props) {
+export function PlatformTenantManagement({ baseUrl, accessToken, onBusyChange }: Props) {
   const [tenants, setTenants] = useState<PlatformTenant[]>([]);
   const [page, setPage] = useState(1);
   const [totalCount, setTotalCount] = useState(0);
