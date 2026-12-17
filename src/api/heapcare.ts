@@ -2026,6 +2026,13 @@ export interface PlatformTenant {
   updatedAtUtc: string;
 }
 
+export interface PlatformInitialTenantAdminInvitationInput {
+  invitedEmail: string;
+  expiresAtUtc: string | null;
+  reason: string;
+  idempotencyKey: string;
+}
+
 async function postPlatformJson<T>(baseUrl: string, path: string, accessToken: string, body: unknown): Promise<T> {
   if (!baseUrl.trim()) throw new Error("The HeapCare API URL is not configured.");
   if (!accessToken.trim()) throw new Error("A valid API access token is not available. Sign in again.");
@@ -2063,6 +2070,20 @@ export function createPlatformTenant(baseUrl: string, accessToken: string, name:
 
 export function provisionInitialTenantAdministrator(baseUrl: string, accessToken: string, tenantId: string, issuer: string, subject: string): Promise<unknown> {
   return postPlatformJson(baseUrl, `/api/v1/platform/tenants/${encodeURIComponent(tenantId)}/initial-administrator`, accessToken, { issuer, subject });
+}
+
+export function createInitialTenantAdministratorInvitation(
+  baseUrl: string,
+  accessToken: string,
+  tenantId: string,
+  input: PlatformInitialTenantAdminInvitationInput
+): Promise<TenantInvitation> {
+  return postPlatformJson(
+    baseUrl,
+    `/api/v1/platform/tenants/${encodeURIComponent(tenantId)}/initial-administrator-invitations`,
+    accessToken,
+    input
+  );
 }
 
 export function activatePlatformTenant(baseUrl: string, accessToken: string, tenantId: string): Promise<PlatformTenant> {
