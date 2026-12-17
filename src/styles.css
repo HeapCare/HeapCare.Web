@@ -1740,7 +1740,7 @@ button:not(:disabled):active{transform:translateY(1px)}
   min-height: 36px;
   border: 0;
   background: transparent;
-  color: #526b7a;
+  color: #345366;
   cursor: pointer;
 }
 .patient-workspace-tab-select {
@@ -1769,7 +1769,7 @@ button:not(:disabled):active{transform:translateY(1px)}
 .patient-workspace-tab-close {
   flex: 0 0 30px;
   border-left: 1px solid #dce7eb;
-  color: #667e8a;
+  color: #526b7a;
   font-size: 17px;
   line-height: 1;
 }
