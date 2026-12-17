@@ -24,6 +24,7 @@ import { PatientIdentifierPolicyManagement } from "../features/reception/Patient
 import { getTodayBusinessDate } from "../utils/businessDate";
 import { TenantMembershipManagement } from "../features/memberships/TenantMembershipManagement";
 import { TenantRoleManagement } from "../features/memberships/TenantRoleManagement";
+import { InvitationAcceptance } from "../features/memberships/InvitationAcceptance";
 import { PlatformTenantManagement } from "../features/platform/PlatformTenantManagement";
 import { PlatformOnboarding } from "../features/platform/PlatformOnboarding";
 import { DepartmentContextSelector } from "./DepartmentContextSelector";
@@ -79,7 +80,11 @@ function Callback() {
     if (!manager) { setError("Authentication is not configured."); return; }
     let active = true;
     manager.signinCallback()
-      .then(() => { if (active) navigate("/",{replace:true}); })
+      .then(user => {
+        if (!active) return;
+        const returnTo = (user?.state as { returnTo?: string } | undefined)?.returnTo;
+        navigate(returnTo === "/accept-invitation" ? returnTo : "/", { replace: true });
+      })
       .catch(() => { if (active) setError("Sign-in could not be completed. Return to the workspace and try again."); });
     return () => { active = false; };
   },[navigate]);
@@ -1715,5 +1720,10 @@ function Workspace() {
 }
 
 export function App() {
-  return <Routes><Route path="/auth/callback" element={<Callback/>}/><Route path="/auth/silent-callback" element={<SilentCallback/>}/><Route path="*" element={<Workspace/>}/></Routes>;
+  return <Routes>
+    <Route path="/auth/callback" element={<Callback/>}/>
+    <Route path="/auth/silent-callback" element={<SilentCallback/>}/>
+    <Route path="/accept-invitation" element={<InvitationAcceptance/>}/>
+    <Route path="*" element={<Workspace/>}/>
+  </Routes>;
 }
