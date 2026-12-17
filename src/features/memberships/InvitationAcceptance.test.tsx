@@ -81,8 +81,7 @@ describe("InvitationAcceptance", () => {
     ));
     expect(await screen.findByRole("heading", { name: "Invitation accepted" })).toBeInTheDocument();
     expect(screen.getByText("TenantAdmin")).toBeInTheDocument();
-    expect(screen.getByLabelText("One-time invitation secret")).toBeInTheDocument();
-    expect(screen.getByLabelText("One-time invitation secret")).toHaveValue("");
+    expect(screen.queryByLabelText("One-time invitation secret")).not.toBeInTheDocument();
   });
 
   it("blocks acceptance when the identity provider has not verified the email address", async () => {
