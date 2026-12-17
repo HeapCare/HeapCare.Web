@@ -18,6 +18,7 @@ vi.mock("../../auth/oidc", () => ({
   isAuthenticationConfigured: true,
   userManager: {
     getUser: vi.fn(),
+    removeUser: vi.fn().mockResolvedValue(undefined),
     signinRedirect: vi.fn()
   }
 }));
@@ -62,6 +63,18 @@ describe("InvitationAcceptance", () => {
 
     await waitFor(() => expect(userManager!.signinRedirect).toHaveBeenCalledWith({
       state: { returnTo: "/accept-invitation" }
+    }));
+  });
+
+  it("lets a signed-in user switch to the invited identity", async () => {
+    renderPage();
+
+    fireEvent.click(await screen.findByRole("button", { name: "Use a different sign-in identity" }));
+
+    await waitFor(() => expect(userManager!.removeUser).toHaveBeenCalledOnce());
+    await waitFor(() => expect(userManager!.signinRedirect).toHaveBeenCalledWith({
+      state: { returnTo: "/accept-invitation" },
+      extraQueryParams: { prompt: "login" }
     }));
   });
 
