@@ -22,6 +22,7 @@ export function InvitationAcceptance() {
   const [sessionLoading, setSessionLoading] = useState(true);
   const [secret, setSecret] = useState("");
   const [busy, setBusy] = useState(false);
+  const [switchingIdentity, setSwitchingIdentity] = useState(false);
   const [error, setError] = useState("");
   const [accepted, setAccepted] = useState<TenantInvitationAcceptance | null>(null);
 
@@ -54,7 +55,8 @@ export function InvitationAcceptance() {
     email &&
     emailVerified &&
     secret.trim() &&
-    !busy
+    !busy &&
+    !switchingIdentity
   );
 
   async function signIn() {
@@ -69,6 +71,32 @@ export function InvitationAcceptance() {
       await manager.signinRedirect({ state: { returnTo: "/accept-invitation" } });
     } catch {
       setError("Sign-in could not be started. Return to the workspace and try again.");
+    }
+  }
+
+  async function switchIdentity() {
+    setError("");
+    setSecret("");
+    const manager = userManager;
+    if (!manager) {
+      setError("Secure sign-in is not configured for this environment.");
+      return;
+    }
+
+    setSwitchingIdentity(true);
+    try {
+      // Remove only the local OIDC user, then force the identity provider to
+      // prompt again so an invitee can switch away from an already signed-in
+      // PlatformOperator or other account.
+      await manager.removeUser();
+      setUser(null);
+      await manager.signinRedirect({
+        state: { returnTo: "/accept-invitation" },
+        extraQueryParams: { prompt: "login" }
+      });
+    } catch {
+      setSwitchingIdentity(false);
+      setError("The sign-in identity could not be changed. Return to the workspace and try again.");
     }
   }
 
@@ -140,6 +168,9 @@ export function InvitationAcceptance() {
             />
             <button type="button" onClick={accept} disabled={!canAccept}>
               {busy ? "Accepting invitation…" : "Accept invitation"}
+            </button>
+            <button type="button" onClick={switchIdentity} disabled={busy || switchingIdentity}>
+              {switchingIdentity ? "Switching sign-in identity…" : "Use a different sign-in identity"}
             </button>
           </div>
         )}
