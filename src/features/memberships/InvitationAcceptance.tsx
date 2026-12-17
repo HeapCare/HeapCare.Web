@@ -101,8 +101,6 @@ export function InvitationAcceptance() {
           The invitation secret is submitted directly to HeapCare and is never placed in the page URL or browser storage.
         </p>
 
-        {#if disabled}
-        {/if}
         {sessionLoading ? (
           <p role="status">Checking your secure sign-in session…</p>
         ) : accepted ? (
