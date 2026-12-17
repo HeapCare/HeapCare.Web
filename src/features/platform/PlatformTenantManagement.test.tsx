@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { MemoryRouter } from "react-router-dom";
 import {
   activatePlatformTenant,
   closePlatformTenant,
@@ -66,7 +67,7 @@ describe("PlatformTenantManagement", () => {
   });
 
   it("lists global tenants without requiring a tenant context", async () => {
-    render(<PlatformTenantManagement {...props} />);
+    render(<MemoryRouter><PlatformTenantManagement {...props} /></MemoryRouter>);
 
     expect(await screen.findByRole("heading", { name: "City Hospital Group" })).toBeInTheDocument();
     expect(listPlatformTenants).toHaveBeenCalledWith(
@@ -76,7 +77,7 @@ describe("PlatformTenantManagement", () => {
   });
 
   it("creates a tenant in Provisioning state with a normalized slug", async () => {
-    render(<PlatformTenantManagement {...props} />);
+    render(<MemoryRouter><PlatformTenantManagement {...props} /></MemoryRouter>);
 
     fireEvent.change(screen.getByLabelText("Tenant name *"), {
       target: { value: "North & West Hospital Group" }
@@ -91,7 +92,7 @@ describe("PlatformTenantManagement", () => {
   });
 
   it("bounds generated tenant slugs to the API's 63-character limit", () => {
-    render(<PlatformTenantManagement {...props} />);
+    render(<MemoryRouter><PlatformTenantManagement {...props} /></MemoryRouter>);
     fireEvent.change(screen.getByLabelText("Tenant name *"), {
       target: { value: "A".repeat(80) }
     });
@@ -99,7 +100,7 @@ describe("PlatformTenantManagement", () => {
   });
 
   it("creates a single-use initial TenantAdmin invitation and keeps activation separate", async () => {
-    render(<PlatformTenantManagement {...props} />);
+    render(<MemoryRouter><PlatformTenantManagement {...props} /></MemoryRouter>);
 
     fireEvent.change(await screen.findByLabelText("Initial TenantAdmin email address"), {
       target: { value: "first.admin@example.test" }
@@ -135,7 +136,7 @@ describe("PlatformTenantManagement", () => {
       localSecret: "one-time-development-secret",
       deliveryStatus: "DevelopmentHandOff"
     });
-    render(<PlatformTenantManagement {...props} />);
+    render(<MemoryRouter><PlatformTenantManagement {...props} /></MemoryRouter>);
 
     fireEvent.change(await screen.findByLabelText("Initial TenantAdmin email address"), {
       target: { value: "first.admin@example.test" }
@@ -150,7 +151,7 @@ describe("PlatformTenantManagement", () => {
 
   it("requires explicit confirmation before suspending an active tenant", async () => {
     vi.mocked(listPlatformTenants).mockResolvedValue(page([active]));
-    render(<PlatformTenantManagement {...props} />);
+    render(<MemoryRouter><PlatformTenantManagement {...props} /></MemoryRouter>);
 
     fireEvent.click(await screen.findByRole("button", { name: "Suspend tenant" }));
     expect(screen.getByRole("group", { name: /Tenant users will lose access until the tenant is reactivated/ })).toBeInTheDocument();
@@ -166,7 +167,7 @@ describe("PlatformTenantManagement", () => {
     vi.mocked(listPlatformTenants).mockImplementation(async () =>
       page(vi.mocked(activatePlatformTenant).mock.calls.length > 0 ? [closed] : [suspended])
     );
-    render(<PlatformTenantManagement {...props} />);
+    render(<MemoryRouter><PlatformTenantManagement {...props} /></MemoryRouter>);
 
     fireEvent.click(await screen.findByRole("button", { name: "Reactivate tenant" }));
     await waitFor(() => expect(activatePlatformTenant).toHaveBeenCalledWith(
@@ -180,7 +181,7 @@ describe("PlatformTenantManagement", () => {
 
   it("requires explicit confirmation before permanently closing a tenant", async () => {
     vi.mocked(listPlatformTenants).mockResolvedValue(page([active]));
-    render(<PlatformTenantManagement {...props} />);
+    render(<MemoryRouter><PlatformTenantManagement {...props} /></MemoryRouter>);
 
     fireEvent.click(await screen.findByRole("button", { name: "Close tenant" }));
     expect(screen.getByText(/This action is terminal and cannot be undone/)).toBeInTheDocument();
