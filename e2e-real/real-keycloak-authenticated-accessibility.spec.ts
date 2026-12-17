@@ -119,6 +119,20 @@ for (const roleCase of authenticatedRoleCases) {
         "Team access should be the first recommended TenantAdmin action"
       ).toHaveAccessibleName("Open Team access");
       await expect(administration.getByRole("link", { name: "Open Hospital structure" })).toBeVisible();
+
+      // The Overview should have one role-prioritized shortcut surface; the
+      // former Quick access strip duplicated destinations and confused the
+      // recommended starting point for first-time hospital users.
+      await expect(overview.getByText("QUICK ACCESS")).toHaveCount(0);
+      for (const duplicateShortcutName of [
+        "Open schedule overview",
+        "Open patient flow",
+        "Open financial summary",
+        "Open patient search",
+        "Open workforce directory"
+      ]) {
+        await expect(overview.getByRole("link", { name: duplicateShortcutName })).toHaveCount(0);
+      }
     }
 
     const documentLanguage = await page.locator("html").getAttribute("lang");

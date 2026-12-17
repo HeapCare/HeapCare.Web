@@ -21,7 +21,7 @@
 .overview-start-heading p {
   max-width: 720px;
   margin: 0;
-  color: #617b8a;
+  color: #526b7a;
   font-size: 11px;
   line-height: 1.55;
 }
@@ -45,7 +45,7 @@
 }
 .overview-start-group-heading p {
   margin: 0;
-  color: #617b8a;
+  color: #526b7a;
   font-size: 10px;
   line-height: 1.45;
 }
@@ -75,7 +75,7 @@
 }
 .overview-start-card p {
   margin: 5px 0 0;
-  color: #617b8a;
+  color: #526b7a;
   font-size: 10px;
   line-height: 1.5;
 }
@@ -149,7 +149,7 @@
   line-height: 1.55;
 }
 .overview-next-step-copy small {
-  color: #617b8a;
+  color: #526b7a;
   font-size: 10px;
   line-height: 1.45;
 }
@@ -223,7 +223,7 @@
 .overview-work-heading p {
   max-width: 760px;
   margin: 0;
-  color: #617b8a;
+  color: #526b7a;
   font-size: 11px;
   line-height: 1.55;
 }
@@ -291,13 +291,13 @@
 .overview-work-card>small {
   display: block;
   margin-top: 9px;
-  color: #617b8a;
+  color: #526b7a;
   font-size: 10px;
   line-height: 1.45;
 }
 .overview-work-message {
   margin: 0;
-  color: #617b8a;
+  color: #526b7a;
   font-size: 11px;
   line-height: 1.5;
 }
@@ -325,7 +325,7 @@
 .overview-attention-heading p {
   max-width: 760px;
   margin: 0;
-  color: #617b8a;
+  color: #526b7a;
   font-size: 11px;
   line-height: 1.55;
 }
@@ -373,7 +373,7 @@
 }
 .overview-attention-card p {
   margin: 0;
-  color: #617b8a;
+  color: #526b7a;
   font-size: 11px;
   line-height: 1.5;
 }
@@ -381,7 +381,7 @@
   outline-offset: 3px;
 }
 .overview-attention-footnote {
-  color: #617b8a;
+  color: #526b7a;
   font-size: 10px;
   line-height: 1.45;
 }
