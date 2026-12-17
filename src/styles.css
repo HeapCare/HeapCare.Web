@@ -1704,13 +1704,13 @@ button:not(:disabled):active{transform:translateY(1px)}
   gap: 10px;
 }
 .patient-workspace-tabs-heading span {
-  color: #718795;
+  color: #526b7a;
   font-size: 9px;
   font-weight: 850;
   letter-spacing: 1.1px;
 }
 .patient-workspace-tabs-heading small {
-  color: #718795;
+  color: #526b7a;
   font-size: 10px;
 }
 .patient-workspace-tabs ul {
@@ -1769,7 +1769,7 @@ button:not(:disabled):active{transform:translateY(1px)}
 .patient-workspace-tab-close {
   flex: 0 0 30px;
   border-left: 1px solid #dce7eb;
-  color: #667e8a;
+  color: #526b7a;
   font-size: 17px;
   line-height: 1;
 }
@@ -1805,7 +1805,7 @@ button:not(:disabled):active{transform:translateY(1px)}
 }
 .patient-workspace-tabs-note {
   margin: 0;
-  color: #718795;
+  color: #526b7a;
   font-size: 9px;
   line-height: 1.45;
 }
