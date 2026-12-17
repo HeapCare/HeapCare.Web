@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
-import type { PlatformTenant } from "../../api/heapcare";
+import type { PlatformTenant, TenantInvitation } from "../../api/heapcare";
 import {
   activatePlatformTenant,
   closePlatformTenant,
   createPlatformTenant,
+  createInitialTenantAdministratorInvitation,
   listPlatformTenants,
-  provisionInitialTenantAdministrator,
   suspendPlatformTenant
 } from "../../api/heapcare";
 
@@ -58,7 +58,9 @@ export function PlatformTenantManagement({ baseUrl, accessToken, currentIssuer, 
   const [name, setName] = useState("");
   const [slug, setSlug] = useState("");
   const [slugTouched, setSlugTouched] = useState(false);
-  const [initialAdminSubjects, setInitialAdminSubjects] = useState<Record<string, string>>({});
+  const [initialAdminEmails, setInitialAdminEmails] = useState<Record<string, string>>({});
+  const [initialAdminInvitations, setInitialAdminInvitations] = useState<Record<string, TenantInvitation>>({});
+  const [initialAdminIdempotencyKeys, setInitialAdminIdempotencyKeys] = useState<Record<string, string>>({});
   const [confirmTarget, setConfirmTarget] = useState<{ tenant: PlatformTenant; action: LifecycleAction } | null>(null);
 
   async function refreshTenants() {
@@ -125,17 +127,52 @@ export function PlatformTenantManagement({ baseUrl, accessToken, currentIssuer, 
     }, "Tenant created in Provisioning state. Provision its initial TenantAdmin to activate it.");
   }
 
-  async function provisionAndActivate(tenant: PlatformTenant) {
-    const subject = (initialAdminSubjects[tenant.id] ?? "").trim();
-    if (!currentIssuer || !subject) {
-      setError("Enter the initial TenantAdmin's exact OIDC subject.");
+  async function inviteInitialTenantAdministrator(tenant: PlatformTenant) {
+    const invitedEmail = (initialAdminEmails[tenant.id] ?? "").trim();
+    if (!invitedEmail) {
+      setError("Enter the first administrator's verified email address.");
       return;
     }
+    const invitationAlreadyIssued = initialAdminInvitations[tenant.id] &&
+      initialAdminInvitations[tenant.id].status !== "Expired" &&
+      initialAdminInvitations[tenant.id].status !== "Revoked";
+    if (invitationAlreadyIssued) {
+      setError("An initial administrator invitation already exists. Activate the tenant after the invitee accepts it.");
+      return;
+    }
+
+    const idempotencyKey = initialAdminIdempotencyKeys[tenant.id] ?? `${tenant.id}-${Date.now()}`;
+    setInitialAdminIdempotencyKeys(current => ({ ...current, [tenant.id]: idempotencyKey }));
+    let created = false;
     await runOperation(async () => {
-      await provisionInitialTenantAdministrator(baseUrl, accessToken, tenant.id, currentIssuer, subject);
+      const invitation = await createInitialTenantAdministratorInvitation(
+        baseUrl,
+        accessToken,
+        tenant.id,
+        {
+          invitedEmail,
+          expiresAtUtc: null,
+          reason: "PlatformOperator invited the first TenantAdmin through the single-use onboarding workflow.",
+          idempotencyKey
+        }
+      );
+      setInitialAdminInvitations(current => ({ ...current, [tenant.id]: invitation }));
+      setInitialAdminEmails(current => ({ ...current, [tenant.id]: "" }));
+      created = true;
+    }, "Initial TenantAdmin invitation created. The tenant remains in Provisioning until the invite is accepted and you activate it.");
+    if (created) {
+      setInitialAdminIdempotencyKeys(current => {
+        const next = { ...current };
+        delete next[tenant.id];
+        return next;
+      });
+    }
+  }
+
+  async function activateProvisioningTenant(tenant: PlatformTenant) {
+    await runOperation(async () => {
       await activatePlatformTenant(baseUrl, accessToken, tenant.id);
-      setInitialAdminSubjects(current => ({ ...current, [tenant.id]: "" }));
-    }, "Initial TenantAdmin provisioned and tenant activated.");
+    }, "Tenant activated after initial administrator acceptance.");
   }
 
   async function confirmLifecycleChange() {
@@ -174,10 +211,26 @@ export function PlatformTenantManagement({ baseUrl, accessToken, currentIssuer, 
           <div className="platform-tenant-card-header"><div><h4>{tenant.name}</h4><code>{tenant.slug}</code></div><span className={statusClass(tenant.status)}>{tenant.status}</span></div>
           <dl className="platform-tenant-meta"><div><dt>Tenant ID</dt><dd>{tenant.id}</dd></div><div><dt>Created</dt><dd>{formatDate(tenant.createdAtUtc)}</dd></div><div><dt>Updated</dt><dd>{formatDate(tenant.updatedAtUtc)}</dd></div></dl>
           {tenant.status === "Provisioning" && <div className="platform-provision-panel">
-            <p>Create the identity in your configured OIDC provider first, then enter its exact subject. HeapCare creates the tenant membership; it does not create identity-provider users.</p>
-            <label htmlFor={`initial-admin-${tenant.id}`}>Initial TenantAdmin OIDC subject</label>
-            <input id={`initial-admin-${tenant.id}`} value={initialAdminSubjects[tenant.id] ?? ""} onChange={event=>setInitialAdminSubjects(current=>({...current,[tenant.id]:event.target.value}))} maxLength={255} disabled={busy}/>
-            <div className="platform-form-actions"><button type="button" onClick={()=>provisionAndActivate(tenant)} disabled={busy || !currentIssuer || !(initialAdminSubjects[tenant.id] ?? "").trim()}>Provision administrator and activate</button><button type="button" className="queue-action-danger" onClick={()=>setConfirmTarget({tenant,action:"close"})} disabled={busy}>Close tenant</button></div>
+            <p>Invite the first tenant administrator using the email address on their verified OIDC identity. HeapCare does not create an identity-provider account or send email unless an approved delivery adapter is configured.</p>
+            {!initialAdminInvitations[tenant.id] || initialAdminInvitations[tenant.id].status === "Expired" || initialAdminInvitations[tenant.id].status === "Revoked" ? <>
+              <label htmlFor={`initial-admin-email-${tenant.id}`}>Initial TenantAdmin email address</label>
+              <input type="email" id={`initial-admin-email-${tenant.id}`} value={initialAdminEmails[tenant.id] ?? ""} onChange={event=>setInitialAdminEmails(current=>({...current,[tenant.id]:event.target.value}))} maxLength={254} autoComplete="email" disabled={busy}/>
+              <div className="platform-form-actions"><button type="button" onClick={()=>inviteInitialTenantAdministrator(tenant)} disabled={busy || !(initialAdminEmails[tenant.id] ?? "").trim()}>Create TenantAdmin invitation</button><button type="button" className="queue-action-danger" onClick={()=>setConfirmTarget({tenant,action:"close"})} disabled={busy}>Close tenant</button></div>
+            </> : <div className="platform-invitation-status" role="status">
+              <p><strong>Initial administrator invitation:</strong> {initialAdminInvitations[tenant.id].status}</p>
+              <p>Invited address: {initialAdminInvitations[tenant.id].invitedEmail}</p>
+              <p>Expires: {formatDate(initialAdminInvitations[tenant.id].expiresAtUtc)}</p>
+              {initialAdminInvitations[tenant.id].localSecret ? <div>
+                <label htmlFor={`initial-admin-secret-${tenant.id}`}>One-time development hand-off secret</label>
+                <input id={`initial-admin-secret-${tenant.id}`} value={initialAdminInvitations[tenant.id].localSecret ?? ""} readOnly onFocus={event=>event.currentTarget.select()} />
+                <small>Copy this once and deliver it only through an approved secure channel. It is not stored in clear text and cannot be re-displayed by retrying the request.</small>
+              </div> : <p className="inline-status">Delivery status: {initialAdminInvitations[tenant.id].deliveryStatus}. No invitation email was sent. Configure an approved delivery adapter before real external onboarding.</p>}
+              <p>The tenant remains in Provisioning until the invited user accepts with their verified OIDC identity and a PlatformOperator activates the tenant.</p>
+              <div className="platform-form-actions">
+                <button type="button" onClick={()=>activateProvisioningTenant(tenant)} disabled={busy}>Activate after administrator acceptance</button>
+                <button type="button" className="queue-action-danger" onClick={()=>setConfirmTarget({tenant,action:"close"})} disabled={busy}>Close tenant</button>
+              </div>
+            </div>}
           </div>}
           {tenant.status === "Active" && <div className="platform-tenant-actions">
             <button type="button" className="clinical-secondary" onClick={()=>setConfirmTarget({tenant,action:"suspend"})} disabled={busy}>Suspend tenant</button>
