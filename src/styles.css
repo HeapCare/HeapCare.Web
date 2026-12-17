@@ -498,16 +498,11 @@ button:not(:disabled):active{transform:translateY(1px)}
 .overview-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
 .overview-metric{display:grid;grid-template-columns:38px 1fr;align-items:center;gap:5px 11px;min-height:132px;padding:18px;border:1px solid #e1e9ed;border-radius:14px;background:#fff;box-shadow:0 10px 28px rgba(24,55,73,.045)}
 .overview-metric-icon{grid-row:span 2;width:36px;height:36px;display:grid;place-items:center;border-radius:11px;background:#e8f5f2;color:#087f78;font-size:11px;font-weight:850}
-.overview-metric>small{font-size:9px;letter-spacing:1.5px;font-weight:850;color:#8094a1}
+.overview-metric>small{font-size:9px;letter-spacing:1.5px;font-weight:850;color:#526b7a}
 .overview-metric>strong{font-size:clamp(23px,2.3vw,30px);letter-spacing:-1px;color:#17364b;font-variant-numeric:tabular-nums}
-.overview-metric>p{grid-column:1/-1;margin:7px 0 0;font-size:10px;line-height:1.5;color:#758b98}
-.overview-shortcuts{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:13px;padding:13px 15px;border:1px solid #e1e9ed;border-radius:12px;background:#fff}
-.overview-shortcuts>span{margin-right:4px;font-size:9px;letter-spacing:1.4px;font-weight:850;color:#8498a7}
-.overview-shortcuts>a{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:8px;background:#f4f8f9;color:#31566b;text-decoration:none;font-size:10px;font-weight:800}
-.overview-shortcuts>a span{font-size:9px;font-weight:500;color:#718795}
-.overview-shortcuts>a:hover{background:#e8f5f2;color:#087f78}
+.overview-metric>p{grid-column:1/-1;margin:7px 0 0;font-size:10px;line-height:1.5;color:#526b7a}
 @media(max-width:1100px){.overview-heading{grid-template-columns:minmax(0,1fr)}.overview-controls{justify-content:flex-start}}
-@media(max-width:700px){.overview-metrics{grid-template-columns:1fr}.overview-metric{min-height:112px}.overview-controls{display:grid;grid-template-columns:1fr 1fr}.overview-controls>div{min-width:0}.overview-controls button{grid-column:1/-1}.overview-shortcuts{align-items:stretch}.overview-shortcuts>span{flex-basis:100%}.overview-shortcuts>a{justify-content:space-between;flex:1 1 100%}}
+@media(max-width:700px){.overview-metrics{grid-template-columns:1fr}.overview-metric{min-height:112px}.overview-controls{display:grid;grid-template-columns:1fr 1fr}.overview-controls>div{min-width:0}.overview-controls button{grid-column:1/-1}}
 
 
 /* Stabilize the hospital overview and shell at tablet and mobile widths. */
@@ -524,8 +519,7 @@ button:not(:disabled):active{transform:translateY(1px)}
   .overview-heading,
   .overview-controls,
   .overview-metrics,
-  .overview-metric,
-  .overview-shortcuts {
+  .overview-metric {
     width: 100%;
     min-width: 0;
     max-width: 100%;
@@ -560,12 +554,6 @@ button:not(:disabled):active{transform:translateY(1px)}
     grid-template-columns: 36px minmax(0, 1fr);
   }
 
-  .overview-shortcuts > a {
-    min-width: 0;
-    max-width: 100%;
-    flex: 1 1 100%;
-    overflow-wrap: anywhere;
-  }
 }
 
 /* Destructive appointment actions use a high-contrast danger surface. */
@@ -1752,7 +1740,7 @@ button:not(:disabled):active{transform:translateY(1px)}
   min-height: 36px;
   border: 0;
   background: transparent;
-  color: #345366;
+  color: #526b7a;
   cursor: pointer;
 }
 .patient-workspace-tab-select {
@@ -1781,7 +1769,7 @@ button:not(:disabled):active{transform:translateY(1px)}
 .patient-workspace-tab-close {
   flex: 0 0 30px;
   border-left: 1px solid #dce7eb;
-  color: #526b7a;
+  color: #667e8a;
   font-size: 17px;
   line-height: 1;
 }
