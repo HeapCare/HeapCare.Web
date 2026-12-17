@@ -4,11 +4,11 @@ import {
   activatePlatformTenant,
   closePlatformTenant,
   createPlatformTenant,
+  createInitialTenantAdministratorInvitation,
   listPlatformTenants,
-  provisionInitialTenantAdministrator,
   suspendPlatformTenant
 } from "../../api/heapcare";
-import type { PlatformTenant } from "../../api/heapcare";
+import type { PlatformTenant, TenantInvitation } from "../../api/heapcare";
 import { PlatformTenantManagement } from "./PlatformTenantManagement";
 
 vi.mock("../../api/heapcare", () => ({
@@ -16,7 +16,7 @@ vi.mock("../../api/heapcare", () => ({
   closePlatformTenant: vi.fn(),
   createPlatformTenant: vi.fn(),
   listPlatformTenants: vi.fn(),
-  provisionInitialTenantAdministrator: vi.fn(),
+  createInitialTenantAdministratorInvitation: vi.fn(),
   suspendPlatformTenant: vi.fn()
 }));
 
@@ -31,6 +31,19 @@ const provisioning: PlatformTenant = {
 const active: PlatformTenant = { ...provisioning, status: "Active" };
 const suspended: PlatformTenant = { ...provisioning, status: "Suspended" };
 const closed: PlatformTenant = { ...provisioning, status: "Closed" };
+const initialAdminInvitation: TenantInvitation = {
+  id: "invitation-1",
+  invitedEmail: "first.admin@example.test",
+  status: "Pending",
+  expiresAtUtc: "2026-12-24T00:00:00Z",
+  createdAtUtc: "2026-12-17T00:00:00Z",
+  acceptedAtUtc: null,
+  revokedAtUtc: null,
+  reason: "PlatformOperator invited the first TenantAdmin through the single-use onboarding workflow.",
+  roleAssignments: [{ roleCode: "TenantAdmin", effectiveFromUtc: "2026-12-17T00:00:00Z", effectiveUntilUtc: null, scopes: [{ scopeType: "Tenant", hospitalId: null, departmentId: null }] }],
+  localSecret: null,
+  deliveryStatus: "NotConfigured"
+};
 const page = (items: PlatformTenant[]) => ({
   items, page: 1, pageSize: 50, totalCount: items.length, totalPages: items.length ? 1 : 0
 });
@@ -46,7 +59,7 @@ describe("PlatformTenantManagement", () => {
     vi.clearAllMocks();
     vi.mocked(listPlatformTenants).mockResolvedValue(page([provisioning]));
     vi.mocked(createPlatformTenant).mockResolvedValue(provisioning);
-    vi.mocked(provisionInitialTenantAdministrator).mockResolvedValue({});
+    vi.mocked(createInitialTenantAdministratorInvitation).mockResolvedValue(initialAdminInvitation);
     vi.mocked(activatePlatformTenant).mockResolvedValue(active);
     vi.mocked(suspendPlatformTenant).mockResolvedValue(suspended);
     vi.mocked(closePlatformTenant).mockResolvedValue(closed);
@@ -85,25 +98,54 @@ describe("PlatformTenantManagement", () => {
     expect((screen.getByLabelText("Tenant slug *") as HTMLInputElement).value).toHaveLength(63);
   });
 
-  it("provisions the initial TenantAdmin before activating a new tenant", async () => {
+  it("creates a single-use initial TenantAdmin invitation and keeps activation separate", async () => {
     render(<PlatformTenantManagement {...props} />);
 
-    fireEvent.change(await screen.findByLabelText("Initial TenantAdmin OIDC subject"), {
-      target: { value: "initial-admin-subject" }
+    fireEvent.change(await screen.findByLabelText("Initial TenantAdmin email address"), {
+      target: { value: "first.admin@example.test" }
     });
-    fireEvent.click(screen.getByRole("button", { name: "Provision administrator and activate" }));
+    fireEvent.click(screen.getByRole("button", { name: "Create TenantAdmin invitation" }));
 
-    await waitFor(() => expect(provisionInitialTenantAdministrator).toHaveBeenCalledWith(
+    await waitFor(() => expect(createInitialTenantAdministratorInvitation).toHaveBeenCalledWith(
       "https://api.example.test",
       "platform-token",
       "tenant-1",
-      "https://identity.example.test",
-      "initial-admin-subject"
+      expect.objectContaining({
+        invitedEmail: "first.admin@example.test",
+        expiresAtUtc: null,
+        reason: expect.stringContaining("first TenantAdmin"),
+        idempotencyKey: expect.stringMatching(/^tenant-1-/)
+      })
     ));
-    expect(activatePlatformTenant).toHaveBeenCalledWith(
+    expect(activatePlatformTenant).not.toHaveBeenCalled();
+    expect(await screen.findByText(/Invitation created/)).toBeInTheDocument();
+    expect(screen.getByText(/No invitation email was sent/)).toBeInTheDocument();
+    expect(screen.getByText(/tenant remains in Provisioning/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Activate after administrator acceptance" }));
+    await waitFor(() => expect(activatePlatformTenant).toHaveBeenCalledWith(
       "https://api.example.test", "platform-token", "tenant-1"
+    ));
+    expect(await screen.findByText("Tenant activated after initial administrator acceptance.")).toBeInTheDocument();
+  });
+
+  it("shows the one-time development hand-off secret only when the API returns it", async () => {
+    vi.mocked(createInitialTenantAdministratorInvitation).mockResolvedValue({
+      ...initialAdminInvitation,
+      localSecret: "one-time-development-secret",
+      deliveryStatus: "DevelopmentHandOff"
+    });
+    render(<PlatformTenantManagement {...props} />);
+
+    fireEvent.change(await screen.findByLabelText("Initial TenantAdmin email address"), {
+      target: { value: "first.admin@example.test" }
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Create TenantAdmin invitation" }));
+
+    expect(await screen.findByLabelText("One-time development hand-off secret")).toHaveValue(
+      "one-time-development-secret"
     );
-    expect(await screen.findByText("Initial TenantAdmin provisioned and tenant activated.")).toBeInTheDocument();
+    expect(activatePlatformTenant).not.toHaveBeenCalled();
   });
 
   it("requires explicit confirmation before suspending an active tenant", async () => {
