@@ -227,10 +227,12 @@ export function PlatformTenantManagement({ baseUrl, accessToken, onBusyChange }:
               </div> : <p className="inline-status">Delivery status: {initialAdminInvitations[tenant.id].deliveryStatus}. No invitation email was sent. Configure an approved delivery adapter before real external onboarding.</p>}
               <p>The tenant remains in Provisioning until the invited user accepts with their verified OIDC identity and a PlatformOperator activates the tenant.</p>
               <div className="platform-form-actions">
-                <button type="button" onClick={()=>activateProvisioningTenant(tenant)} disabled={busy}>Activate after administrator acceptance</button>
                 <button type="button" className="queue-action-danger" onClick={()=>setConfirmTarget({tenant,action:"close"})} disabled={busy}>Close tenant</button>
               </div>
             </div>}
+            <div className="platform-form-actions">
+              <button type="button" onClick={()=>activateProvisioningTenant(tenant)} disabled={busy}>Activate after administrator acceptance</button>
+            </div>
           </div>}
           {tenant.status === "Active" && <div className="platform-tenant-actions">
             <button type="button" className="clinical-secondary" onClick={()=>setConfirmTarget({tenant,action:"suspend"})} disabled={busy}>Suspend tenant</button>
