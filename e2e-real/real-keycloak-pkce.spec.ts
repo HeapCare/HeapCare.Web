@@ -1335,7 +1335,7 @@ test("real Keycloak PlatformOperator can reach the control plane and close a pro
   await expect(tenantLifecycleLink).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("heading", { name: "Tenant lifecycle administration" })).toBeVisible();
-  await expect(page.locator("#platform-tenants").getByRole("button", { name: "Create tenant" })).toBeVisible();
+  await expect(page.locator("#platform-tenants").getByRole("button", { name: "Create tenant", exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Registered tenants" })).toBeVisible();
   await expect.poll(
     () => platformRequests.some(item =>
