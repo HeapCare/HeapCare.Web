@@ -28,7 +28,16 @@ async function completeKeycloakLogin(
     url.pathname.endsWith("/protocol/openid-connect/auth")
   );
   await expect(page.locator("#kc-form-login")).toBeVisible();
-  await page.locator("#username").fill(credentials.username);
+  const usernameField = page.locator("#username");
+  // Keycloak can keep the previous SSO account selected for prompt=login.
+  // "Restart login" clears that selection and exposes the account chooser.
+  if (!(await usernameField.isVisible())) {
+    const restartLogin = page.getByRole("button", { name: "Restart login" });
+    await expect(restartLogin).toBeVisible();
+    await restartLogin.click();
+  }
+  await expect(usernameField).toBeVisible();
+  await usernameField.fill(credentials.username);
   await page.locator("#password").fill(credentials.password);
   await page.locator("#kc-login").click();
 }
