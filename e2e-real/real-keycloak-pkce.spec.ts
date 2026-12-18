@@ -80,7 +80,16 @@ async function signInWithKeycloak(page: import("@playwright/test").Page, credent
     url.pathname.endsWith("/protocol/openid-connect/auth")
   );
   await expect(page.locator("#kc-form-login")).toBeVisible();
-  await page.locator("#username").fill(credentials.username);
+  const usernameField = page.locator("#username");
+  // Re-authentication may keep an existing Keycloak SSO account selected.
+  // Restart login before supplying credentials for a different synthetic user.
+  if (!(await usernameField.isVisible())) {
+    const restartLogin = page.getByRole("button", { name: "Restart login" });
+    await expect(restartLogin).toBeVisible();
+    await restartLogin.click();
+  }
+  await expect(usernameField).toBeVisible();
+  await usernameField.fill(credentials.username);
   await page.locator("#password").fill(credentials.password);
   await page.locator("#kc-login").click();
 
