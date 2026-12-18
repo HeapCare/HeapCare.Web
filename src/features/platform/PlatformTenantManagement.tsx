@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import type { FormEvent } from "react";
 import type { PlatformTenant, TenantInvitation } from "../../api/heapcare";
 import {
@@ -223,7 +224,7 @@ export function PlatformTenantManagement({ baseUrl, accessToken, onBusyChange }:
               {initialAdminInvitations[tenant.id].localSecret ? <div>
                 <label htmlFor={`initial-admin-secret-${tenant.id}`}>One-time development hand-off secret</label>
                 <input id={`initial-admin-secret-${tenant.id}`} value={initialAdminInvitations[tenant.id].localSecret ?? ""} readOnly onFocus={event=>event.currentTarget.select()} />
-                <small>Copy this once and deliver it only through an approved secure channel. It is not stored in clear text and cannot be re-displayed by retrying the request.</small>
+                <small>Copy this once and deliver it only through an approved secure channel. It is not stored in clear text and cannot be re-displayed by retrying the request. The invitee can enter it on the <Link to="/accept-invitation">secure invitation acceptance page</Link> after signing in with the matching verified email.</small>
               </div> : initialAdminInvitations[tenant.id].deliveryStatus === "NotConfigured"
                 ? <p className="inline-status">Delivery status: NotConfigured. No invitation email was sent. Configure an approved delivery adapter before real external onboarding.</p>
                 : <p className="inline-status">Delivery status: {initialAdminInvitations[tenant.id].deliveryStatus}. The one-time secret is not returned again; rely on the configured delivery provider.</p>}
