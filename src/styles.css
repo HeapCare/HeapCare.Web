@@ -1946,6 +1946,27 @@ button:not(:disabled):active{transform:translateY(1px)}
 @media(max-width:600px){.billing-patient-ledger-pagination{align-items:flex-start;flex-direction:column}.billing-patient-ledger-pagination>div{width:100%}.billing-patient-ledger-pagination button{flex:1}}
 
 
+/* Hospital asset inventory: identity and location only. */
+.hospital-asset-inventory{display:grid;gap:13px;margin:16px 0}
+.hospital-asset-search{display:flex;flex-wrap:wrap;align-items:end;gap:8px}
+.hospital-asset-search>div{display:grid;gap:5px;flex:1 1 240px}
+.hospital-asset-search label{color:#476274;font-size:10px;font-weight:750}
+.hospital-asset-search input{min-height:40px;width:100%;padding:9px 10px;border:1px solid #d6e1e7;border-radius:8px;background:#fff;color:#193247;font:inherit;font-size:11px}
+.hospital-asset-search button{min-height:40px}
+.hospital-asset-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}
+.hospital-asset-card-details{display:grid;gap:4px;color:#607987;font-size:10px;line-height:1.5;overflow-wrap:anywhere}
+.hospital-asset-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+.hospital-asset-form-grid>div{display:grid;gap:6px;min-width:0}
+.hospital-asset-form-grid label{color:#476274;font-size:10px;font-weight:750}
+.hospital-asset-form-grid input:not([type=checkbox]){min-height:40px;width:100%;padding:9px 10px;border:1px solid #d6e1e7;border-radius:8px;background:#fff;color:#193247;font:inherit;font-size:11px}
+.hospital-asset-form-grid input:focus-visible,.hospital-asset-search input:focus-visible{outline:3px solid #b8e6df;outline-offset:1px}
+.hospital-asset-active-field{align-content:start}
+.hospital-asset-active-field input{width:18px;height:18px;margin:2px 0;accent-color:#0e827c}
+.hospital-asset-load-more{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+.hospital-asset-load-more small{color:#718691;font-size:10px}
+.hospital-asset-load-more button{min-height:40px}
+@media(max-width:600px){.hospital-asset-form-grid{grid-template-columns:1fr}.hospital-asset-search>div,.hospital-asset-search button{width:100%}.hospital-asset-load-more{align-items:flex-start;flex-direction:column}}
+
 /* Tenant-owned physical site registry: location metadata, not patient/clinical access. */
 .facility-site-registry { margin: 16px 0; gap: 14px; }
 .facility-site-registry-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:14px; }

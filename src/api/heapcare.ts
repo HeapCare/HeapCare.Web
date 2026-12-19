@@ -216,6 +216,18 @@ export interface FacilitySiteInput {
   timeZoneId: string | null;
   isActive: boolean;
 }
+export interface HospitalAsset {
+  id: string; hospitalId: string; assetTag: string; name: string; category: string;
+  manufacturer: string | null; model: string | null; serialNumber: string | null;
+  acquiredOn: string | null; location: string | null; isActive: boolean;
+  createdAtUtc: string; updatedAtUtc: string;
+}
+export interface HospitalAssetInput {
+  assetTag: string; name: string; category: string; manufacturer: string | null;
+  model: string | null; serialNumber: string | null; acquiredOn: string | null;
+  location: string | null; isActive: boolean;
+}
+
 export interface Hospital {
   id: string;
   name: string;
@@ -345,6 +357,33 @@ export function getHospitals(
 ): Promise<Page<Hospital>> {
   const parameters = new URLSearchParams({ page: String(page), pageSize: "100" });
   return getJson(baseUrl, `/api/v1/hospitals?${parameters.toString()}`, accessToken, tenantId);
+}
+
+export function listHospitalAssets(
+  baseUrl: string, accessToken: string, tenantId: string, hospitalId: string,
+  query = "", page = 1, pageSize = 25
+): Promise<Page<HospitalAsset>> {
+  const params = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
+  if (query.trim()) params.set("query", query.trim());
+  return getJson(baseUrl,
+    `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/assets?${params.toString()}`,
+    accessToken, tenantId);
+}
+
+export function createHospitalAsset(
+  baseUrl: string, accessToken: string, tenantId: string, hospitalId: string, input: HospitalAssetInput
+): Promise<HospitalAsset> {
+  return postJson(baseUrl, `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/assets`,
+    accessToken, tenantId, input);
+}
+
+export function updateHospitalAsset(
+  baseUrl: string, accessToken: string, tenantId: string, hospitalId: string,
+  assetId: string, input: HospitalAssetInput
+): Promise<HospitalAsset> {
+  return putJson(baseUrl,
+    `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/assets/${encodeURIComponent(assetId)}`,
+    accessToken, tenantId, input);
 }
 
 export function listFacilitySites(

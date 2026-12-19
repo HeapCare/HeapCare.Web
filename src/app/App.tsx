@@ -616,6 +616,8 @@ function Workspace() {
   const canManageQueue = hasPermission("queue.manage");
   const canReadBilling = hasPermission("billing.invoice.read") || hasPermission("billing.invoice.manage");
   const canReadFacilities = hasPermission("facility.read");
+  const canReadAssets = hasPermission("asset.read") || hasPermission("asset.manage");
+  const canManageAssets = hasPermission("asset.manage");
   const canReadIdentifierPolicy = hasPermission("patient.identifier.policy.read");
   const canManageIdentifierPolicy = hasPermission("patient.identifier.policy.manage");
   const canAccessIdentifierPolicy = canReadIdentifierPolicy || canManageIdentifierPolicy;
@@ -1487,6 +1489,8 @@ function Workspace() {
           scopes={selectedContext.scopes ?? []}
           canReadSiteRegistry={canReadSiteRegistry}
           canWriteSiteRegistry={canWriteSiteRegistry}
+          canReadAssets={canReadAssets}
+          canManageAssets={canManageAssets}
           onRefreshHospitals={refreshHospitals}
           onRefreshDepartments={refreshDepartments}
           onBusyChange={setFacilityBusy}
