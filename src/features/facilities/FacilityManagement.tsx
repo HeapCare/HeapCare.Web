@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { FacilitySiteRegistry } from "./FacilitySiteRegistry";
+import { HospitalAssetInventory } from "./HospitalAssetInventory";
 import type { FormEvent } from "react";
 import {
   ApiError,
@@ -44,6 +45,8 @@ interface Props {
   scopes: OrganizationScope[];
   canReadSiteRegistry?: boolean;
   canWriteSiteRegistry?: boolean;
+  canReadAssets?: boolean;
+  canManageAssets?: boolean;
   onRefreshHospitals: (preferredHospitalId?: string) => Promise<void>;
   onRefreshDepartments: () => Promise<void>;
   onBusyChange: (busy: boolean) => void;
@@ -61,6 +64,7 @@ function getErrorMessage(error: unknown): string {
 export function FacilityManagement({
   baseUrl, accessToken, tenantId, hospital, departments, departmentsLoading, permissions, scopes,
   canReadSiteRegistry = false, canWriteSiteRegistry = false,
+  canReadAssets = false, canManageAssets = false,
   onRefreshHospitals, onRefreshDepartments, onBusyChange
 }: Props) {
   const [departmentId, setDepartmentId] = useState("");
@@ -582,6 +586,18 @@ export function FacilityManagement({
       <div><label htmlFor="facility-new-hospital-code">Hospital code</label><input id="facility-new-hospital-code" value={newHospitalCode} maxLength={50} onChange={event=>setNewHospitalCode(event.target.value)} disabled={busy}/></div>
       <div className="facility-form-actions"><button type="submit" disabled={busy||!newHospitalName.trim()}>Create hospital</button></div>
     </form></div>}
+
+    {hospital && (canReadAssets || canManageAssets) && <HospitalAssetInventory
+      key={`${tenantId}:${hospital.id}`}
+      baseUrl={baseUrl}
+      accessToken={accessToken}
+      tenantId={tenantId}
+      hospitalId={hospital.id}
+      hospitalName={hospital.name}
+      canRead={canReadAssets || canManageAssets}
+      canManage={canManageAssets}
+      onBusyChange={onBusyChange}
+    />}
 
     {hospital && <div className="facility-hierarchy-grid">
       <section className="search-panel facility-level">
