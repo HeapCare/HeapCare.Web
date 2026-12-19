@@ -618,6 +618,8 @@ function Workspace() {
   const canReadFacilities = hasPermission("facility.read");
   const canReadAssets = hasPermission("asset.read") || hasPermission("asset.manage");
   const canManageAssets = hasPermission("asset.manage");
+  const canReadAssetServiceHistory = hasPermission("asset.service.read");
+  const canRecordAssetServiceHistory = hasPermission("asset.service.record");
   const canReadIdentifierPolicy = hasPermission("patient.identifier.policy.read");
   const canManageIdentifierPolicy = hasPermission("patient.identifier.policy.manage");
   const canAccessIdentifierPolicy = canReadIdentifierPolicy || canManageIdentifierPolicy;
@@ -1491,6 +1493,8 @@ function Workspace() {
           canWriteSiteRegistry={canWriteSiteRegistry}
           canReadAssets={canReadAssets}
           canManageAssets={canManageAssets}
+          canReadAssetServiceHistory={canReadAssetServiceHistory}
+          canRecordAssetServiceHistory={canRecordAssetServiceHistory}
           onRefreshHospitals={refreshHospitals}
           onRefreshDepartments={refreshDepartments}
           onBusyChange={setFacilityBusy}
