@@ -90,7 +90,15 @@ export function HospitalAssetInventory({
   }
 
   useEffect(() => {
-    if (!canRead && !canManage) { setItems([]); setLoading(false); return; }
+    if (!canReadServiceHistory) {
+      dueRequestVersion.current++;
+      setDueOpen(false); setDueItems([]); setDuePage(1); setDueTotal(0);
+      setDueError(""); setDueLoading(false); setDueLoadingMore(false);
+    }
+    if (!canRead && !canManage) {
+      setItems([]); setLoading(false);
+      return () => { dueRequestVersion.current++; };
+    }
     setItems([]); setPage(1); setTotal(0); setQuery(""); setAppliedQuery(""); setOpen(false);
     historyRequestVersion.current++;
     dueRequestVersion.current++;
@@ -98,7 +106,7 @@ export function HospitalAssetInventory({
     setDueOpen(false); setDueItems([]); setDuePage(1); setDueTotal(0); setDueError(""); setDueLoading(false); setDueLoadingMore(false);
     void refresh("", false, 1);
     return () => { requestVersion.current++; historyRequestVersion.current++; dueRequestVersion.current++; };
-  }, [baseUrl, accessToken, tenantId, hospitalId, canRead, canManage]);
+  }, [baseUrl, accessToken, tenantId, hospitalId, canRead, canManage, canReadServiceHistory]);
 
   function resetForm() {
     setOpen(false); setEditingId(""); setTag(""); setName(""); setCategory("");
