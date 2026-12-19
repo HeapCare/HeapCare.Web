@@ -61,6 +61,7 @@ export function HospitalAssetInventory({
   const [serviceSummary, setServiceSummary] = useState("");
   const [serviceNotes, setServiceNotes] = useState("");
   const requestVersion = useRef(0);
+  const historyRequestVersion = useRef(0);
 
   async function refresh(searchTerm = appliedQuery, append = false, nextPage = 1) {
     const version = ++requestVersion.current;
@@ -82,9 +83,10 @@ export function HospitalAssetInventory({
   useEffect(() => {
     if (!canRead && !canManage) { setItems([]); setLoading(false); return; }
     setItems([]); setPage(1); setTotal(0); setQuery(""); setAppliedQuery(""); setOpen(false);
-    setHistoryAssetId(""); setHistoryItems([]); setRecordAssetId(""); setHistoryError("");
+    historyRequestVersion.current++;
+    setHistoryAssetId(""); setHistoryItems([]); setRecordAssetId(""); setHistoryError(""); setHistoryLoading(false);
     void refresh("", false, 1);
-    return () => { requestVersion.current++; };
+    return () => { requestVersion.current++; historyRequestVersion.current++; };
   }, [baseUrl, accessToken, tenantId, hospitalId, canRead, canManage]);
 
   function resetForm() {
@@ -101,11 +103,13 @@ export function HospitalAssetInventory({
   async function toggleServiceHistory(asset: HospitalAsset) {
     if (!canReadServiceHistory || busy || historyLoading) return;
     if (historyAssetId === asset.id) {
+      historyRequestVersion.current++;
       setHistoryAssetId("");
       setHistoryItems([]);
       setHistoryError("");
       return;
     }
+    const version = ++historyRequestVersion.current;
     setHistoryAssetId(asset.id);
     setHistoryItems([]);
     setHistoryError("");
@@ -114,11 +118,11 @@ export function HospitalAssetInventory({
       const result = await listHospitalAssetServiceRecords(
         baseUrl, accessToken, tenantId, hospitalId, asset.id, 1, PAGE_SIZE
       );
-      setHistoryItems(result.items);
+      if (version === historyRequestVersion.current) setHistoryItems(result.items);
     } catch (cause) {
-      setHistoryError(getMessage(cause));
+      if (version === historyRequestVersion.current) setHistoryError(getMessage(cause));
     } finally {
-      setHistoryLoading(false);
+      if (version === historyRequestVersion.current) setHistoryLoading(false);
     }
   }
 
