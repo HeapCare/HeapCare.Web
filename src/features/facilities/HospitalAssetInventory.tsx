@@ -374,7 +374,7 @@ export function HospitalAssetInventory({
               <button type="button" className="clinical-secondary" onClick={() => setRecordAssetId("")} disabled={busy}>Cancel</button>
             </div>
           </form>}
-        </article>)}</div>}
+        </article>)}</div>)}
       {(canRead || canManage) && items.length < total && <div className="hospital-asset-load-more" aria-live="polite"><small>Showing {items.length} of {total} assets</small><button type="button" className="clinical-secondary" disabled={loadingMore || loading || busy} onClick={() => void refresh(appliedQuery, true, page + 1)}>{loadingMore ? "Loading…" : "Load more assets"}</button></div>}
     </section>
   );
