@@ -47,6 +47,8 @@ interface Props {
   canWriteSiteRegistry?: boolean;
   canReadAssets?: boolean;
   canManageAssets?: boolean;
+  canReadAssetServiceHistory?: boolean;
+  canRecordAssetServiceHistory?: boolean;
   onRefreshHospitals: (preferredHospitalId?: string) => Promise<void>;
   onRefreshDepartments: () => Promise<void>;
   onBusyChange: (busy: boolean) => void;
@@ -65,6 +67,7 @@ export function FacilityManagement({
   baseUrl, accessToken, tenantId, hospital, departments, departmentsLoading, permissions, scopes,
   canReadSiteRegistry = false, canWriteSiteRegistry = false,
   canReadAssets = false, canManageAssets = false,
+  canReadAssetServiceHistory = false, canRecordAssetServiceHistory = false,
   onRefreshHospitals, onRefreshDepartments, onBusyChange
 }: Props) {
   const [departmentId, setDepartmentId] = useState("");
@@ -596,6 +599,8 @@ export function FacilityManagement({
       hospitalName={hospital.name}
       canRead={canReadAssets || canManageAssets}
       canManage={canManageAssets}
+      canReadServiceHistory={canReadAssetServiceHistory}
+      canRecordServiceHistory={canRecordAssetServiceHistory}
       onBusyChange={onBusyChange}
     />}
 
