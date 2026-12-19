@@ -2,15 +2,16 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   createHospitalAsset, createHospitalAssetServiceRecord, listHospitalAssets,
-  listHospitalAssetServiceRecords, updateHospitalAsset
+  listHospitalAssetServiceDue, listHospitalAssetServiceRecords, updateHospitalAsset
 } from "../../api/heapcare";
-import type { HospitalAsset } from "../../api/heapcare";
+import type { HospitalAsset, HospitalAssetServiceDue } from "../../api/heapcare";
 import { HospitalAssetInventory } from "./HospitalAssetInventory";
 
 vi.mock("../../api/heapcare", () => ({
   ApiError: class ApiError extends Error { constructor(readonly status: number) { super("Asset API request failed."); } },
   createHospitalAsset: vi.fn(), createHospitalAssetServiceRecord: vi.fn(),
-  listHospitalAssets: vi.fn(), listHospitalAssetServiceRecords: vi.fn(), updateHospitalAsset: vi.fn()
+  listHospitalAssets: vi.fn(), listHospitalAssetServiceDue: vi.fn(),
+  listHospitalAssetServiceRecords: vi.fn(), updateHospitalAsset: vi.fn()
 }));
 
 const sample: HospitalAsset = {
@@ -20,6 +21,12 @@ const sample: HospitalAsset = {
   createdAtUtc:"2026-12-01T00:00:00Z", updatedAtUtc:"2026-12-01T00:00:00Z"
 };
 const page = (items:HospitalAsset[]) => ({items,page:1,pageSize:25,totalCount:items.length,totalPages:items.length?1:0});
+const dueSample: HospitalAssetServiceDue = {
+  hospitalId:"hospital-1", assetId:"asset-1", assetTag:"CT-001", assetName:"CT Scanner",
+  category:"Imaging", location:"Radiology", isActive:true, serviceRecordId:"service-1",
+  activityType:"Preventive maintenance", performedOn:"2026-06-01", nextDueOn:"2027-06-01",
+  summary:"Filter changed"
+};
 const props = {
   baseUrl:"https://api.example.test", accessToken:"token", tenantId:"tenant-1",
   hospitalId:"hospital-1", hospitalName:"City Hospital", canRead:true,
@@ -34,6 +41,9 @@ describe("HospitalAssetInventory", () => {
     vi.mocked(updateHospitalAsset).mockResolvedValue(sample);
     vi.mocked(listHospitalAssetServiceRecords).mockResolvedValue({
       items: [], page: 1, pageSize: 25, totalCount: 0, totalPages: 0
+    });
+    vi.mocked(listHospitalAssetServiceDue).mockResolvedValue({
+      items: [dueSample], page: 1, pageSize: 25, totalCount: 1, totalPages: 1
     });
     vi.mocked(createHospitalAssetServiceRecord).mockResolvedValue({
       id: "service-1", hospitalId: "hospital-1", assetId: "asset-1",
@@ -72,6 +82,27 @@ describe("HospitalAssetInventory", () => {
     await screen.findByText("No service activities have been recorded for this asset.");
     expect(listHospitalAssetServiceRecords).toHaveBeenCalledWith(
       props.baseUrl, props.accessToken, props.tenantId, props.hospitalId, "asset-1", 1, 25
+    );
+  });
+
+  it("shows the service follow-up worklist only with service-read permission", async () => {
+    render(<HospitalAssetInventory {...props} canReadServiceHistory={true} />);
+    await screen.findByText("CT Scanner");
+    fireEvent.click(screen.getByRole("button", { name: "View service due" }));
+    expect(await screen.findByText("Service follow-up worklist")).toBeInTheDocument();
+    expect(await screen.findByText("Next recorded due date · 2027-06-01")).toBeInTheDocument();
+    expect(listHospitalAssetServiceDue).toHaveBeenCalledWith(
+      props.baseUrl, props.accessToken, props.tenantId, props.hospitalId, 1, 25
+    );
+  });
+
+  it("shows the service follow-up worklist without exposing the register to service-only readers", async () => {
+    render(<HospitalAssetInventory {...props} canRead={false} canManage={false} canReadServiceHistory={true} />);
+    expect(listHospitalAssets).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "View service due" }));
+    expect(await screen.findByText("Service follow-up worklist")).toBeInTheDocument();
+    expect(listHospitalAssetServiceDue).toHaveBeenCalledWith(
+      props.baseUrl, props.accessToken, props.tenantId, props.hospitalId, 1, 25
     );
   });
 

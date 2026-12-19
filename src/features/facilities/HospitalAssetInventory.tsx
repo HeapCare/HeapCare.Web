@@ -2,10 +2,11 @@ import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import {
   ApiError, createHospitalAsset, createHospitalAssetServiceRecord, listHospitalAssets,
-  listHospitalAssetServiceRecords, updateHospitalAsset
+  listHospitalAssetServiceDue, listHospitalAssetServiceRecords, updateHospitalAsset
 } from "../../api/heapcare";
 import type {
-  HospitalAsset, HospitalAssetInput, HospitalAssetServiceRecord, HospitalAssetServiceRecordInput
+  HospitalAsset, HospitalAssetInput, HospitalAssetServiceDue, HospitalAssetServiceRecord,
+  HospitalAssetServiceRecordInput
 } from "../../api/heapcare";
 
 interface Props {
@@ -52,6 +53,13 @@ export function HospitalAssetInventory({
   const [historyItems, setHistoryItems] = useState<HospitalAssetServiceRecord[]>([]);
   const [historyLoading, setHistoryLoading] = useState(false);
   const [historyError, setHistoryError] = useState("");
+  const [dueOpen, setDueOpen] = useState(false);
+  const [dueItems, setDueItems] = useState<HospitalAssetServiceDue[]>([]);
+  const [duePage, setDuePage] = useState(1);
+  const [dueTotal, setDueTotal] = useState(0);
+  const [dueLoading, setDueLoading] = useState(false);
+  const [dueLoadingMore, setDueLoadingMore] = useState(false);
+  const [dueError, setDueError] = useState("");
   const [recordAssetId, setRecordAssetId] = useState("");
   const [activityType, setActivityType] = useState("Preventive maintenance");
   const [referenceNumber, setReferenceNumber] = useState("");
@@ -62,6 +70,7 @@ export function HospitalAssetInventory({
   const [serviceNotes, setServiceNotes] = useState("");
   const requestVersion = useRef(0);
   const historyRequestVersion = useRef(0);
+  const dueRequestVersion = useRef(0);
 
   async function refresh(searchTerm = appliedQuery, append = false, nextPage = 1) {
     const version = ++requestVersion.current;
@@ -84,9 +93,11 @@ export function HospitalAssetInventory({
     if (!canRead && !canManage) { setItems([]); setLoading(false); return; }
     setItems([]); setPage(1); setTotal(0); setQuery(""); setAppliedQuery(""); setOpen(false);
     historyRequestVersion.current++;
+    dueRequestVersion.current++;
     setHistoryAssetId(""); setHistoryItems([]); setRecordAssetId(""); setHistoryError(""); setHistoryLoading(false);
+    setDueOpen(false); setDueItems([]); setDuePage(1); setDueTotal(0); setDueError(""); setDueLoading(false); setDueLoadingMore(false);
     void refresh("", false, 1);
-    return () => { requestVersion.current++; historyRequestVersion.current++; };
+    return () => { requestVersion.current++; historyRequestVersion.current++; dueRequestVersion.current++; };
   }, [baseUrl, accessToken, tenantId, hospitalId, canRead, canManage]);
 
   function resetForm() {
@@ -100,6 +111,47 @@ export function HospitalAssetInventory({
     setDate(asset.acquiredOn ?? ""); setLocation(asset.location ?? ""); setActive(asset.isActive); setOpen(true);
     setError(""); setSuccess("");
   }
+  async function refreshServiceDue(append = false, nextPage = 1) {
+    if (!canReadServiceHistory) return;
+    const version = ++dueRequestVersion.current;
+    append ? setDueLoadingMore(true) : setDueLoading(true);
+    setDueError("");
+    try {
+      const result = await listHospitalAssetServiceDue(
+        baseUrl, accessToken, tenantId, hospitalId, nextPage, PAGE_SIZE
+      );
+      if (version !== dueRequestVersion.current) return;
+      setDueItems(current => append
+        ? [...current, ...result.items.filter(item => !current.some(existing => existing.assetId === item.assetId))]
+        : result.items);
+      setDuePage(result.page);
+      setDueTotal(result.totalCount);
+    } catch (cause) {
+      if (version === dueRequestVersion.current) setDueError(getMessage(cause));
+    } finally {
+      if (version === dueRequestVersion.current) {
+        setDueLoading(false);
+        setDueLoadingMore(false);
+      }
+    }
+  }
+
+  async function toggleServiceDue() {
+    if (!canReadServiceHistory || busy || dueLoading) return;
+    if (dueOpen) {
+      dueRequestVersion.current++;
+      setDueOpen(false);
+      setDueItems([]);
+      setDueError("");
+      return;
+    }
+    setDueOpen(true);
+    setDueItems([]);
+    setDuePage(1);
+    setDueTotal(0);
+    await refreshServiceDue(false, 1);
+  }
+
   async function toggleServiceHistory(asset: HospitalAsset) {
     if (!canReadServiceHistory || busy || historyLoading) return;
     if (historyAssetId === asset.id) {
@@ -164,6 +216,7 @@ export function HospitalAssetInventory({
         );
         setHistoryItems(result.items);
       }
+      if (canReadServiceHistory && dueOpen) await refreshServiceDue(false, 1);
     } catch (cause) {
       setHistoryError(getMessage(cause));
     } finally {
@@ -214,16 +267,45 @@ export function HospitalAssetInventory({
         <div><label>HOSPITAL ASSET REGISTER</label><h3 id="hospital-asset-title">Equipment and assets</h3><p>Record equipment identifiers and locations for {hospitalName}.</p></div>
         <div className="facility-site-registry-actions">
           <button type="button" className="clinical-secondary" onClick={() => void refresh()} disabled={loading || busy}>Refresh assets</button>
+          {canReadServiceHistory && <button type="button" className="clinical-secondary" onClick={() => void toggleServiceDue()} disabled={busy || dueLoading}>
+            {dueOpen ? "Hide service due" : "View service due"}
+          </button>}
           {canManage && <button type="button" onClick={() => { resetForm(); setOpen(true); }} disabled={busy}>Register asset</button>}
         </div>
       </div>
       <p className="facility-site-registry-boundary">Asset identity and location plus actor-attributed service-history entries. No depreciation, purchasing, calibration certification, device-safety state or clinical-device alert policy is included.</p>
       {error && <p className="inline-error" role="alert">{error}</p>}
       {success && <p className="registration-success" role="status">{success}</p>}
-      <form className="hospital-asset-search" onSubmit={search}>
+      {(canRead || canManage) && <form className="hospital-asset-search" onSubmit={search}>
         <div><label htmlFor="hospital-asset-query">Search tag, name, category or serial number</label><input id="hospital-asset-query" value={query} maxLength={120} onChange={event => setQuery(event.target.value)} disabled={busy} placeholder="e.g. CT-001"/></div>
         <button type="submit" disabled={loading || busy}>Search</button>
-      </form>
+      </form>}
+      {dueOpen && canReadServiceHistory && <div className="hospital-asset-service-history" role="region" aria-labelledby="hospital-asset-service-due-title">
+        <div className="facility-site-registry-heading">
+          <div><h4 id="hospital-asset-service-due-title">Service follow-up worklist</h4>
+            <p>Latest recorded service entry per asset with a next-due date. Dates are informational and do not certify maintenance, calibration or equipment safety.</p>
+          </div>
+          <button type="button" className="clinical-secondary" onClick={() => void refreshServiceDue(false, 1)} disabled={dueLoading || busy}>Refresh worklist</button>
+        </div>
+        {dueError && <p className="inline-error" role="alert">{dueError}</p>}
+        {dueLoading ? <p className="inline-status" role="status">Loading service follow-up dates…</p>
+          : dueItems.length === 0 ? <p className="inline-status">No latest service entries have a recorded next-due date.</p>
+          : <div className="hospital-asset-grid">{dueItems.map(item => <article className="facility-site-card" key={item.assetId}>
+              <div className="facility-site-card-heading"><div><h4>{item.assetName}</h4><p>{item.assetTag} · {item.category}</p></div>
+                <span className={item.isActive ? "facility-site-state-active" : "facility-site-state-inactive"}>{item.isActive ? "Active" : "Inactive"}</span>
+              </div>
+              <div className="hospital-asset-card-details">
+                {item.location && <span>Location · {item.location}</span>}
+                <strong>Next recorded due date · {item.nextDueOn}</strong>
+                <span>Latest service · {item.performedOn} · {item.activityType}</span>
+                <span>{item.summary}</span>
+              </div>
+            </article>)}</div>}
+        {dueItems.length < dueTotal && <div className="hospital-asset-load-more" aria-live="polite">
+          <small>Showing {dueItems.length} of {dueTotal} service entries</small>
+          <button type="button" className="clinical-secondary" disabled={dueLoadingMore || dueLoading || busy} onClick={() => void refreshServiceDue(true, duePage + 1)}>{dueLoadingMore ? "Loading…" : "Load more service entries"}</button>
+        </div>}
+      </div>}
       {open && <form className="facility-site-form" onSubmit={submit}>
         <div className="facility-site-form-heading"><h4>{editingId ? "Edit asset record" : "Register a hospital asset"}</h4></div>
         <div className="hospital-asset-form-grid">
@@ -242,7 +324,7 @@ export function HospitalAssetInventory({
           <button type="button" className="clinical-secondary" onClick={resetForm} disabled={busy}>Cancel</button>
         </div>
       </form>}
-      {loading ? <p className="inline-status" role="status">Loading hospital assets…</p>
+      {(canRead || canManage) && (loading ? <p className="inline-status" role="status">Loading hospital assets…</p>
         : items.length === 0 ? <p className="inline-status">{canManage ? "No assets are registered for this hospital yet." : "No assets are available in this hospital inventory."}</p>
         : <div className="hospital-asset-grid">{items.map(asset => <article className="facility-site-card" key={asset.id}>
           <div className="facility-site-card-heading"><div><h4>{asset.name}</h4><p>{asset.assetTag} · {asset.category}</p></div><span className={asset.isActive ? "facility-site-state-active" : "facility-site-state-inactive"}>{asset.isActive ? "Active" : "Inactive"}</span></div>
@@ -293,7 +375,7 @@ export function HospitalAssetInventory({
             </div>
           </form>}
         </article>)}</div>}
-      {items.length < total && <div className="hospital-asset-load-more" aria-live="polite"><small>Showing {items.length} of {total} assets</small><button type="button" className="clinical-secondary" disabled={loadingMore || loading || busy} onClick={() => void refresh(appliedQuery, true, page + 1)}>{loadingMore ? "Loading…" : "Load more assets"}</button></div>}
+      {(canRead || canManage) && items.length < total && <div className="hospital-asset-load-more" aria-live="polite"><small>Showing {items.length} of {total} assets</small><button type="button" className="clinical-secondary" disabled={loadingMore || loading || busy} onClick={() => void refresh(appliedQuery, true, page + 1)}>{loadingMore ? "Loading…" : "Load more assets"}</button></div>}
     </section>
   );
 }

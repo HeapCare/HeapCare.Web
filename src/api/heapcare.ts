@@ -237,6 +237,12 @@ export interface HospitalAssetServiceRecordInput {
   activityType: string; referenceNumber: string | null; providerName: string | null;
   performedOn: string; nextDueOn: string | null; summary: string; notes: string | null;
 }
+export interface HospitalAssetServiceDue {
+  hospitalId: string; assetId: string; assetTag: string; assetName: string;
+  category: string; location: string | null; isActive: boolean;
+  serviceRecordId: string; activityType: string; performedOn: string;
+  nextDueOn: string; summary: string;
+}
 
 export interface Hospital {
   id: string;
@@ -413,6 +419,16 @@ export function createHospitalAssetServiceRecord(
   return postJson(baseUrl,
     `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/assets/${encodeURIComponent(assetId)}/service-records`,
     accessToken, tenantId, input);
+}
+
+export function listHospitalAssetServiceDue(
+  baseUrl: string, accessToken: string, tenantId: string, hospitalId: string,
+  page = 1, pageSize = 25
+): Promise<Page<HospitalAssetServiceDue>> {
+  const params = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
+  return getJson(baseUrl,
+    `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/assets/service-due?${params.toString()}`,
+    accessToken, tenantId);
 }
 
 export function listFacilitySites(
