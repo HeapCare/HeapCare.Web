@@ -274,7 +274,7 @@ export function HospitalAssetInventory({
       <div className="facility-site-registry-heading">
         <div><label>HOSPITAL ASSET REGISTER</label><h3 id="hospital-asset-title">Equipment and assets</h3><p>Record equipment identifiers and locations for {hospitalName}.</p></div>
         <div className="facility-site-registry-actions">
-          {(canRead || canManage) && <button type="button" className="clinical-secondary" onClick={() => void refresh()} disabled={loading || busy}>Refresh assets</button>
+          {(canRead || canManage) && <button type="button" className="clinical-secondary" onClick={() => void refresh()} disabled={loading || busy}>Refresh assets</button>}
           {canReadServiceHistory && <button type="button" className="clinical-secondary" onClick={() => void toggleServiceDue()} disabled={busy || dueLoading}>
             {dueOpen ? "Hide service due" : "View service due"}
           </button>}
