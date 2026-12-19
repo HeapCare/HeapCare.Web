@@ -96,6 +96,41 @@ describe("HospitalAssetInventory", () => {
     );
   });
 
+  it("loads the next service follow-up page without replacing the first page", async () => {
+    const firstPageItems = Array.from({ length: 25 }, (_, index) => ({
+      ...dueSample,
+      assetId: `asset-${index + 1}`,
+      assetTag: `CT-${String(index + 1).padStart(3, "0")}`,
+      assetName: `CT Scanner ${index + 1}`
+    }));
+    const nextPageItem: HospitalAssetServiceDue = {
+      ...dueSample,
+      assetId: "asset-26",
+      assetTag: "XR-026",
+      assetName: "Portable X-Ray"
+    };
+    vi.mocked(listHospitalAssetServiceDue)
+      .mockResolvedValueOnce({
+        items: firstPageItems, page: 1, pageSize: 25, totalCount: 26, totalPages: 2
+      })
+      .mockResolvedValueOnce({
+        items: [nextPageItem], page: 2, pageSize: 25, totalCount: 26, totalPages: 2
+      });
+
+    render(<HospitalAssetInventory {...props} canReadServiceHistory={true} />);
+    await screen.findByText("CT Scanner");
+    fireEvent.click(screen.getByRole("button", { name: "View service due" }));
+    expect(await screen.findByText("Showing 25 of 26 service entries")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Load more service entries" }));
+    expect(await screen.findByText("Portable X-Ray")).toBeInTheDocument();
+    expect(screen.getByText("Showing 26 of 26 service entries")).toBeInTheDocument();
+    expect(screen.getByText("CT Scanner 1")).toBeInTheDocument();
+    expect(listHospitalAssetServiceDue).toHaveBeenNthCalledWith(
+      2, props.baseUrl, props.accessToken, props.tenantId, props.hospitalId, 2, 25
+    );
+  });
+
   it("shows the service follow-up worklist without exposing the register to service-only readers", async () => {
     render(<HospitalAssetInventory {...props} canRead={false} canManage={false} canReadServiceHistory={true} />);
     expect(listHospitalAssets).not.toHaveBeenCalled();
