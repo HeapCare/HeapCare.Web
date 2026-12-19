@@ -227,6 +227,16 @@ export interface HospitalAssetInput {
   model: string | null; serialNumber: string | null; acquiredOn: string | null;
   location: string | null; isActive: boolean;
 }
+export interface HospitalAssetServiceRecord {
+  id: string; hospitalId: string; assetId: string; activityType: string;
+  referenceNumber: string | null; providerName: string | null; performedOn: string;
+  nextDueOn: string | null; summary: string; notes: string | null;
+  createdAtUtc: string; updatedAtUtc: string;
+}
+export interface HospitalAssetServiceRecordInput {
+  activityType: string; referenceNumber: string | null; providerName: string | null;
+  performedOn: string; nextDueOn: string | null; summary: string; notes: string | null;
+}
 
 export interface Hospital {
   id: string;
@@ -383,6 +393,25 @@ export function updateHospitalAsset(
 ): Promise<HospitalAsset> {
   return putJson(baseUrl,
     `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/assets/${encodeURIComponent(assetId)}`,
+    accessToken, tenantId, input);
+}
+
+export function listHospitalAssetServiceRecords(
+  baseUrl: string, accessToken: string, tenantId: string, hospitalId: string, assetId: string,
+  page = 1, pageSize = 25
+): Promise<Page<HospitalAssetServiceRecord>> {
+  const params = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
+  return getJson(baseUrl,
+    `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/assets/${encodeURIComponent(assetId)}/service-records?${params.toString()}`,
+    accessToken, tenantId);
+}
+
+export function createHospitalAssetServiceRecord(
+  baseUrl: string, accessToken: string, tenantId: string, hospitalId: string, assetId: string,
+  input: HospitalAssetServiceRecordInput
+): Promise<HospitalAssetServiceRecord> {
+  return postJson(baseUrl,
+    `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/assets/${encodeURIComponent(assetId)}/service-records`,
     accessToken, tenantId, input);
 }
 

@@ -1,12 +1,16 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { createHospitalAsset, listHospitalAssets, updateHospitalAsset } from "../../api/heapcare";
+import {
+  createHospitalAsset, createHospitalAssetServiceRecord, listHospitalAssets,
+  listHospitalAssetServiceRecords, updateHospitalAsset
+} from "../../api/heapcare";
 import type { HospitalAsset } from "../../api/heapcare";
 import { HospitalAssetInventory } from "./HospitalAssetInventory";
 
 vi.mock("../../api/heapcare", () => ({
   ApiError: class ApiError extends Error { constructor(readonly status: number) { super("Asset API request failed."); } },
-  createHospitalAsset: vi.fn(), listHospitalAssets: vi.fn(), updateHospitalAsset: vi.fn()
+  createHospitalAsset: vi.fn(), createHospitalAssetServiceRecord: vi.fn(),
+  listHospitalAssets: vi.fn(), listHospitalAssetServiceRecords: vi.fn(), updateHospitalAsset: vi.fn()
 }));
 
 const sample: HospitalAsset = {
@@ -19,7 +23,7 @@ const page = (items:HospitalAsset[]) => ({items,page:1,pageSize:25,totalCount:it
 const props = {
   baseUrl:"https://api.example.test", accessToken:"token", tenantId:"tenant-1",
   hospitalId:"hospital-1", hospitalName:"City Hospital", canRead:true,
-  canManage:false, onBusyChange:vi.fn()
+  canManage:false, canReadServiceHistory:false, canRecordServiceHistory:false, onBusyChange:vi.fn()
 };
 
 describe("HospitalAssetInventory", () => {
@@ -28,6 +32,15 @@ describe("HospitalAssetInventory", () => {
     vi.mocked(listHospitalAssets).mockResolvedValue(page([sample]));
     vi.mocked(createHospitalAsset).mockResolvedValue(sample);
     vi.mocked(updateHospitalAsset).mockResolvedValue(sample);
+    vi.mocked(listHospitalAssetServiceRecords).mockResolvedValue({
+      items: [], page: 1, pageSize: 25, totalCount: 0, totalPages: 0
+    });
+    vi.mocked(createHospitalAssetServiceRecord).mockResolvedValue({
+      id: "service-1", hospitalId: "hospital-1", assetId: "asset-1",
+      activityType: "Preventive maintenance", referenceNumber: null, providerName: null,
+      performedOn: "2026-06-01", nextDueOn: null, summary: "Filter changed",
+      notes: null, createdAtUtc: "2026-06-01T00:00:00Z", updatedAtUtc: "2026-06-01T00:00:00Z"
+    });
   });
 
   it("shows selected hospital inventory read-only when asset.read is present", async () => {
@@ -50,6 +63,32 @@ describe("HospitalAssetInventory", () => {
       assetTag:"XR-002",name:"X-Ray Machine",category:"Radiology",manufacturer:null,model:null,
       serialNumber:null,acquiredOn:null,location:null,isActive:true
     }));
+  });
+
+  it("reads asset service history only with the separate service-read permission", async () => {
+    render(<HospitalAssetInventory {...props} canReadServiceHistory={true}/>);
+    await screen.findByText("CT Scanner");
+    fireEvent.click(screen.getByRole("button", { name: "View service history" }));
+    await screen.findByText("No service activities have been recorded for this asset.");
+    expect(listHospitalAssetServiceRecords).toHaveBeenCalledWith(
+      props.baseUrl, props.accessToken, props.tenantId, props.hospitalId, "asset-1", 1, 25
+    );
+  });
+
+  it("appends a service record only with the separate record permission", async () => {
+    render(<HospitalAssetInventory {...props} canRecordServiceHistory={true}/>);
+    await screen.findByText("CT Scanner");
+    fireEvent.click(screen.getByRole("button", { name: "Record service activity" }));
+    fireEvent.change(screen.getByLabelText("Performed on *"), { target: { value: "2026-06-01" } });
+    fireEvent.change(screen.getByLabelText("Summary *"), { target: { value: "Filter changed" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add to service history" }));
+    await waitFor(() => expect(createHospitalAssetServiceRecord).toHaveBeenCalledWith(
+      props.baseUrl, props.accessToken, props.tenantId, props.hospitalId, "asset-1",
+      {
+        activityType: "Preventive maintenance", referenceNumber: null, providerName: null,
+        performedOn: "2026-06-01", nextDueOn: null, summary: "Filter changed", notes: null
+      }
+    ));
   });
 
   it("does not request data without either asset permission", () => {
