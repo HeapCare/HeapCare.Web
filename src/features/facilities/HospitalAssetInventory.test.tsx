@@ -124,8 +124,8 @@ describe("HospitalAssetInventory", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Load more service entries" }));
     expect(await screen.findByText("Portable X-Ray")).toBeInTheDocument();
-    expect(screen.getByText("Showing 26 of 26 service entries")).toBeInTheDocument();
     expect(screen.getByText("CT Scanner 1")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Load more service entries" })).not.toBeInTheDocument();
     expect(listHospitalAssetServiceDue).toHaveBeenNthCalledWith(
       2, props.baseUrl, props.accessToken, props.tenantId, props.hospitalId, 2, 25
     );
