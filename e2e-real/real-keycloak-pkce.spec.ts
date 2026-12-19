@@ -1359,7 +1359,7 @@ test("real Keycloak PlatformOperator can reach the control plane and close a pro
       url.pathname === "/api/v1/platform/tenants" &&
       response.request().method() === "POST";
   });
-  const createButton = page.getByRole("button", { name: "Create tenant" });
+  const createButton = page.getByRole("button", { name: "Create tenant", exact: true });
   await createButton.focus();
   await expect(createButton).toBeFocused();
   await page.keyboard.press("Enter");
