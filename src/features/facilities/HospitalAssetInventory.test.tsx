@@ -99,6 +99,9 @@ describe("HospitalAssetInventory", () => {
   it("shows the service follow-up worklist without exposing the register to service-only readers", async () => {
     render(<HospitalAssetInventory {...props} canRead={false} canManage={false} canReadServiceHistory={true} />);
     expect(listHospitalAssets).not.toHaveBeenCalled();
+    expect(screen.getByText("ASSET SERVICE FOLLOW-UP")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Service follow-up", level: 3 })).toBeInTheDocument();
+    expect(screen.queryByText("HOSPITAL ASSET REGISTER")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Refresh assets" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Register asset" })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "View service due" }));

@@ -272,7 +272,7 @@ export function HospitalAssetInventory({
   return (
     <section className="search-panel hospital-asset-inventory" role="region" aria-labelledby="hospital-asset-title">
       <div className="facility-site-registry-heading">
-        <div><label>HOSPITAL ASSET REGISTER</label><h3 id="hospital-asset-title">Equipment and assets</h3><p>Record equipment identifiers and locations for {hospitalName}.</p></div>
+        <div><label>{canRead || canManage ? "HOSPITAL ASSET REGISTER" : "ASSET SERVICE FOLLOW-UP"}</label><h3 id="hospital-asset-title">{canRead || canManage ? "Equipment and assets" : "Service follow-up"}</h3><p>{canManage ? `Manage equipment identifiers and locations for ${hospitalName}.` : canRead ? `View equipment identifiers and locations for ${hospitalName}.` : `View latest recorded service follow-up dates for ${hospitalName}.`}</p></div>
         <div className="facility-site-registry-actions">
           {(canRead || canManage) && <button type="button" className="clinical-secondary" onClick={() => void refresh()} disabled={loading || busy}>Refresh assets</button>}
           {canReadServiceHistory && <button type="button" className="clinical-secondary" onClick={() => void toggleServiceDue()} disabled={busy || dueLoading}>
