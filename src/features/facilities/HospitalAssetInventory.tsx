@@ -1,11 +1,18 @@
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
-import { ApiError, createHospitalAsset, listHospitalAssets, updateHospitalAsset } from "../../api/heapcare";
-import type { HospitalAsset, HospitalAssetInput } from "../../api/heapcare";
+import {
+  ApiError, createHospitalAsset, createHospitalAssetServiceRecord, listHospitalAssets,
+  listHospitalAssetServiceRecords, updateHospitalAsset
+} from "../../api/heapcare";
+import type {
+  HospitalAsset, HospitalAssetInput, HospitalAssetServiceRecord, HospitalAssetServiceRecordInput
+} from "../../api/heapcare";
 
 interface Props {
   baseUrl: string; accessToken: string; tenantId: string; hospitalId: string;
-  hospitalName: string; canRead: boolean; canManage: boolean; onBusyChange: (busy: boolean) => void;
+  hospitalName: string; canRead: boolean; canManage: boolean;
+  canReadServiceHistory?: boolean; canRecordServiceHistory?: boolean;
+  onBusyChange: (busy: boolean) => void;
 }
 const PAGE_SIZE = 25;
 
@@ -17,7 +24,8 @@ function getMessage(error: unknown): string {
 }
 
 export function HospitalAssetInventory({
-  baseUrl, accessToken, tenantId, hospitalId, hospitalName, canRead, canManage, onBusyChange
+  baseUrl, accessToken, tenantId, hospitalId, hospitalName, canRead, canManage,
+  canReadServiceHistory = false, canRecordServiceHistory = false, onBusyChange
 }: Props) {
   const [items, setItems] = useState<HospitalAsset[]>([]);
   const [page, setPage] = useState(1);
@@ -40,6 +48,18 @@ export function HospitalAssetInventory({
   const [date, setDate] = useState("");
   const [location, setLocation] = useState("");
   const [active, setActive] = useState(true);
+  const [historyAssetId, setHistoryAssetId] = useState("");
+  const [historyItems, setHistoryItems] = useState<HospitalAssetServiceRecord[]>([]);
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const [historyError, setHistoryError] = useState("");
+  const [recordAssetId, setRecordAssetId] = useState("");
+  const [activityType, setActivityType] = useState("Preventive maintenance");
+  const [referenceNumber, setReferenceNumber] = useState("");
+  const [providerName, setProviderName] = useState("");
+  const [performedOn, setPerformedOn] = useState("");
+  const [nextDueOn, setNextDueOn] = useState("");
+  const [serviceSummary, setServiceSummary] = useState("");
+  const [serviceNotes, setServiceNotes] = useState("");
   const requestVersion = useRef(0);
 
   async function refresh(searchTerm = appliedQuery, append = false, nextPage = 1) {
@@ -62,6 +82,7 @@ export function HospitalAssetInventory({
   useEffect(() => {
     if (!canRead && !canManage) { setItems([]); setLoading(false); return; }
     setItems([]); setPage(1); setTotal(0); setQuery(""); setAppliedQuery(""); setOpen(false);
+    setHistoryAssetId(""); setHistoryItems([]); setRecordAssetId(""); setHistoryError("");
     void refresh("", false, 1);
     return () => { requestVersion.current++; };
   }, [baseUrl, accessToken, tenantId, hospitalId, canRead, canManage]);
@@ -77,6 +98,76 @@ export function HospitalAssetInventory({
     setDate(asset.acquiredOn ?? ""); setLocation(asset.location ?? ""); setActive(asset.isActive); setOpen(true);
     setError(""); setSuccess("");
   }
+  async function toggleServiceHistory(asset: HospitalAsset) {
+    if (!canReadServiceHistory || busy || historyLoading) return;
+    if (historyAssetId === asset.id) {
+      setHistoryAssetId("");
+      setHistoryItems([]);
+      setHistoryError("");
+      return;
+    }
+    setHistoryAssetId(asset.id);
+    setHistoryItems([]);
+    setHistoryError("");
+    setHistoryLoading(true);
+    try {
+      const result = await listHospitalAssetServiceRecords(
+        baseUrl, accessToken, tenantId, hospitalId, asset.id, 1, PAGE_SIZE
+      );
+      setHistoryItems(result.items);
+    } catch (cause) {
+      setHistoryError(getMessage(cause));
+    } finally {
+      setHistoryLoading(false);
+    }
+  }
+
+  function openServiceRecordForm(assetId: string) {
+    setRecordAssetId(current => current === assetId ? "" : assetId);
+    setActivityType("Preventive maintenance");
+    setReferenceNumber("");
+    setProviderName("");
+    setPerformedOn("");
+    setNextDueOn("");
+    setServiceSummary("");
+    setServiceNotes("");
+    setHistoryError("");
+  }
+
+  async function submitServiceRecord(event: FormEvent<HTMLFormElement>, assetId: string) {
+    event.preventDefault();
+    if (!canRecordServiceHistory || busy || !activityType.trim() || !performedOn || !serviceSummary.trim()) return;
+    const input: HospitalAssetServiceRecordInput = {
+      activityType: activityType.trim(),
+      referenceNumber: referenceNumber.trim() || null,
+      providerName: providerName.trim() || null,
+      performedOn,
+      nextDueOn: nextDueOn || null,
+      summary: serviceSummary.trim(),
+      notes: serviceNotes.trim() || null
+    };
+    setBusy(true);
+    onBusyChange(true);
+    setHistoryError("");
+    setSuccess("");
+    try {
+      await createHospitalAssetServiceRecord(baseUrl, accessToken, tenantId, hospitalId, assetId, input);
+      setRecordAssetId("");
+      setSuccess("Service activity added to the asset history.");
+      if (canReadServiceHistory && historyAssetId === assetId) {
+        const result = await listHospitalAssetServiceRecords(
+          baseUrl, accessToken, tenantId, hospitalId, assetId, 1, PAGE_SIZE
+        );
+        setHistoryItems(result.items);
+      }
+    } catch (cause) {
+      setHistoryError(getMessage(cause));
+    } finally {
+      setBusy(false);
+      onBusyChange(false);
+    }
+  }
+
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -122,7 +213,7 @@ export function HospitalAssetInventory({
           {canManage && <button type="button" onClick={() => { resetForm(); setOpen(true); }} disabled={busy}>Register asset</button>}
         </div>
       </div>
-      <p className="facility-site-registry-boundary">Inventory identity and location only. No depreciation, purchasing, maintenance work orders, calibration or clinical-device alert policy is included.</p>
+      <p className="facility-site-registry-boundary">Asset identity and location plus actor-attributed service-history entries. No depreciation, purchasing, calibration certification, device-safety state or clinical-device alert policy is included.</p>
       {error && <p className="inline-error" role="alert">{error}</p>}
       {success && <p className="registration-success" role="status">{success}</p>}
       <form className="hospital-asset-search" onSubmit={search}>
@@ -157,7 +248,46 @@ export function HospitalAssetInventory({
             {asset.location && <span>Location · {asset.location}</span>}
             {asset.acquiredOn && <span>Acquired · {asset.acquiredOn}</span>}
           </div>
-          {canManage && <div className="facility-site-card-actions"><button type="button" className="clinical-secondary" onClick={() => startEdit(asset)} disabled={busy}>Edit asset</button></div>}
+          <div className="facility-site-card-actions">
+            {canManage && <button type="button" className="clinical-secondary" onClick={() => startEdit(asset)} disabled={busy}>Edit asset</button>}
+            {canReadServiceHistory && <button type="button" className="clinical-secondary" onClick={() => void toggleServiceHistory(asset)} disabled={busy || historyLoading}>
+              {historyAssetId === asset.id ? "Hide service history" : "View service history"}
+            </button>}
+            {canRecordServiceHistory && <button type="button" className="clinical-secondary" onClick={() => openServiceRecordForm(asset.id)} disabled={busy}>
+              {recordAssetId === asset.id ? "Close service form" : "Record service activity"}
+            </button>}
+          </div>
+          {historyAssetId === asset.id && canReadServiceHistory && <div className="hospital-asset-service-history">
+            <h5>Service history</h5>
+            {historyError && <p className="inline-error" role="alert">{historyError}</p>}
+            {historyLoading ? <p className="inline-status" role="status">Loading service history…</p>
+              : historyItems.length === 0 ? <p className="inline-status">No service activities have been recorded for this asset.</p>
+              : <ol>{historyItems.map(record => <li key={record.id}>
+                  <strong>{record.activityType}</strong>
+                  <span>{record.performedOn} · {record.providerName || "Provider not specified"}</span>
+                  <p>{record.summary}</p>
+                  {record.referenceNumber && <small>Reference · {record.referenceNumber}</small>}
+                  {record.nextDueOn && <small>Next due · {record.nextDueOn}</small>}
+                  {record.notes && <p>{record.notes}</p>}
+                </li>)}</ol>}
+          </div>}
+          {recordAssetId === asset.id && canRecordServiceHistory && <form className="facility-site-form hospital-asset-service-form" onSubmit={event => void submitServiceRecord(event, asset.id)}>
+            <h5>Append service history</h5>
+            <p className="facility-site-registry-boundary">Records a service activity only. It does not certify calibration, device safety or authorization to use equipment.</p>
+            <div className="hospital-asset-form-grid">
+              <div><label htmlFor={`asset-service-type-${asset.id}`}>Activity type *</label><input id={`asset-service-type-${asset.id}`} value={activityType} maxLength={80} onChange={e => setActivityType(e.target.value)} required disabled={busy}/></div>
+              <div><label htmlFor={`asset-service-performed-${asset.id}`}>Performed on *</label><input id={`asset-service-performed-${asset.id}`} type="date" value={performedOn} onChange={e => setPerformedOn(e.target.value)} required disabled={busy}/></div>
+              <div><label htmlFor={`asset-service-provider-${asset.id}`}>Provider</label><input id={`asset-service-provider-${asset.id}`} value={providerName} maxLength={160} onChange={e => setProviderName(e.target.value)} disabled={busy}/></div>
+              <div><label htmlFor={`asset-service-reference-${asset.id}`}>Reference number</label><input id={`asset-service-reference-${asset.id}`} value={referenceNumber} maxLength={80} onChange={e => setReferenceNumber(e.target.value)} disabled={busy}/></div>
+              <div><label htmlFor={`asset-service-next-${asset.id}`}>Next due date</label><input id={`asset-service-next-${asset.id}`} type="date" min={performedOn || undefined} value={nextDueOn} onChange={e => setNextDueOn(e.target.value)} disabled={busy}/></div>
+              <div><label htmlFor={`asset-service-summary-${asset.id}`}>Summary *</label><input id={`asset-service-summary-${asset.id}`} value={serviceSummary} maxLength={500} onChange={e => setServiceSummary(e.target.value)} required disabled={busy}/></div>
+              <div><label htmlFor={`asset-service-notes-${asset.id}`}>Notes</label><textarea id={`asset-service-notes-${asset.id}`} value={serviceNotes} maxLength={2000} onChange={e => setServiceNotes(e.target.value)} disabled={busy}/></div>
+            </div>
+            <div className="facility-site-form-actions">
+              <button type="submit" disabled={busy || !activityType.trim() || !performedOn || !serviceSummary.trim()}>{busy ? "Saving…" : "Add to service history"}</button>
+              <button type="button" className="clinical-secondary" onClick={() => setRecordAssetId("")} disabled={busy}>Cancel</button>
+            </div>
+          </form>}
         </article>)}</div>}
       {items.length < total && <div className="hospital-asset-load-more" aria-live="polite"><small>Showing {items.length} of {total} assets</small><button type="button" className="clinical-secondary" disabled={loadingMore || loading || busy} onClick={() => void refresh(appliedQuery, true, page + 1)}>{loadingMore ? "Loading…" : "Load more assets"}</button></div>}
     </section>
