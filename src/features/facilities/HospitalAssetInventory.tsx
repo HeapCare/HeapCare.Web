@@ -274,7 +274,7 @@ export function HospitalAssetInventory({
       <div className="facility-site-registry-heading">
         <div><label>HOSPITAL ASSET REGISTER</label><h3 id="hospital-asset-title">Equipment and assets</h3><p>Record equipment identifiers and locations for {hospitalName}.</p></div>
         <div className="facility-site-registry-actions">
-          <button type="button" className="clinical-secondary" onClick={() => void refresh()} disabled={loading || busy}>Refresh assets</button>
+          {(canRead || canManage) && <button type="button" className="clinical-secondary" onClick={() => void refresh()} disabled={loading || busy}>Refresh assets</button>
           {canReadServiceHistory && <button type="button" className="clinical-secondary" onClick={() => void toggleServiceDue()} disabled={busy || dueLoading}>
             {dueOpen ? "Hide service due" : "View service due"}
           </button>}
@@ -297,7 +297,7 @@ export function HospitalAssetInventory({
         </div>
         {dueError && <p className="inline-error" role="alert">{dueError}</p>}
         {dueLoading ? <p className="inline-status" role="status">Loading service follow-up dates…</p>
-          : dueItems.length === 0 ? <p className="inline-status">No latest service entries have a recorded next-due date.</p>
+          : dueError ? null : dueItems.length === 0 ? <p className="inline-status">No latest service entries have a recorded next-due date.</p>
           : <div className="hospital-asset-grid">{dueItems.map(item => <article className="facility-site-card" key={item.assetId}>
               <div className="facility-site-card-heading"><div><h4>{item.assetName}</h4><p>{item.assetTag} · {item.category}</p></div>
                 <span className={item.isActive ? "facility-site-state-active" : "facility-site-state-inactive"}>{item.isActive ? "Active" : "Inactive"}</span>
