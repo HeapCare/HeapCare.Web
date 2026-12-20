@@ -263,6 +263,66 @@ describe("appointment management workspace", () => {
     expect(within(slotGroup).getAllByRole("button")).toHaveLength(2);
   });
 
+  it("distinguishes a successful empty appointment search from the initial search prompt", async () => {
+    list.mockResolvedValue({ ...page, items: [], totalCount: 0, totalPages: 0 });
+
+    render(<AppointmentManagement {...baseProps} preferredDepartmentId="department-1" />);
+
+    expect(await screen.findByText("Select a department and an inclusive date range, then load appointments.")).toBeInTheDocument();
+    const loadButton = screen.getByRole("button", { name: "Load appointments" });
+    await waitFor(() => expect(loadButton).toBeEnabled());
+    fireEvent.click(loadButton);
+
+    expect(await screen.findByText(
+      "No appointments match the selected filters. Adjust the date range or clear a filter and search again."
+    )).toHaveAttribute("role", "status");
+    expect(screen.queryByText("Select a department and an inclusive date range, then load appointments.")).not.toBeInTheDocument();
+  });
+
+  it("reloads appointments when the selected hospital changes but filters stay the same", async () => {
+    const { rerender } = render(
+      <AppointmentManagement {...baseProps} preferredDepartmentId="department-1" isActive />
+    );
+    await waitFor(() => expect(list).toHaveBeenCalledTimes(1));
+
+    rerender(
+      <AppointmentManagement
+        {...baseProps}
+        hospitalId="hospital-2"
+        preferredDepartmentId="department-1"
+        isActive
+      />
+    );
+
+    await waitFor(() => expect(list).toHaveBeenCalledTimes(2));
+    expect(list).toHaveBeenLastCalledWith(
+      baseProps.baseUrl, baseProps.accessToken, baseProps.tenantId, "hospital-2",
+      "department-1", expect.any(String), expect.any(String), undefined, undefined, 1
+    );
+  });
+
+  it("reloads appointments when the tenant changes but filters stay the same", async () => {
+    const { rerender } = render(
+      <AppointmentManagement {...baseProps} preferredDepartmentId="department-1" isActive />
+    );
+    await waitFor(() => expect(list).toHaveBeenCalledTimes(1));
+
+    rerender(
+      <AppointmentManagement
+        {...baseProps}
+        tenantId="tenant-2"
+        preferredDepartmentId="department-1"
+        isActive
+      />
+    );
+
+    await waitFor(() => expect(list).toHaveBeenCalledTimes(2));
+    expect(list).toHaveBeenLastCalledWith(
+      baseProps.baseUrl, baseProps.accessToken, "tenant-2", baseProps.hospitalId,
+      "department-1", expect.any(String), expect.any(String), undefined, undefined, 1
+    );
+  });
+
   it("lists appointments for the selected department and supports confirmed cancellation", async () => {
     const cancelledAppointment = { ...page.items[0], status: "Cancelled" };
     const onAppointmentUpdated = vi.fn();
