@@ -222,6 +222,24 @@ export interface HospitalAsset {
   acquiredOn: string | null; location: string | null; isActive: boolean;
   createdAtUtc: string; updatedAtUtc: string;
 }
+export interface HospitalVendor {
+  id: string;
+  hospitalId: string;
+  code: string;
+  name: string;
+  category: string;
+  isActive: boolean;
+  createdAtUtc: string;
+  updatedAtUtc: string;
+}
+
+export interface HospitalVendorInput {
+  code: string;
+  name: string;
+  category: string;
+  isActive: boolean;
+}
+
 export interface HospitalAssetInput {
   assetTag: string; name: string; category: string; manufacturer: string | null;
   model: string | null; serialNumber: string | null; acquiredOn: string | null;
@@ -385,6 +403,35 @@ export function listHospitalAssets(
     `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/assets?${params.toString()}`,
     accessToken, tenantId);
 }
+export function listHospitalVendors(
+  baseUrl: string, accessToken: string, tenantId: string, hospitalId: string,
+  query = "", page = 1, pageSize = 25
+): Promise<Page<HospitalVendor>> {
+  const params = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
+  if (query.trim()) params.set("query", query.trim());
+  return getJson(baseUrl,
+    `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/procurement/vendors?${params.toString()}`,
+    accessToken, tenantId);
+}
+
+export function createHospitalVendor(
+  baseUrl: string, accessToken: string, tenantId: string, hospitalId: string,
+  input: HospitalVendorInput
+): Promise<HospitalVendor> {
+  return postJson(baseUrl,
+    `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/procurement/vendors`,
+    accessToken, tenantId, input);
+}
+
+export function updateHospitalVendor(
+  baseUrl: string, accessToken: string, tenantId: string, hospitalId: string,
+  vendorId: string, input: HospitalVendorInput
+): Promise<HospitalVendor> {
+  return putJson(baseUrl,
+    `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/procurement/vendors/${encodeURIComponent(vendorId)}`,
+    accessToken, tenantId, input);
+}
+
 
 export function createHospitalAsset(
   baseUrl: string, accessToken: string, tenantId: string, hospitalId: string, input: HospitalAssetInput
