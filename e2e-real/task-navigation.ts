@@ -27,6 +27,7 @@ const groupForLink: Record<string, TaskNavigationGroup> = {
   "Admission decisions": "Clinical care",
   "Billing and payments": "Hospital operations",
   "Facility and beds": "Hospital operations",
+  "Procurement vendors": "Hospital operations",
   "Staff and providers": "Administration",
   "Patient identifiers": "Administration",
   "Team access": "Administration",
