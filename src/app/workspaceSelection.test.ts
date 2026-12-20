@@ -105,22 +105,17 @@ describe("workspace context selection", () => {
       effectiveUntilUtc: "2026-12-20T12:00:00.000Z"
     };
     const splitAssignments = [
-      tenantAudit,
       {
         ...tenantAudit,
-        scopes: [{ scopeType: "Tenant" as const, hospitalId: null, departmentId: null }],
         permissions: ["membership.manage"]
-      }
+      },
+      hospitalAudit
     ];
 
     expect(hasTenantScopedPermission([tenantAudit], "audit.read", now)).toBe(true);
     expect(hasTenantScopedPermission([hospitalAudit], "audit.read", now)).toBe(false);
     expect(hasTenantScopedPermission([expiredAudit], "audit.read", now)).toBe(false);
-    expect(hasTenantScopedPermission(splitAssignments, "audit.read", now)).toBe(true);
-    expect(hasTenantScopedPermission([{
-      ...splitAssignments[1],
-      permissions: ["membership.manage"]
-    }], "audit.read", now)).toBe(false);
+    expect(hasTenantScopedPermission(splitAssignments, "audit.read", now)).toBe(false);
   });
 
   it("builds a Department preference key isolated by tenant, hospital and OIDC identity", () => {
