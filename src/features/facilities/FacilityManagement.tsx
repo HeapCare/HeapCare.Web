@@ -590,7 +590,7 @@ export function FacilityManagement({
       <div className="facility-form-actions"><button type="submit" disabled={busy||!newHospitalName.trim()}>Create hospital</button></div>
     </form></div>}
 
-    {hospital && (canReadAssets || canManageAssets) && <HospitalAssetInventory
+    {hospital && (canReadAssets || canManageAssets || canReadAssetServiceHistory) && <HospitalAssetInventory
       key={`${tenantId}:${hospital.id}`}
       baseUrl={baseUrl}
       accessToken={accessToken}
