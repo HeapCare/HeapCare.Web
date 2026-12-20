@@ -199,7 +199,7 @@ describe("staff management workspace", () => {
     fireEvent.click(screen.getByRole("button", { name: "Load more staff profiles" }));
 
     expect(await screen.findByText("Ravi Patil")).toBeInTheDocument();
-    expect(screen.getByText("Page 2 of 2 · 101 authorized directory records")).not.toBeInTheDocument();
+    expect(screen.queryByText("Page 2 of 2 · 101 authorized directory records")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Load more staff profiles" })).not.toBeInTheDocument();
     expect(list).toHaveBeenNthCalledWith(2, props.baseUrl, props.accessToken, props.tenantId, undefined, 2);
   });
