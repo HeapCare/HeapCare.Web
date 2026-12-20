@@ -770,6 +770,11 @@ function TenantInvitationManagement({
   hospitals, departmentsByHospital, departmentLoads, departmentErrorsByHospital, onLoadDepartments, onBusyChange
 }: InvitationManagerProps) {
   const [invitations, setInvitations] = useState<TenantInvitation[]>([]);
+  const [invitationPage, setInvitationPage] = useState(1);
+  const [invitationTotalPages, setInvitationTotalPages] = useState(0);
+  const [invitationTotalCount, setInvitationTotalCount] = useState(0);
+  const [loadingMoreInvitations, setLoadingMoreInvitations] = useState(false);
+  const invitationLoadMoreLock = useRef(false);
   const [email, setEmail] = useState("");
   const [reason, setReason] = useState("");
   const [expiresAtLocal, setExpiresAtLocal] = useState("");
@@ -794,8 +799,11 @@ function TenantInvitationManagement({
     setLoading(true);
     setError("");
     try {
-      const result = await listTenantInvitations(baseUrl, accessToken, tenantId);
+      const result = await listTenantInvitations(baseUrl, accessToken, tenantId, 1);
       setInvitations(result.items);
+      setInvitationPage(result.page);
+      setInvitationTotalPages(result.totalPages);
+      setInvitationTotalCount(result.totalCount);
     } catch (cause) {
       setError(getInvitationErrorMessage(cause));
     } finally {
@@ -807,12 +815,45 @@ function TenantInvitationManagement({
     if (!isActive) return;
     let active = true;
     setLoading(true);
-    listTenantInvitations(baseUrl, accessToken, tenantId)
-      .then(result => { if (active) setInvitations(result.items); })
+    listTenantInvitations(baseUrl, accessToken, tenantId, 1)
+      .then(result => {
+        if (!active) return;
+        setInvitations(result.items);
+        setInvitationPage(result.page);
+        setInvitationTotalPages(result.totalPages);
+        setInvitationTotalCount(result.totalCount);
+      })
       .catch(cause => { if (active) setError(getInvitationErrorMessage(cause)); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [isActive, baseUrl, accessToken, tenantId]);
+
+  async function loadMoreInvitations() {
+    if (invitationLoadMoreLock.current || loading || busy || invitationPage >= invitationTotalPages) return;
+    invitationLoadMoreLock.current = true;
+    setLoadingMoreInvitations(true);
+    setError("");
+    try {
+      const result = await listTenantInvitations(baseUrl, accessToken, tenantId, invitationPage + 1);
+      setInvitations(current => {
+        const seenIds = new Set(current.map(invitation => invitation.id));
+        const additions = result.items.filter(invitation => {
+          if (seenIds.has(invitation.id)) return false;
+          seenIds.add(invitation.id);
+          return true;
+        });
+        return [...current, ...additions];
+      });
+      setInvitationPage(result.page);
+      setInvitationTotalPages(result.totalPages);
+      setInvitationTotalCount(result.totalCount);
+    } catch (cause) {
+      setError(getInvitationErrorMessage(cause));
+    } finally {
+      invitationLoadMoreLock.current = false;
+      setLoadingMoreInvitations(false);
+    }
+  }
 
   useEffect(() => {
     if (draftRoles.length > 0 || roleOptions.filter(role => role.isActive).length === 0) return;
@@ -1078,10 +1119,10 @@ function TenantInvitationManagement({
     </div>}
     <div className="invitation-list">
       <div className="membership-panel-heading">
-        <div><h4>Recent invitations</h4><p className="helper-text">{invitations.length} invitation{invitations.length === 1 ? "" : "s"} in your manageable scope</p></div>
+        <div><h4>Recent invitations</h4><p className="helper-text">{invitationTotalCount} invitation{invitationTotalCount === 1 ? "" : "s"} in your manageable scope</p></div>
       </div>
       {loading ? <p className="inline-status" role="status">Loading invitations…</p> :
-        invitations.length === 0 ? <p className="inline-status">No invitations have been created in your manageable scope.</p> :
+        error && invitations.length === 0 ? null : invitations.length === 0 ? <p className="inline-status">No invitations have been created in your manageable scope.</p> :
         invitations.map(invitation => {
           const isPending = invitation.status === "Pending";
           const isExpired = invitation.status === "Expired";
@@ -1113,6 +1154,13 @@ function TenantInvitationManagement({
             </div>}
           </article>;
         })}
+      {invitationPage < invitationTotalPages && <div className="membership-form-actions" aria-live="polite">
+        <small>Showing {invitations.length} of {invitationTotalCount} invitations</small>
+        <button type="button" className="clinical-secondary" onClick={() => void loadMoreInvitations()}
+          disabled={loading || loadingMoreInvitations || busy}>
+          {loadingMoreInvitations ? "Loading…" : "Load more invitations"}
+        </button>
+      </div>}
     </div>
   </div>;
 }
