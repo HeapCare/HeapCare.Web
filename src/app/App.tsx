@@ -20,6 +20,7 @@ import { ClinicalWorkspace } from "../features/clinical/ClinicalWorkspace";
 import { InpatientAdmissionRequestPanel } from "../features/clinical/InpatientAdmissionRequestPanel";
 import { InpatientAdmissionDesk } from "../features/inpatient/InpatientAdmissionDesk";
 import { FacilityManagement } from "../features/facilities/FacilityManagement";
+import { ProcurementVendorWorkspace } from "../features/procurement/ProcurementVendorWorkspace";
 import { PatientIdentifierPolicyManagement } from "../features/reception/PatientIdentifierPolicyManagement";
 import { getTodayBusinessDate } from "../utils/businessDate";
 import { TenantMembershipManagement } from "../features/memberships/TenantMembershipManagement";
@@ -230,6 +231,7 @@ function Workspace() {
   const [roleManagementBusy,setRoleManagementBusy] = useState(false);
   const [tenantRoleRevision,setTenantRoleRevision] = useState(0);
   const [platformBusy,setPlatformBusy] = useState(false);
+  const [procurementBusy,setProcurementBusy] = useState(false);
   const [activeSection,setActiveSection] = useState("");
   // Queue hand-offs are ephemeral and scoped to the department/date selected in My work.
   const [clinicalQueueHandoff,setClinicalQueueHandoff] = useState<{
@@ -625,6 +627,8 @@ function Workspace() {
   const canReadAssets = hasPermission("asset.read") || hasPermission("asset.manage");
   const canManageAssets = hasPermission("asset.manage");
   const canReadAssetServiceHistory = hasPermission("asset.service.read");
+  const canReadVendors = hasPermission("procurement.vendor.read");
+  const canManageVendors = hasPermission("procurement.vendor.manage");
   const canRecordAssetServiceHistory = hasPermission("asset.service.record");
   const canReadIdentifierPolicy = hasPermission("patient.identifier.policy.read");
   const canManageIdentifierPolicy = hasPermission("patient.identifier.policy.manage");
@@ -646,7 +650,7 @@ function Workspace() {
   }, [user?.access_token, selectedTenantId, selectedHospitalId]);
   const selectedDepartment = departments.find(x=>x.id===selectedDepartmentId);
   const selectedSession = availabilitySessions.find(x=>x.id===selectedSessionId);
-  const isWorkflowBusy = duplicateLoading||registrationLoading||availabilityLoading||slotsLoading||bookingLoading||checkInLoading||walkInLoading||queueLoading||!!queueActionLoadingId||clinicalBusy||facilityBusy||appointmentManagementBusy||staffManagementBusy||identifierPolicyBusy||membershipBusy||roleManagementBusy||platformBusy;
+  const isWorkflowBusy = duplicateLoading||registrationLoading||availabilityLoading||slotsLoading||bookingLoading||checkInLoading||walkInLoading||queueLoading||!!queueActionLoadingId||clinicalBusy||facilityBusy||appointmentManagementBusy||staffManagementBusy||identifierPolicyBusy||membershipBusy||roleManagementBusy||platformBusy||procurementBusy;
   const allowedSectionKey = [
     isClinicalWorkspace ? "clinical" : "",
     canReadInpatientRequests ? "admissions" : "",
@@ -659,6 +663,7 @@ function Workspace() {
     canReadQueue && !isClinicalWorkspace ? "queue" : "",
     canReadBilling ? "billing" : "",
     canReadFacilities ? "facilities" : "",
+    canReadVendors || canManageVendors ? "vendors" : "",
     canAccessIdentifierPolicy && selectedHospitalId ? "mrn-policy" : "",
     canManageMemberships ? "memberships" : "",
     canManageRoleDefinitions ? "roles" : "",
@@ -1348,11 +1353,12 @@ function Workspace() {
             {canReadInpatientRequests && <Link className={activeSection === "admissions" ? "selected" : undefined} aria-current={activeSection === "admissions" ? "location" : undefined} to="/admissions#admissions">Admission decisions</Link>}
           </div>
         </div>}
-        {(canReadBilling || canReadFacilities) && <div className="nav-group">
+        {(canReadBilling || canReadFacilities || canReadVendors || canManageVendors) && <div className="nav-group">
           <button type="button" id="nav-hospital-operations" className="nav-group-label nav-group-toggle" aria-controls="nav-hospital-operations-links" aria-expanded={isNavigationGroupOpen("hospital-operations")} onClick={() => setNavigationGroupOpen("hospital-operations", !isNavigationGroupOpen("hospital-operations"))}>Hospital operations</button>
           <div className="nav-group-links" id="nav-hospital-operations-links" hidden={!isNavigationGroupOpen("hospital-operations")}>
             {canReadBilling && <Link className={activeSection === "billing" ? "selected" : undefined} aria-current={activeSection === "billing" ? "location" : undefined} to="/billing#billing">Billing and payments</Link>}
             {canReadFacilities && <Link className={activeSection === "facilities" ? "selected" : undefined} aria-current={activeSection === "facilities" ? "location" : undefined} to="/facilities#facilities">Facility and beds</Link>}
+            {(canReadVendors || canManageVendors) && <Link className={activeSection === "vendors" ? "selected" : undefined} aria-current={activeSection === "vendors" ? "location" : undefined} to="/vendors#vendors">Procurement vendors</Link>}
           </div>
         </div>}
         {(canReadStaff || canManageStaff || (canAccessIdentifierPolicy && !!selectedHospitalId) || canManageMemberships || canManageRoleDefinitions) && <div className="nav-group">
@@ -1370,7 +1376,7 @@ function Workspace() {
             <Link className={activeSection === "platform-tenants" ? "selected" : undefined} aria-current={activeSection === "platform-tenants" ? "location" : undefined} to="/platform-tenants#platform-tenants">Tenant lifecycle</Link>
           </div>
         </div>}
-        {!isClinicalWorkspace && !canReadInpatientRequests && !canReadPatients && !canManageAppointments && !canReadQueue && !canReadBilling && !canRegisterPatients && !canReadFacilities && !canAccessIdentifierPolicy && !canReadAppointments && !canPublishAvailability && !canReadStaff && !canManageStaff && !canViewOverview && !canManageMemberships && !canManageRoleDefinitions && !isPlatformOperator && <span className="inline-status">No workspace modules are assigned to this membership.</span>}
+        {!isClinicalWorkspace && !canReadInpatientRequests && !canReadPatients && !canManageAppointments && !canReadQueue && !canReadBilling && !canRegisterPatients && !canReadFacilities && !canReadVendors && !canManageVendors && !canAccessIdentifierPolicy && !canReadAppointments && !canPublishAvailability && !canReadStaff && !canManageStaff && !canViewOverview && !canManageMemberships && !canManageRoleDefinitions && !isPlatformOperator && <span className="inline-status">No workspace modules are assigned to this membership.</span>}
       </nav>
       <footer>Secure by design<br/><small>{isPlatformOperator && activeSection==="platform-tenants" ? "Platform control plane" : "Tenant-scoped access"}</small></footer>
     </aside>
@@ -1550,6 +1556,19 @@ function Workspace() {
           onRefreshHospitals={refreshHospitals}
           onRefreshDepartments={refreshDepartments}
           onBusyChange={setFacilityBusy}
+        /></div>}
+
+        {(canReadVendors || canManageVendors) && selectedHospital && selectedTenantId && user && apiBaseUrl && <div className="workspace-route" hidden={activeSection !== "vendors"}><ProcurementVendorWorkspace
+          key={`${selectedTenantId}:${selectedHospital.id}`}
+          baseUrl={apiBaseUrl}
+          accessToken={user.access_token}
+          tenantId={selectedTenantId}
+          hospitalId={selectedHospital.id}
+          hospitalName={selectedHospital.name}
+          canRead={canReadVendors}
+          canManage={canManageVendors}
+          isActive={activeSection === "vendors"}
+          onBusyChange={setProcurementBusy}
         /></div>}
 
         {(canReadStaff || canManageStaff) && selectedHospital && selectedTenantId && user && apiBaseUrl && <div className="workspace-route" hidden={activeSection !== "staff-management"}><StaffManagement

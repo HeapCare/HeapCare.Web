@@ -2024,3 +2024,35 @@ button:not(:disabled):active{transform:translateY(1px)}
 /* Keep organization, hospital and department context visually distinct. */
 .context-tags{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
 .context-tags span{display:inline-flex;align-items:center;max-width:100%;padding:6px 9px;border:1px solid #dfe9ed;border-radius:999px;background:#f6f9fa;color:#476274;font-size:11px;font-weight:600;line-height:1.35}
+
+
+/* Hospital-scoped procurement vendor directory. */
+
+.procurement-vendor-section .section-heading { align-items:flex-start; }
+.procurement-vendor-form,.procurement-vendor-list { display:grid; gap:14px; }
+.procurement-vendor-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
+.procurement-vendor-grid>div { display:grid; gap:6px; min-width:0; }
+.procurement-vendor-grid label,.procurement-vendor-search label { color:#476274; font-size:10px; font-weight:750; }
+.procurement-vendor-grid input:not([type=checkbox]),.procurement-vendor-search input {
+  width:100%; min-height:40px; padding:9px 10px; border:1px solid #d6e1e7;
+  border-radius:8px; background:#fff; color:#193247; font:inherit; font-size:11px;
+}
+.procurement-vendor-grid input:focus-visible,.procurement-vendor-search input:focus-visible {
+  outline:3px solid #b8e6df; outline-offset:1px;
+}
+.procurement-vendor-active { display:flex; align-items:center; gap:8px; min-height:40px; color:#476274; font-size:10px; font-weight:700; }
+.procurement-vendor-active input { width:18px; height:18px; accent-color:#0e827c; }
+.procurement-vendor-search { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:10px; align-items:end; }
+.procurement-vendor-search>div { display:grid; gap:6px; min-width:0; }
+.procurement-vendor-search button { min-height:40px; }
+.procurement-vendor-table-wrap { width:100%; overflow-x:auto; }
+.procurement-vendor-table { width:100%; border-collapse:collapse; font-size:11px; }
+.procurement-vendor-table th { padding:10px 9px; text-align:left; color:#607987; font-size:9px; letter-spacing:.04em; text-transform:uppercase; border-bottom:1px solid #e4ecef; }
+.procurement-vendor-table td { padding:12px 9px; border-bottom:1px solid #edf1f3; color:#29485a; vertical-align:middle; }
+.procurement-vendor-table tbody tr:hover { background:#f8fbfc; }
+.procurement-vendor-table button { min-height:32px; }
+@media(max-width:650px) {
+  .procurement-vendor-grid { grid-template-columns:1fr; }
+  .procurement-vendor-search { grid-template-columns:1fr; }
+  .procurement-vendor-search button { width:100%; }
+}

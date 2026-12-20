@@ -56,6 +56,9 @@ describe("route-level workspace navigation", () => {
     expect(getWorkspaceNavigationGroupForSection("reception")).toBe("patient-journey");
     expect(getWorkspaceNavigationGroupForSection("clinical")).toBe("clinical-care");
     expect(getWorkspaceNavigationGroupForSection("billing")).toBe("hospital-operations");
+    expect(getRequestedWorkspaceSection("/vendors", "#vendors")).toBe("vendors");
+    expect(getActiveWorkspaceTitle("vendors", false, true)).toBe("Procurement vendors");
+    expect(getWorkspaceNavigationGroupForSection("vendors")).toBe("hospital-operations");
     expect(getWorkspaceNavigationGroupForSection("roles")).toBe("administration");
     expect(getWorkspaceNavigationGroupForSection("platform-tenants")).toBe("platform");
     expect(getWorkspaceNavigationGroupForSection("")).toBeNull();
@@ -69,6 +72,7 @@ describe("route-level workspace navigation", () => {
     expect(isWorkspaceNavigationGroupActive("patient-journey", "appointment-management")).toBe(true);
     expect(isWorkspaceNavigationGroupActive("clinical-care", "admissions")).toBe(true);
     expect(isWorkspaceNavigationGroupActive("hospital-operations", "billing")).toBe(true);
+    expect(isWorkspaceNavigationGroupActive("hospital-operations", "vendors")).toBe(true);
     expect(isWorkspaceNavigationGroupActive("administration", "memberships")).toBe(true);
     expect(isWorkspaceNavigationGroupActive("platform", "platform-tenants")).toBe(true);
 
