@@ -203,7 +203,7 @@ export function PlatformTenantManagement({ baseUrl, accessToken, onBusyChange }:
     </div>
 
     <div className="platform-list-panel">
-      <div className="platform-panel-heading"><div><h3>Registered tenants</h3><p className="helper-text">{totalCount} tenant{totalCount === 1 ? "" : "s"} across the HeapCare platform</p></div><button type="button" className="clinical-secondary" onClick={refreshTenants} disabled={loading || busy}>Refresh</button></div>
+      <div className="platform-panel-heading"><div><h3>Registered tenants</h3><p className="helper-text">{totalCount} tenant{totalCount === 1 ? "" : "s"} across the HeapCare platform</p></div><button type="button" className="clinical-secondary" onClick={() => void refreshTenants()} disabled={loading || busy}>Refresh</button></div>
       {loading ? <p className="inline-status" role="status">Loading platform tenants…</p> : tenants.length === 0 ? <p className="inline-status">No tenants have been registered yet.</p> :
         <div className="platform-tenant-list">{tenants.map(tenant => <article className="platform-tenant-card" key={tenant.id}>
           <div className="platform-tenant-card-header"><div><h4>{tenant.name}</h4><code>{tenant.slug}</code></div><span className={statusClass(tenant.status)}>{tenant.status}</span></div>
