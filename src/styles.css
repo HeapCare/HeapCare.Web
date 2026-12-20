@@ -375,6 +375,7 @@
 .staff-search>div{display:grid;gap:7px}
 .staff-search .secondary-action,.staff-record-actions .secondary-action,.staff-assignment-form .secondary-action{background:#fff;border-color:#d7e2e8;color:#526b7a}
 .staff-record-list{display:grid;gap:12px}
+.staff-pagination{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding-top:8px}.staff-pagination button{min-height:38px;padding:8px 13px;border:1px solid #0e827c;border-radius:8px;background:#0e827c;color:#fff;font-size:11px;font-weight:700;cursor:pointer}.staff-pagination button:disabled{opacity:.65;cursor:not-allowed}
 .staff-record{display:grid;gap:12px;padding:15px;border:1px solid #e2e9ed;border-radius:10px;background:#fff}
 .staff-record-header{display:flex;justify-content:space-between;align-items:center;gap:12px}
 .staff-record-header>div{display:grid;gap:5px}
@@ -393,7 +394,7 @@
 .staff-assignment-form{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:end;padding:12px;border-radius:9px;background:#f6f9fa}
 .staff-assignment-form>div{grid-column:1/-1;display:flex;gap:8px}
 @media(max-width:900px){.staff-form{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:600px){.staff-toolbar{align-items:flex-start;flex-direction:column}.staff-toolbar button{width:100%;min-height:42px}.staff-form,.staff-search,.staff-assignment-form{grid-template-columns:1fr}.staff-form-actions,.staff-assignment-form>div{grid-column:auto;display:grid!important;grid-template-columns:1fr}.staff-search button{width:100%;min-height:42px}.staff-record-actions{display:grid;grid-template-columns:1fr}.staff-record-actions button{width:100%;min-height:40px}.staff-assignment{align-items:flex-start;flex-wrap:wrap}.staff-assignment>div{flex-basis:calc(100% - 10px)}}
+@media(max-width:600px){.staff-pagination{align-items:flex-start;flex-direction:column}.staff-pagination button{width:100%;min-height:42px}.staff-toolbar{align-items:flex-start;flex-direction:column}.staff-toolbar button{width:100%;min-height:42px}.staff-form,.staff-search,.staff-assignment-form{grid-template-columns:1fr}.staff-form-actions,.staff-assignment-form>div{grid-column:auto;display:grid!important;grid-template-columns:1fr}.staff-search button{width:100%;min-height:42px}.staff-record-actions{display:grid;grid-template-columns:1fr}.staff-record-actions button{width:100%;min-height:40px}.staff-assignment{align-items:flex-start;flex-wrap:wrap}.staff-assignment>div{flex-basis:calc(100% - 10px)}}
 
 
 /* CompileCare workspace visual system refresh */
