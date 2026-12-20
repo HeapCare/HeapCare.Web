@@ -93,9 +93,15 @@ describe("ProcurementVendorWorkspace", () => {
   });
 
   it("supports hospital-scoped search and pagination", async () => {
+    const firstPage = { items: [sample], page: 1, pageSize: 25, totalCount: 26, totalPages: 2 };
+    const secondPage = {
+      items: [{ ...sample, id: "vendor-2", code: "BETA-02", name: "Beta Equipment" }],
+      page: 2, pageSize: 25, totalCount: 26, totalPages: 2
+    };
     vi.mocked(listHospitalVendors)
-      .mockResolvedValueOnce({ items: [sample], page: 1, pageSize: 25, totalCount: 26, totalPages: 2 })
-      .mockResolvedValueOnce({ items: [{ ...sample, id: "vendor-2", code: "BETA-02", name: "Beta Equipment" }], page: 2, pageSize: 25, totalCount: 26, totalPages: 2 });
+      .mockResolvedValueOnce(firstPage) // initial hospital load
+      .mockResolvedValueOnce(firstPage) // search results
+      .mockResolvedValueOnce(secondPage); // next page
 
     render(<ProcurementVendorWorkspace {...props} />);
     await screen.findByText("Acme Medical Supplies");
