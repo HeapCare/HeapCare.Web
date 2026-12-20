@@ -541,7 +541,7 @@ describe("TenantMembershipManagement", () => {
         "https://api.example.test", "test-token", "tenant-1"
       );
       expect(listTenantInvitations).toHaveBeenCalledWith(
-        "https://api.example.test", "test-token", "tenant-1"
+        "https://api.example.test", "test-token", "tenant-1", 1
       );
     });
   });
@@ -700,6 +700,40 @@ describe("TenantMembershipManagement", () => {
 
     expect(await screen.findByText("Development-only hand-off; no email was sent.")).toBeInTheDocument();
     expect(screen.queryByText("DevelopmentHandOff")).not.toBeInTheDocument();
+  });
+
+  it("loads subsequent invitation pages without replacing earlier invitations", async () => {
+    const makeInvitation = (number: number): TenantInvitation => ({
+      id: `invitation-${number}`,
+      invitedEmail: `staff-${number}@example.test`,
+      status: "Pending",
+      expiresAtUtc: "2027-01-10T00:00:00Z",
+      createdAtUtc: "2026-12-19T00:00:00Z",
+      acceptedAtUtc: null,
+      revokedAtUtc: null,
+      reason: "Invitation pagination regression.",
+      roleAssignments: [],
+      localSecret: null,
+      deliveryStatus: "NotConfigured"
+    });
+    const firstPage = Array.from({ length: 50 }, (_, index) => makeInvitation(index + 1));
+    const secondPage = [makeInvitation(51)];
+    vi.mocked(listTenantInvitations)
+      .mockResolvedValueOnce({ items: firstPage, page: 1, pageSize: 50, totalCount: 51, totalPages: 2 })
+      .mockResolvedValueOnce({ items: secondPage, page: 2, pageSize: 50, totalCount: 51, totalPages: 2 });
+
+    render(<TenantMembershipManagement {...props} />);
+
+    expect(await screen.findByText("staff-1@example.test")).toBeInTheDocument();
+    expect(screen.getByText("Showing 50 of 51 invitations")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Load more invitations" }));
+
+    expect(await screen.findByText("staff-51@example.test")).toBeInTheDocument();
+    expect(screen.getByText("staff-1@example.test")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Load more invitations" })).not.toBeInTheDocument();
+    expect(listTenantInvitations).toHaveBeenNthCalledWith(
+      2, "https://api.example.test", "test-token", "tenant-1", 2
+    );
   });
 
   it("creates an invitation with independent roles and makes delivery status explicit", async () => {
