@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { ActionPrerequisiteHint } from "../../components/ActionPrerequisiteHint";
 import { ClinicianGovernancePanel } from "./ClinicianGovernancePanel";
@@ -45,6 +45,11 @@ export function StaffManagement({
   baseUrl, accessToken, tenantId, hospitalId, hospitalName, departments, departmentsLoading, canRead, canManage, permissions, canReadAccounts, onBusyChange, onDirectoryChanged
 }: Props) {
   const [staff, setStaff] = useState<StaffProfile[]>([]);
+  const [staffPage, setStaffPage] = useState(1);
+  const [staffTotalPages, setStaffTotalPages] = useState(0);
+  const [staffTotalCount, setStaffTotalCount] = useState(0);
+  const [loadingMoreStaff, setLoadingMoreStaff] = useState(false);
+  const staffLoadMoreLock = useRef(false);
   const [query, setQuery] = useState("");
   const [appliedQuery, setAppliedQuery] = useState("");
   const [loading, setLoading] = useState(false);
@@ -80,12 +85,48 @@ export function StaffManagement({
     if (!canRead) return;
     setLoading(true); setError(""); setNotice("");
     try {
-      const result = await listStaffProfiles(baseUrl, accessToken, tenantId, nextQuery || undefined);
+      const result = await listStaffProfiles(baseUrl, accessToken, tenantId, nextQuery || undefined, 1);
       setStaff(result.items);
+      setStaffPage(result.page);
+      setStaffTotalPages(result.totalPages);
+      setStaffTotalCount(result.totalCount);
       setAppliedQuery(nextQuery);
       setConfirmDeactivateId("");
-    } catch (cause) { setError(message(cause)); setStaff([]); }
-    finally { setLoading(false); }
+    } catch (cause) {
+      setError(message(cause));
+      setStaff([]);
+      setStaffPage(1);
+      setStaffTotalPages(0);
+      setStaffTotalCount(0);
+    } finally { setLoading(false); }
+  }
+
+  async function loadMoreStaffProfiles() {
+    if (!canRead || staffLoadMoreLock.current || loading || saving || staffPage >= staffTotalPages) return;
+    staffLoadMoreLock.current = true;
+    setLoadingMoreStaff(true);
+    setError("");
+    try {
+      const result = await listStaffProfiles(baseUrl, accessToken, tenantId, appliedQuery || undefined, staffPage + 1);
+      setStaff(current => {
+        const seenIds = new Set(current.map(profile => profile.id));
+        const additions = result.items.filter(profile => {
+          if (seenIds.has(profile.id)) return false;
+          seenIds.add(profile.id);
+          return true;
+        });
+        return [...current, ...additions];
+      });
+      setStaffPage(result.page);
+      setStaffTotalPages(result.totalPages);
+      setStaffTotalCount(result.totalCount);
+    } catch (cause) {
+      // Keep earlier pages visible so a transient later-page failure is recoverable.
+      setError(message(cause));
+    } finally {
+      staffLoadMoreLock.current = false;
+      setLoadingMoreStaff(false);
+    }
   }
 
   useEffect(() => { void refresh(""); }, [baseUrl, accessToken, tenantId, hospitalId, canRead]);
@@ -196,13 +237,21 @@ export function StaffManagement({
     {canRead && <div className="search-panel staff-directory-panel">
       <form className="staff-search" onSubmit={event => { event.preventDefault(); void refresh(query.trim()); }}>
         <div><label htmlFor="staff-search-query">Search staff</label><input id="staff-search-query" type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Staff code or name" /></div>
-        <button type="submit" disabled={loading}>{loading ? "Searching…" : "Search directory"}</button>
-        <button type="button" className="secondary-action" onClick={() => { setQuery(""); void refresh(""); }} disabled={loading}>Clear</button>
+        <button type="submit" disabled={loading || loadingMoreStaff}>{loading ? "Searching…" : "Search directory"}</button>
+        <button type="button" className="secondary-action" onClick={() => { setQuery(""); void refresh(""); }} disabled={loading || loadingMoreStaff}>Clear</button>
       </form>
       {error && <p className="inline-error" role="alert">{error}</p>}
       {notice && <p className="registration-success" role="status">{notice}</p>}
-      <p className="result-count">{visibleStaff.length} staff profile{visibleStaff.length === 1 ? "" : "s"} in {hospitalName}</p>
-      {visibleStaff.length === 0 && !loading && !error && (
+      <p className="result-count">
+        {visibleStaff.length} staff profile{visibleStaff.length === 1 ? "" : "s"} in {hospitalName}
+        {" · "}Loaded {staff.length} of {staffTotalCount} authorized directory record{staffTotalCount === 1 ? "" : "s"}
+      </p>
+      {visibleStaff.length === 0 && !loading && !loadingMoreStaff && !error && staffPage < staffTotalPages && (
+        <p className="inline-status" role="status">
+          No profiles for {hospitalName} appear on the loaded page. Load more authorized directory records to continue checking this hospital.
+        </p>
+      )}
+      {visibleStaff.length === 0 && !loading && !loadingMoreStaff && !error && staffPage >= staffTotalPages && (
         <p className="inline-status">
           {appliedQuery.trim()
             ? `No staff profiles match "${appliedQuery}" in ${hospitalName}. Clear or adjust the search to see other records.`
@@ -273,6 +322,13 @@ export function StaffManagement({
           </form>}
         </article>)}
       </div>
+      {staffPage < staffTotalPages && <div className="staff-pagination" aria-live="polite">
+        <small>Page {staffPage} of {staffTotalPages} · {staffTotalCount} authorized directory records</small>
+        <button type="button" onClick={() => void loadMoreStaffProfiles()}
+          disabled={loading || loadingMoreStaff || saving}>
+          {loadingMoreStaff ? "Loading staff profiles…" : "Load more staff profiles"}
+        </button>
+      </div>}
     </div>}
   </section>;
 }

@@ -173,6 +173,37 @@ describe("staff management workspace", () => {
     expect(screen.queryByText(/No staff profiles are registered for Akola General Hospital yet/)).not.toBeInTheDocument();
   });
 
+  it("loads later staff directory pages and keeps earlier hospital matches visible", async () => {
+    const firstPage = Array.from({ length: 100 }, (_, index) => ({
+      ...profile,
+      id: `staff-page-1-${index}`,
+      staffCode: `OTHER-${String(index).padStart(3, "0")}`,
+      givenName: `Other${index}`,
+      assignments: [{ ...profile.assignments[0], hospitalId: "other-hospital" }]
+    }));
+    const secondHospitalProfile = {
+      ...profile,
+      id: "staff-page-2",
+      staffCode: "DOC-02",
+      givenName: "Ravi",
+      assignments: [{ ...profile.assignments[0], id: "assignment-page-2" }]
+    };
+    list
+      .mockResolvedValueOnce({ items: firstPage, page: 1, pageSize: 100, totalCount: 101, totalPages: 2 })
+      .mockResolvedValueOnce({ items: [secondHospitalProfile], page: 2, pageSize: 100, totalCount: 101, totalPages: 2 });
+
+    render(<StaffManagement {...props} />);
+
+    expect(await screen.findByText("Page 1 of 2 · 101 authorized directory records")).toBeInTheDocument();
+    expect(screen.getByText("No profiles for Akola General Hospital appear on the loaded page. Load more authorized directory records to continue checking this hospital.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Load more staff profiles" }));
+
+    expect(await screen.findByText("Ravi Patil")).toBeInTheDocument();
+    expect(screen.queryByText("Page 2 of 2 · 101 authorized directory records")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Load more staff profiles" })).not.toBeInTheDocument();
+    expect(list).toHaveBeenNthCalledWith(2, props.baseUrl, props.accessToken, props.tenantId, undefined, 2);
+  });
+
   it("keeps staff records readable but hides management controls without staff.manage", async () => {
     render(<StaffManagement {...props} canManage={false} />);
 
@@ -180,6 +211,6 @@ describe("staff management workspace", () => {
     expect(screen.queryByRole("button", { name: "New staff profile" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Edit profile" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Deactivate" })).not.toBeInTheDocument();
-    expect(list).toHaveBeenCalledWith(props.baseUrl, props.accessToken, props.tenantId, undefined);
+    expect(list).toHaveBeenCalledWith(props.baseUrl, props.accessToken, props.tenantId, undefined, 1);
   });
 });
