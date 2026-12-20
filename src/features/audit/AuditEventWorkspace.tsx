@@ -108,8 +108,12 @@ export function AuditEventWorkspace({
   useEffect(() => {
     if (isActive) return;
     requestVersion.current += 1;
+    setResult(null);
+    setHasLoaded(false);
     setLoading(false);
     setExporting(false);
+    setError("");
+    setNotice("");
   }, [isActive]);
 
   useEffect(() => () => {
