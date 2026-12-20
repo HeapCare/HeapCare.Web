@@ -97,7 +97,7 @@ test("real Keycloak HospitalAdmin-delegated vendor manager can manage only Hospi
   await expect(browserRow).toBeVisible();
   await expect(browserRow).toContainText("Active");
   await browserRow.getByRole("button", { name: "Edit" }).click();
-  await expect(page.getByRole("heading", { name: "Update vendor" })).toBeVisible();
+  await expect(workspace.getByText("Update vendor", { exact: true })).toBeVisible();
   await page.getByLabel("Vendor name *").fill("Browser Acceptance Supplies Updated");
   await page.getByLabel("Active vendor").uncheck();
   await workspace.getByRole("button", { name: "Save vendor" }).click();
