@@ -263,6 +263,22 @@ describe("appointment management workspace", () => {
     expect(within(slotGroup).getAllByRole("button")).toHaveLength(2);
   });
 
+  it("distinguishes a successful empty appointment search from the initial search prompt", async () => {
+    list.mockResolvedValue({ ...page, items: [], totalCount: 0, totalPages: 0 });
+
+    render(<AppointmentManagement {...baseProps} preferredDepartmentId="department-1" />);
+
+    expect(await screen.findByText("Select a department and an inclusive date range, then load appointments.")).toBeInTheDocument();
+    const loadButton = screen.getByRole("button", { name: "Load appointments" });
+    await waitFor(() => expect(loadButton).toBeEnabled());
+    fireEvent.click(loadButton);
+
+    expect(await screen.findByText(
+      "No appointments match the selected filters. Adjust the date range or clear a filter and search again."
+    )).toHaveAttribute("role", "status");
+    expect(screen.queryByText("Select a department and an inclusive date range, then load appointments.")).not.toBeInTheDocument();
+  });
+
   it("lists appointments for the selected department and supports confirmed cancellation", async () => {
     const cancelledAppointment = { ...page.items[0], status: "Cancelled" };
     const onAppointmentUpdated = vi.fn();
