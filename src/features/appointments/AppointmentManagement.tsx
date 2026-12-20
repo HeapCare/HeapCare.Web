@@ -74,6 +74,7 @@ export function AppointmentManagement({
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(0);
   const [loading, setLoading] = useState(false);
+  const [hasLoadedAppointments, setHasLoadedAppointments] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [confirmCancelId, setConfirmCancelId] = useState("");
@@ -204,6 +205,7 @@ export function AppointmentManagement({
     setTotalCount(0);
     setPage(1);
     setTotalPages(0);
+    setHasLoadedAppointments(false);
     setError("");
     setNotice("");
     setConfirmCancelId("");
@@ -240,6 +242,7 @@ export function AppointmentManagement({
       setTotalCount(result.totalCount);
       setPage(result.page);
       setTotalPages(result.totalPages);
+      setHasLoadedAppointments(true);
     } catch (cause) {
       if (requestVersion !== listRequestVersion.current) return;
       setError(errorMessage(cause));
@@ -441,7 +444,10 @@ export function AppointmentManagement({
       {error && <p className="inline-error" role="alert">{error}</p>}
       {notice && <p className="registration-success" role="status">{notice}</p>}
       {appointments.length > 0 && <p className="result-count" role="status">{totalCount} appointment{totalCount === 1 ? "" : "s"} · page {page} of {Math.max(totalPages, 1)}</p>}
-      {appointments.length === 0 && !loading && !error && <p className="inline-status">Select a department and an inclusive date range, then load appointments.</p>}
+      {appointments.length === 0 && !loading && !error && hasLoadedAppointments && <p className="inline-status" role="status">{totalCount === 0
+        ? "No appointments match the selected filters. Adjust the date range or clear a filter and search again."
+        : "No appointments are available on this page. Return to a previous page or reload the list."}</p>}
+      {appointments.length === 0 && !loading && !error && !hasLoadedAppointments && <p className="inline-status" role="status">Select a department and an inclusive date range, then load appointments.</p>}
       {appointments.length > 0 && <div className="appointment-record-list">
         {appointments.map(appointment => <article className="appointment-record" key={appointment.id}>
           <div className="appointment-record-main">
