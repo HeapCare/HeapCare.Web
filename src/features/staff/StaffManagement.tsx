@@ -237,8 +237,8 @@ export function StaffManagement({
     {canRead && <div className="search-panel staff-directory-panel">
       <form className="staff-search" onSubmit={event => { event.preventDefault(); void refresh(query.trim()); }}>
         <div><label htmlFor="staff-search-query">Search staff</label><input id="staff-search-query" type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Staff code or name" /></div>
-        <button type="submit" disabled={loading}>{loading ? "Searching…" : "Search directory"}</button>
-        <button type="button" className="secondary-action" onClick={() => { setQuery(""); void refresh(""); }} disabled={loading}>Clear</button>
+        <button type="submit" disabled={loading || loadingMoreStaff}>{loading ? "Searching…" : "Search directory"}</button>
+        <button type="button" className="secondary-action" onClick={() => { setQuery(""); void refresh(""); }} disabled={loading || loadingMoreStaff}>Clear</button>
       </form>
       {error && <p className="inline-error" role="alert">{error}</p>}
       {notice && <p className="registration-success" role="status">{notice}</p>}

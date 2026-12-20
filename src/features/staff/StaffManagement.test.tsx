@@ -211,6 +211,6 @@ describe("staff management workspace", () => {
     expect(screen.queryByRole("button", { name: "New staff profile" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Edit profile" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Deactivate" })).not.toBeInTheDocument();
-    expect(list).toHaveBeenCalledWith(props.baseUrl, props.accessToken, props.tenantId, undefined);
+    expect(list).toHaveBeenCalledWith(props.baseUrl, props.accessToken, props.tenantId, undefined, 1);
   });
 });
