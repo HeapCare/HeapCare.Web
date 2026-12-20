@@ -839,7 +839,7 @@ function Workspace() {
           setQueueTotalCount(0);
           setQueueTotalPages(0);
         }
-        setQueueError(getMessage(error));
+        setQueueError(getErrorMessage(error));
       }
     }
     finally{
