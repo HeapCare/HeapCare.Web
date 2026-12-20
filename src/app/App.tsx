@@ -163,6 +163,7 @@ function Workspace() {
   const [registrationFamilyName,setRegistrationFamilyName] = useState("");
   const [registrationDob,setRegistrationDob] = useState("");
   const [duplicateCheck,setDuplicateCheck] = useState<PatientDuplicateCheck|null>(null);
+  const duplicateCheckRequestId = useRef(0);
   const [duplicateLoading,setDuplicateLoading] = useState(false);
   const [duplicateError,setDuplicateError] = useState("");
   const [duplicateAcknowledged,setDuplicateAcknowledged] = useState(false);
@@ -947,6 +948,8 @@ function Workspace() {
   }
 
   function resetRegistrationReview() {
+    duplicateCheckRequestId.current += 1;
+    setDuplicateLoading(false);
     setDuplicateCheck(null);
     setDuplicateError("");
     setDuplicateAcknowledged(false);
@@ -955,6 +958,8 @@ function Workspace() {
   }
 
   function clearRegistrationDraft() {
+    duplicateCheckRequestId.current += 1;
+    setDuplicateLoading(false);
     setRegistrationGivenName("");
     setRegistrationMiddleName("");
     setRegistrationFamilyName("");
@@ -972,6 +977,7 @@ function Workspace() {
       setDuplicateError("Given name is required before checking for possible duplicates.");
       return;
     }
+    const requestId = ++duplicateCheckRequestId.current;
     setDuplicateLoading(true);
     setDuplicateError("");
     setRegistrationError("");
@@ -980,12 +986,14 @@ function Workspace() {
     try {
       const result = await checkPatientDuplicateCandidates(
         apiBaseUrl,user.access_token,selectedTenantId,selectedHospitalId,registrationInput());
-      setDuplicateCheck(result);
+      if (requestId === duplicateCheckRequestId.current) setDuplicateCheck(result);
     } catch (error) {
-      setDuplicateCheck(null);
-      setDuplicateError(getErrorMessage(error));
+      if (requestId === duplicateCheckRequestId.current) {
+        setDuplicateCheck(null);
+        setDuplicateError(getErrorMessage(error));
+      }
     } finally {
-      setDuplicateLoading(false);
+      if (requestId === duplicateCheckRequestId.current) setDuplicateLoading(false);
     }
   }
 
