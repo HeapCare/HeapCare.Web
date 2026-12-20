@@ -87,6 +87,42 @@ describe("workspace context selection", () => {
     ]);
   });
 
+  it("allows audit visibility only when audit.read and Tenant scope belong to one active assignment", () => {
+    const now = Date.parse("2026-12-20T12:00:00.000Z");
+    const tenantAudit = {
+      status: "Active",
+      effectiveFromUtc: "2026-12-01T00:00:00.000Z",
+      effectiveUntilUtc: null,
+      scopes: [{ scopeType: "Tenant" as const, hospitalId: null, departmentId: null }],
+      permissions: ["audit.read"]
+    };
+    const hospitalAudit = {
+      ...tenantAudit,
+      scopes: [{ scopeType: "Hospital" as const, hospitalId: "hospital-a", departmentId: null }]
+    };
+    const expiredAudit = {
+      ...tenantAudit,
+      effectiveUntilUtc: "2026-12-20T12:00:00.000Z"
+    };
+    const splitAssignments = [
+      tenantAudit,
+      {
+        ...tenantAudit,
+        scopes: [{ scopeType: "Tenant" as const, hospitalId: null, departmentId: null }],
+        permissions: ["membership.manage"]
+      }
+    ];
+
+    expect(hasTenantScopedPermission([tenantAudit], "audit.read", now)).toBe(true);
+    expect(hasTenantScopedPermission([hospitalAudit], "audit.read", now)).toBe(false);
+    expect(hasTenantScopedPermission([expiredAudit], "audit.read", now)).toBe(false);
+    expect(hasTenantScopedPermission(splitAssignments, "audit.read", now)).toBe(true);
+    expect(hasTenantScopedPermission([{
+      ...splitAssignments[1],
+      permissions: ["membership.manage"]
+    }], "audit.read", now)).toBe(false);
+  });
+
   it("builds a Department preference key isolated by tenant, hospital and OIDC identity", () => {
     const userA = workspaceDepartmentSelectionKey("tenant-a", "hospital-a", "https://id.example.test", "subject-a");
     const userB = workspaceDepartmentSelectionKey("tenant-a", "hospital-a", "https://id.example.test", "subject-b");
