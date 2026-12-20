@@ -18,6 +18,13 @@ describe("route-level workspace navigation", () => {
     expect(getActiveWorkspaceTitle("clinical", true, true)).toBe("Clinical worklist");
   });
 
+  it("resolves the tenant audit workspace under Administration", () => {
+    expect(getRequestedWorkspaceSection("/audit", "#audit")).toBe("audit");
+    expect(getActiveWorkspaceTitle("audit", false, true)).toBe("Audit and compliance");
+    expect(getWorkspaceNavigationGroupForSection("audit")).toBe("administration");
+    expect(isWorkspaceNavigationGroupActive("administration", "audit")).toBe(true);
+  });
+
   it("labels the overview route as My work", () => {
     expect(getActiveWorkspaceTitle("overview", false, true)).toBe("My work");
   });

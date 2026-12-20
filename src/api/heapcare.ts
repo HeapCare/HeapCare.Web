@@ -6,6 +6,34 @@ export interface Page<T> {
   totalPages: number;
 }
 
+export interface AuditEvent {
+  id: string;
+  tenantId: string | null;
+  requestedTenantId: string | null;
+  actorIssuer: string | null;
+  actorSubject: string | null;
+  action: string;
+  resourceType: string;
+  resourceId: string | null;
+  httpMethod: string;
+  routeTemplate: string;
+  outcome: string;
+  statusCode: number;
+  correlationId: string;
+  occurredAtUtc: string;
+}
+
+export interface AuditEventQuery {
+  fromUtc: string;
+  toUtc: string;
+  action?: string;
+  resourceType?: string;
+  resourceId?: string;
+  page?: number;
+  pageSize?: number;
+}
+
+
 export interface OrganizationScope {
   scopeType: "Tenant" | "Hospital" | "Department";
   hospitalId: string | null;
@@ -364,6 +392,53 @@ async function getJson<T>(
 
   if (!response.ok) throw new ApiError(response.status);
   return response.json() as Promise<T>;
+}
+
+export function listAuditEvents(
+  baseUrl: string,
+  accessToken: string,
+  tenantId: string,
+  query: AuditEventQuery
+): Promise<Page<AuditEvent>> {
+  const parameters = new URLSearchParams({
+    fromUtc: query.fromUtc,
+    toUtc: query.toUtc,
+    page: String(query.page ?? 1),
+    pageSize: String(query.pageSize ?? 50)
+  });
+  if (query.action?.trim()) parameters.set("action", query.action.trim());
+  if (query.resourceType?.trim()) parameters.set("resourceType", query.resourceType.trim());
+  if (query.resourceId?.trim()) parameters.set("resourceId", query.resourceId.trim());
+  return getJson(baseUrl, `/api/v1/audit/events?${parameters.toString()}`, accessToken, tenantId);
+}
+
+export async function exportAuditEventsCsv(
+  baseUrl: string,
+  accessToken: string,
+  tenantId: string,
+  query: Omit<AuditEventQuery, "page" | "pageSize">
+): Promise<Blob> {
+  if (!baseUrl.trim()) throw new Error("The HeapCare API URL is not configured.");
+  if (!accessToken.trim()) throw new Error("A valid API access token is not available. Sign in again.");
+
+  const parameters = new URLSearchParams({
+    fromUtc: query.fromUtc,
+    toUtc: query.toUtc
+  });
+  if (query.action?.trim()) parameters.set("action", query.action.trim());
+  if (query.resourceType?.trim()) parameters.set("resourceType", query.resourceType.trim());
+  if (query.resourceId?.trim()) parameters.set("resourceId", query.resourceId.trim());
+
+  const headers = new Headers({ Accept: "text/csv", Authorization: `Bearer ${accessToken}` });
+  headers.set("X-Tenant-ID", tenantId);
+  const response = await fetch(endpoint(baseUrl, `/api/v1/audit/events/export?${parameters.toString()}`), {
+    method: "GET",
+    headers,
+    cache: "no-store",
+    credentials: "omit"
+  });
+  if (!response.ok) throw new ApiError(response.status);
+  return response.blob();
 }
 
 export function getCurrentUserTenantContexts(

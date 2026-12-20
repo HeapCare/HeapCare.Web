@@ -13,6 +13,7 @@ export const WORKSPACE_MODULE_SECTIONS = [
   "mrn-policy",
   "memberships",
   "roles",
+  "audit",
   "platform-tenants"
 ] as const;
 
@@ -31,7 +32,7 @@ const WORKSPACE_NAVIGATION_GROUP_SECTIONS: Record<WorkspaceNavigationGroup, read
   "patient-journey": ["reception", "patient-registration", "appointment-management", "queue"],
   "clinical-care": ["clinical", "admissions"],
   "hospital-operations": ["billing", "facilities", "vendors"],
-  administration: ["staff-management", "mrn-policy", "memberships", "roles"],
+  administration: ["staff-management", "mrn-policy", "memberships", "roles", "audit"],
   platform: ["platform-tenants"]
 };
 
@@ -63,6 +64,7 @@ const WORKSPACE_SECTION_TITLES: Record<string, string> = {
   "mrn-policy": "Patient identifiers",
   memberships: "Team access",
   roles: "Roles and permissions",
+  audit: "Audit and compliance",
   "platform-tenants": "Tenant lifecycle",
   "patient-registration": "Register a patient",
   admissions: "Admission decisions",
