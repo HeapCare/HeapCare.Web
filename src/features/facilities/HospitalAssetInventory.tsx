@@ -51,7 +51,11 @@ export function HospitalAssetInventory({
   const [active, setActive] = useState(true);
   const [historyAssetId, setHistoryAssetId] = useState("");
   const [historyItems, setHistoryItems] = useState<HospitalAssetServiceRecord[]>([]);
+  const [historyPage, setHistoryPage] = useState(1);
+  const [historyTotal, setHistoryTotal] = useState(0);
+  const [historyTotalPages, setHistoryTotalPages] = useState(0);
   const [historyLoading, setHistoryLoading] = useState(false);
+  const [historyLoadingMore, setHistoryLoadingMore] = useState(false);
   const [historyError, setHistoryError] = useState("");
   const [dueOpen, setDueOpen] = useState(false);
   const [dueItems, setDueItems] = useState<HospitalAssetServiceDue[]>([]);
@@ -70,6 +74,7 @@ export function HospitalAssetInventory({
   const [serviceNotes, setServiceNotes] = useState("");
   const requestVersion = useRef(0);
   const historyRequestVersion = useRef(0);
+  const historyLoadMoreLock = useRef(false);
   const dueRequestVersion = useRef(0);
 
   async function refresh(searchTerm = appliedQuery, append = false, nextPage = 1) {
@@ -102,7 +107,9 @@ export function HospitalAssetInventory({
     setItems([]); setPage(1); setTotal(0); setQuery(""); setAppliedQuery(""); setOpen(false);
     historyRequestVersion.current++;
     dueRequestVersion.current++;
-    setHistoryAssetId(""); setHistoryItems([]); setRecordAssetId(""); setHistoryError(""); setHistoryLoading(false);
+    historyLoadMoreLock.current = false;
+    setHistoryAssetId(""); setHistoryItems([]); setHistoryPage(1); setHistoryTotal(0); setHistoryTotalPages(0);
+    setRecordAssetId(""); setHistoryError(""); setHistoryLoading(false); setHistoryLoadingMore(false);
     setDueOpen(false); setDueItems([]); setDuePage(1); setDueTotal(0); setDueError(""); setDueLoading(false); setDueLoadingMore(false);
     void refresh("", false, 1);
     return () => { requestVersion.current++; historyRequestVersion.current++; dueRequestVersion.current++; };
@@ -161,28 +168,74 @@ export function HospitalAssetInventory({
   }
 
   async function toggleServiceHistory(asset: HospitalAsset) {
-    if (!canReadServiceHistory || busy || historyLoading) return;
+    if (!canReadServiceHistory || busy || historyLoading || historyLoadingMore) return;
     if (historyAssetId === asset.id) {
       historyRequestVersion.current++;
+      historyLoadMoreLock.current = false;
       setHistoryAssetId("");
       setHistoryItems([]);
+      setHistoryPage(1);
+      setHistoryTotal(0);
+      setHistoryTotalPages(0);
       setHistoryError("");
+      setHistoryLoadingMore(false);
       return;
     }
     const version = ++historyRequestVersion.current;
+    historyLoadMoreLock.current = false;
     setHistoryAssetId(asset.id);
     setHistoryItems([]);
+    setHistoryPage(1);
+    setHistoryTotal(0);
+    setHistoryTotalPages(0);
     setHistoryError("");
     setHistoryLoading(true);
     try {
       const result = await listHospitalAssetServiceRecords(
         baseUrl, accessToken, tenantId, hospitalId, asset.id, 1, PAGE_SIZE
       );
-      if (version === historyRequestVersion.current) setHistoryItems(result.items);
+      if (version === historyRequestVersion.current) {
+        setHistoryItems(result.items);
+        setHistoryPage(result.page);
+        setHistoryTotal(result.totalCount);
+        setHistoryTotalPages(result.totalPages);
+      }
     } catch (cause) {
       if (version === historyRequestVersion.current) setHistoryError(getMessage(cause));
     } finally {
       if (version === historyRequestVersion.current) setHistoryLoading(false);
+    }
+  }
+
+  async function loadMoreServiceHistory(assetId: string) {
+    if (!canReadServiceHistory || historyAssetId !== assetId || historyLoadMoreLock.current ||
+        historyLoading || historyLoadingMore || historyPage >= historyTotalPages) return;
+    const version = historyRequestVersion.current;
+    historyLoadMoreLock.current = true;
+    setHistoryLoadingMore(true);
+    setHistoryError("");
+    try {
+      const result = await listHospitalAssetServiceRecords(
+        baseUrl, accessToken, tenantId, hospitalId, assetId, historyPage + 1, PAGE_SIZE
+      );
+      if (version !== historyRequestVersion.current) return;
+      setHistoryItems(current => {
+        const seenIds = new Set(current.map(record => record.id));
+        const additions = result.items.filter(record => {
+          if (seenIds.has(record.id)) return false;
+          seenIds.add(record.id);
+          return true;
+        });
+        return [...current, ...additions];
+      });
+      setHistoryPage(result.page);
+      setHistoryTotal(result.totalCount);
+      setHistoryTotalPages(result.totalPages);
+    } catch (cause) {
+      if (version === historyRequestVersion.current) setHistoryError(getMessage(cause));
+    } finally {
+      historyLoadMoreLock.current = false;
+      if (version === historyRequestVersion.current) setHistoryLoadingMore(false);
     }
   }
 
@@ -219,10 +272,24 @@ export function HospitalAssetInventory({
       setRecordAssetId("");
       setSuccess("Service activity added to the asset history.");
       if (canReadServiceHistory && historyAssetId === assetId) {
-        const result = await listHospitalAssetServiceRecords(
-          baseUrl, accessToken, tenantId, hospitalId, assetId, 1, PAGE_SIZE
-        );
-        setHistoryItems(result.items);
+        const version = ++historyRequestVersion.current;
+        historyLoadMoreLock.current = false;
+        setHistoryLoading(true);
+        setHistoryLoadingMore(false);
+        try {
+          const result = await listHospitalAssetServiceRecords(
+            baseUrl, accessToken, tenantId, hospitalId, assetId, 1, PAGE_SIZE
+          );
+          if (version === historyRequestVersion.current) {
+            setHistoryItems(result.items);
+            setHistoryPage(result.page);
+            setHistoryTotal(result.totalCount);
+            setHistoryTotalPages(result.totalPages);
+            setHistoryError("");
+          }
+        } finally {
+          if (version === historyRequestVersion.current) setHistoryLoading(false);
+        }
       }
       if (canReadServiceHistory && dueOpen) await refreshServiceDue(false, 1);
     } catch (cause) {
@@ -344,7 +411,7 @@ export function HospitalAssetInventory({
           </div>
           <div className="facility-site-card-actions">
             {canManage && <button type="button" className="clinical-secondary" onClick={() => startEdit(asset)} disabled={busy}>Edit asset</button>}
-            {canReadServiceHistory && <button type="button" className="clinical-secondary" onClick={() => void toggleServiceHistory(asset)} disabled={busy || historyLoading}>
+            {canReadServiceHistory && <button type="button" className="clinical-secondary" onClick={() => void toggleServiceHistory(asset)} disabled={busy || historyLoading || historyLoadingMore}>
               {historyAssetId === asset.id ? "Hide service history" : "View service history"}
             </button>}
             {canRecordServiceHistory && <button type="button" className="clinical-secondary" onClick={() => openServiceRecordForm(asset.id)} disabled={busy}>
@@ -354,16 +421,29 @@ export function HospitalAssetInventory({
           {historyAssetId === asset.id && canReadServiceHistory && <div className="hospital-asset-service-history">
             <h5>Service history</h5>
             {historyError && <p className="inline-error" role="alert">{historyError}</p>}
-            {historyLoading ? <p className="inline-status" role="status">Loading service history…</p>
+            {historyLoading && historyItems.length === 0 ? <p className="inline-status" role="status">Loading service history…</p>
               : historyItems.length === 0 ? <p className="inline-status">No service activities have been recorded for this asset.</p>
-              : <ol>{historyItems.map(record => <li key={record.id}>
-                  <strong>{record.activityType}</strong>
-                  <span>{record.performedOn} · {record.providerName || "Provider not specified"}</span>
-                  <p>{record.summary}</p>
-                  {record.referenceNumber && <small>Reference · {record.referenceNumber}</small>}
-                  {record.nextDueOn && <small>Next due · {record.nextDueOn}</small>}
-                  {record.notes && <p>{record.notes}</p>}
-                </li>)}</ol>}
+              : <>
+                  <p className="helper-text" role="status" aria-live="polite" aria-atomic="true">
+                    Showing {historyItems.length} of {historyTotal} service records
+                  </p>
+                  <ol>{historyItems.map(record => <li key={record.id}>
+                    <strong>{record.activityType}</strong>
+                    <span>{record.performedOn} · {record.providerName || "Provider not specified"}</span>
+                    <p>{record.summary}</p>
+                    {record.referenceNumber && <small>Reference · {record.referenceNumber}</small>}
+                    {record.nextDueOn && <small>Next due · {record.nextDueOn}</small>}
+                    {record.notes && <p>{record.notes}</p>}
+                  </li>)}</ol>
+                  {historyPage < historyTotalPages && <div className="hospital-asset-load-more" aria-live="polite">
+                    <small>Page {historyPage} of {historyTotalPages}</small>
+                    <button type="button" className="clinical-secondary"
+                      onClick={() => void loadMoreServiceHistory(asset.id)}
+                      disabled={historyLoadingMore || historyLoading || busy}>
+                      {historyLoadingMore ? "Loading older records…" : "Load older service records"}
+                    </button>
+                  </div>}
+                </>}
           </div>}
           {recordAssetId === asset.id && canRecordServiceHistory && <form className="facility-site-form hospital-asset-service-form" onSubmit={event => void submitServiceRecord(event, asset.id)}>
             <h5>Append service history</h5>
