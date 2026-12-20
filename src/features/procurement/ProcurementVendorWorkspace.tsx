@@ -63,7 +63,7 @@ export function ProcurementVendorWorkspace({
   const [notice, setNotice] = useState("");
   const requestId = useRef(0);
 
-  const refresh = useCallback(async (nextPage = 1, nextQuery = appliedQuery) => {
+  const refresh = useCallback(async (nextPage = 1, nextQuery = "") => {
     if (!canRead || !isActive) return;
     const currentRequest = ++requestId.current;
     setLoading(true);
@@ -87,7 +87,7 @@ export function ProcurementVendorWorkspace({
     } finally {
       if (currentRequest === requestId.current) setLoading(false);
     }
-  }, [baseUrl, accessToken, tenantId, hospitalId, canRead, isActive, appliedQuery, pageSize]);
+  }, [baseUrl, accessToken, tenantId, hospitalId, canRead, isActive, pageSize]);
 
   useEffect(() => {
     requestId.current += 1;
@@ -98,12 +98,14 @@ export function ProcurementVendorWorkspace({
     setHasLoaded(false);
     setLoadError("");
     setNotice("");
+    setQuery("");
+    setAppliedQuery("");
     setForm(emptyInput());
     setEditingId(null);
     setFormOpen(false);
-    if (canRead && isActive) void refresh(1, appliedQuery);
+    if (canRead && isActive) void refresh(1, "");
     return () => { requestId.current += 1; };
-  }, [hospitalId, tenantId, canRead, isActive, refresh, appliedQuery]);
+  }, [hospitalId, tenantId, canRead, isActive, refresh]);
 
   function beginCreate() {
     if (!canManage || saving) return;
@@ -177,12 +179,9 @@ export function ProcurementVendorWorkspace({
   function applySearch() {
     if (!canRead || loading) return;
     const nextQuery = query.trim();
-    if (nextQuery === appliedQuery) {
-      void refresh(1, nextQuery);
-      return;
-    }
     setAppliedQuery(nextQuery);
     setPage(1);
+    void refresh(1, nextQuery);
   }
 
   return (
