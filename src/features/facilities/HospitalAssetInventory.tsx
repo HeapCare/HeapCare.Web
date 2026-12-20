@@ -214,16 +214,19 @@ export function HospitalAssetInventory({
         historyLoadMoreLock.current = false;
         setHistoryLoading(true);
         setHistoryLoadingMore(false);
-        const result = await listHospitalAssetServiceRecords(
-          baseUrl, accessToken, tenantId, hospitalId, assetId, 1, PAGE_SIZE
-        );
-        if (version === historyRequestVersion.current) {
-          setHistoryItems(result.items);
-          setHistoryPage(result.page);
-          setHistoryTotal(result.totalCount);
-          setHistoryTotalPages(result.totalPages);
-          setHistoryError("");
-          setHistoryLoading(false);
+        try {
+          const result = await listHospitalAssetServiceRecords(
+            baseUrl, accessToken, tenantId, hospitalId, assetId, 1, PAGE_SIZE
+          );
+          if (version === historyRequestVersion.current) {
+            setHistoryItems(result.items);
+            setHistoryPage(result.page);
+            setHistoryTotal(result.totalCount);
+            setHistoryTotalPages(result.totalPages);
+            setHistoryError("");
+          }
+        } finally {
+          if (version === historyRequestVersion.current) setHistoryLoading(false);
         }
       }
     } catch (cause) {
