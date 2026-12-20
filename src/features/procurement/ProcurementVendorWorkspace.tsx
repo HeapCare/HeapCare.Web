@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import type { FormEvent } from "react";
 import {
   ApiError,
   createHospitalVendor,
@@ -135,7 +136,7 @@ export function ProcurementVendorWorkspace({
     setSaveError("");
   }
 
-  async function saveVendor(event: React.FormEvent<HTMLFormElement>) {
+  async function saveVendor(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!canManage || saving) return;
     const input: HospitalVendorInput = {
@@ -176,9 +177,12 @@ export function ProcurementVendorWorkspace({
   function applySearch() {
     if (!canRead || loading) return;
     const nextQuery = query.trim();
+    if (nextQuery === appliedQuery) {
+      void refresh(1, nextQuery);
+      return;
+    }
     setAppliedQuery(nextQuery);
     setPage(1);
-    void refresh(1, nextQuery);
   }
 
   return (
