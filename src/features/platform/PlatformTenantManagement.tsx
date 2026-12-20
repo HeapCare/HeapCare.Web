@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import type { FormEvent } from "react";
 import type { PlatformTenant, TenantInvitation } from "../../api/heapcare";
@@ -50,6 +50,9 @@ function statusClass(status: string): string {
 export function PlatformTenantManagement({ baseUrl, accessToken, onBusyChange }: Props) {
   const [tenants, setTenants] = useState<PlatformTenant[]>([]);
   const [page, setPage] = useState(1);
+  const tenantListRequestId = useRef(0);
+  const currentPageRef = useRef(page);
+  currentPageRef.current = page;
   const [totalCount, setTotalCount] = useState(0);
   const [totalPages, setTotalPages] = useState(0);
   const [loading, setLoading] = useState(false);
@@ -64,35 +67,29 @@ export function PlatformTenantManagement({ baseUrl, accessToken, onBusyChange }:
   const [initialAdminIdempotencyKeys, setInitialAdminIdempotencyKeys] = useState<Record<string, string>>({});
   const [confirmTarget, setConfirmTarget] = useState<{ tenant: PlatformTenant; action: LifecycleAction } | null>(null);
 
-  async function refreshTenants() {
+  const refreshTenants = useCallback(async (targetPage = currentPageRef.current) => {
+    const requestId = ++tenantListRequestId.current;
     setLoading(true);
     setError("");
     try {
-      const result = await listPlatformTenants(baseUrl, accessToken, page);
+      const result = await listPlatformTenants(baseUrl, accessToken, targetPage);
+      if (requestId !== tenantListRequestId.current) return;
       setTenants(result.items);
       setTotalCount(result.totalCount);
       setTotalPages(result.totalPages);
     } catch (cause) {
-      setError(getErrorMessage(cause));
+      if (requestId === tenantListRequestId.current) setError(getErrorMessage(cause));
     } finally {
-      setLoading(false);
+      if (requestId === tenantListRequestId.current) setLoading(false);
     }
-  }
+  }, [baseUrl, accessToken]);
 
   useEffect(() => {
-    let active = true;
-    setLoading(true);
-    listPlatformTenants(baseUrl, accessToken, page)
-      .then(result => {
-        if (!active) return;
-        setTenants(result.items);
-        setTotalCount(result.totalCount);
-        setTotalPages(result.totalPages);
-      })
-      .catch(cause => { if (active) setError(getErrorMessage(cause)); })
-      .finally(() => { if (active) setLoading(false); });
-    return () => { active = false; };
-  }, [baseUrl, accessToken, page]);
+    void refreshTenants(page);
+    return () => {
+      tenantListRequestId.current += 1;
+    };
+  }, [baseUrl, accessToken, page, refreshTenants]);
 
   async function runOperation(action: () => Promise<void>, message: string) {
     setBusy(true);
@@ -206,7 +203,7 @@ export function PlatformTenantManagement({ baseUrl, accessToken, onBusyChange }:
     </div>
 
     <div className="platform-list-panel">
-      <div className="platform-panel-heading"><div><h3>Registered tenants</h3><p className="helper-text">{totalCount} tenant{totalCount === 1 ? "" : "s"} across the HeapCare platform</p></div><button type="button" className="clinical-secondary" onClick={refreshTenants} disabled={loading || busy}>Refresh</button></div>
+      <div className="platform-panel-heading"><div><h3>Registered tenants</h3><p className="helper-text">{totalCount} tenant{totalCount === 1 ? "" : "s"} across the HeapCare platform</p></div><button type="button" className="clinical-secondary" onClick={() => void refreshTenants()} disabled={loading || busy}>Refresh</button></div>
       {loading ? <p className="inline-status" role="status">Loading platform tenants…</p> : tenants.length === 0 ? <p className="inline-status">No tenants have been registered yet.</p> :
         <div className="platform-tenant-list">{tenants.map(tenant => <article className="platform-tenant-card" key={tenant.id}>
           <div className="platform-tenant-card-header"><div><h4>{tenant.name}</h4><code>{tenant.slug}</code></div><span className={statusClass(tenant.status)}>{tenant.status}</span></div>
