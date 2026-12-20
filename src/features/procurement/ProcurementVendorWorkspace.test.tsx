@@ -66,7 +66,7 @@ describe("ProcurementVendorWorkspace", () => {
     fireEvent.change(screen.getByLabelText("Vendor code *"), { target: { value: "new-01" } });
     fireEvent.change(screen.getByLabelText("Vendor name *"), { target: { value: "New Supplies" } });
     fireEvent.change(screen.getByLabelText("Category *"), { target: { value: "Consumables" } });
-    fireEvent.click(screen.getByRole("button", { name: "Add vendor" }));
+    fireEvent.click(screen.getByRole("button", { name: "Create vendor" }));
 
     await waitFor(() => expect(createHospitalVendor).toHaveBeenCalledWith(
       props.baseUrl, props.accessToken, props.tenantId, props.hospitalId,
@@ -83,7 +83,7 @@ describe("ProcurementVendorWorkspace", () => {
     fireEvent.change(screen.getByLabelText("Vendor code *"), { target: { value: "WRITE-01" } });
     fireEvent.change(screen.getByLabelText("Vendor name *"), { target: { value: "Write Only Vendor" } });
     fireEvent.change(screen.getByLabelText("Category *"), { target: { value: "Services" } });
-    fireEvent.click(screen.getByRole("button", { name: "Add vendor" }));
+    fireEvent.click(screen.getByRole("button", { name: "Create vendor" }));
 
     await waitFor(() => expect(createHospitalVendor).toHaveBeenCalledWith(
       props.baseUrl, props.accessToken, props.tenantId, props.hospitalId,
@@ -119,7 +119,7 @@ describe("ProcurementVendorWorkspace", () => {
     fireEvent.change(screen.getByLabelText("Vendor code *"), { target: { value: "ACME-01" } });
     fireEvent.change(screen.getByLabelText("Vendor name *"), { target: { value: "Another Acme" } });
     fireEvent.change(screen.getByLabelText("Category *"), { target: { value: "Medical supplies" } });
-    fireEvent.click(screen.getByRole("button", { name: "Add vendor" }));
+    fireEvent.click(screen.getByRole("button", { name: "Create vendor" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Vendor code already exists in this hospital.");
   });
 });
