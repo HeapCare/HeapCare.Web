@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter } from "react-router-dom";
 import {
@@ -48,6 +48,16 @@ const initialAdminInvitation: TenantInvitation = {
 const page = (items: PlatformTenant[]) => ({
   items, page: 1, pageSize: 50, totalCount: items.length, totalPages: items.length ? 1 : 0
 });
+function deferred<T>() {
+  let resolve!: (value: T | PromiseLike<T>) => void;
+  let reject!: (reason?: unknown) => void;
+  const promise = new Promise<T>((resolvePromise, rejectPromise) => {
+    resolve = resolvePromise;
+    reject = rejectPromise;
+  });
+  return { promise, resolve, reject };
+}
+
 const props = {
   baseUrl: "https://api.example.test",
   accessToken: "platform-token",
@@ -177,6 +187,46 @@ describe("PlatformTenantManagement", () => {
     expect(await screen.findByText("Closed tenants are terminal and cannot be reactivated.")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Reactivate tenant" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Close tenant" })).not.toBeInTheDocument();
+  });
+
+  it("keeps the latest tenant page when a lifecycle action finishes after page navigation", async () => {
+    const firstPage = { ...page([active]), totalCount: 51, totalPages: 2 };
+    const secondPage = {
+      ...page([{ ...active, id: "tenant-2", name: "Second Hospital Group", slug: "second-hospital-group" }]),
+      page: 2,
+      totalCount: 51,
+      totalPages: 2
+    };
+    const suspension = deferred<PlatformTenant>();
+    vi.mocked(listPlatformTenants)
+      .mockResolvedValueOnce(firstPage)
+      .mockResolvedValueOnce(secondPage)
+      .mockResolvedValueOnce(secondPage);
+    vi.mocked(suspendPlatformTenant).mockReturnValue(suspension.promise);
+
+    render(<MemoryRouter><PlatformTenantManagement {...props} /></MemoryRouter>);
+    expect(await screen.findByRole("heading", { name: "City Hospital Group" })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Suspend tenant" }));
+    fireEvent.click(screen.getByRole("button", { name: "Confirm suspension" }));
+    await waitFor(() => expect(suspendPlatformTenant).toHaveBeenCalledWith(
+      "https://api.example.test", "platform-token", "tenant-1"
+    ));
+
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    await waitFor(() => expect(listPlatformTenants).toHaveBeenCalledTimes(2));
+    expect(await screen.findByRole("heading", { name: "Second Hospital Group" })).toBeInTheDocument();
+
+    await act(async () => {
+      suspension.resolve(suspended);
+      await suspension.promise;
+    });
+
+    await waitFor(() => expect(listPlatformTenants).toHaveBeenCalledTimes(3));
+    expect(listPlatformTenants).toHaveBeenLastCalledWith(
+      "https://api.example.test", "platform-token", 2
+    );
+    expect(await screen.findByRole("heading", { name: "Second Hospital Group" })).toBeInTheDocument();
   });
 
   it("requires explicit confirmation before permanently closing a tenant", async () => {
