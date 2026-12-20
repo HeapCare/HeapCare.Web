@@ -92,7 +92,8 @@ async function installApi(
   seedRegisteredPatient = false,
   initialQueueStatus = "Waiting",
   appointmentsEnabled = false,
-  initialEncounterStatus: string | null = null
+  initialEncounterStatus: string | null = null,
+  duplicateCheckResponder?: (route: Route) => Promise<void>
 ) {
   const state: State = {
     role: "HospitalAdmin",
@@ -256,6 +257,7 @@ async function installApi(
     }
 
     if (method === "POST" && path === hospitalPath + "/patients/duplicate-candidates") {
+      if (duplicateCheckResponder) return duplicateCheckResponder(route);
       return json(route, {
         evaluated: true,
         evaluationMessage: "No candidate was returned by the hospital-local duplicate check.",
@@ -578,6 +580,41 @@ async function assertNoHorizontalOverflow(page: Page) {
   const documentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
   expect(documentWidth).toBeLessThanOrEqual(375);
 }
+
+test("patient registration ignores a late duplicate review after the input changes", async ({ page }) => {
+  let signalDuplicateCheckStarted: () => void = () => {};
+  let releaseDuplicateCheck: () => void = () => {};
+  const duplicateCheckStarted = new Promise<void>(resolve => { signalDuplicateCheckStarted = resolve; });
+  const duplicateCheckRelease = new Promise<void>(resolve => { releaseDuplicateCheck = resolve; });
+
+  await installSession(page);
+  await installApi(page, false, "Waiting", false, null, async route => {
+    signalDuplicateCheckStarted();
+    await duplicateCheckRelease;
+    return json(route, {
+      evaluated: true,
+      evaluationMessage: "No candidate was returned by the hospital-local duplicate check.",
+      candidates: [],
+      hasMoreCandidates: false
+    });
+  });
+
+  await page.goto("/");
+  await page.getByRole("link", { name: "Register a patient", exact: true }).click();
+  await page.getByLabel("Given name *").fill("Asha");
+  await page.getByRole("button", { name: "Check for possible duplicates" }).click();
+  await duplicateCheckStarted;
+
+  await expect(page.getByRole("button", { name: "Checking…" })).toBeVisible();
+  await page.getByLabel("Given name *").fill("Ravi");
+  releaseDuplicateCheck();
+
+  await expect(page.getByText("Duplicate review completed")).toHaveCount(0);
+  await expect(page.getByText("No candidate was returned by the hospital-local duplicate check.")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Check for possible duplicates" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Register patient" })).toBeDisabled();
+  await expect(page.getByRole("checkbox", { name: /I reviewed the result/ })).toHaveCount(0);
+});
 
 test("staff-assisted OPD journey connects patient registration, walk-in, clinical sign-off and billing", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
