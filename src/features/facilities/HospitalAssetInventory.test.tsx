@@ -146,6 +146,74 @@ describe("HospitalAssetInventory", () => {
     );
   });
 
+  it("loads older service-history pages without replacing earlier records", async () => {
+    const makeRecord = (number: number) => ({
+      id: "service-" + number,
+      hospitalId: "hospital-1",
+      assetId: "asset-1",
+      activityType: "Inspection",
+      referenceNumber: null,
+      providerName: null,
+      performedOn: "2026-12-20",
+      nextDueOn: null,
+      summary: "Service record " + number,
+      notes: null,
+      createdAtUtc: "2026-12-20T00:00:00Z",
+      updatedAtUtc: "2026-12-20T00:00:00Z"
+    });
+    const firstPage = Array.from({ length: 25 }, (_, index) => makeRecord(index + 1));
+    const secondPage = [makeRecord(26)];
+    vi.mocked(listHospitalAssetServiceRecords)
+      .mockResolvedValueOnce({ items: firstPage, page: 1, pageSize: 25, totalCount: 26, totalPages: 2 })
+      .mockResolvedValueOnce({ items: secondPage, page: 2, pageSize: 25, totalCount: 26, totalPages: 2 });
+
+    render(<HospitalAssetInventory {...props} canReadServiceHistory={true}/>);
+    await screen.findByText("CT Scanner");
+    fireEvent.click(screen.getByRole("button", { name: "View service history" }));
+
+    expect(await screen.findByText("Showing 25 of 26 service records")).toBeInTheDocument();
+    expect(screen.getByText("Service record 1")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Load older service records" }));
+
+    expect(await screen.findByText("Service record 26")).toBeInTheDocument();
+    expect(screen.getByText("Service record 1")).toBeInTheDocument();
+    expect(screen.getByText("Showing 26 of 26 service records")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Load older service records" })).not.toBeInTheDocument();
+    expect(listHospitalAssetServiceRecords).toHaveBeenNthCalledWith(
+      2, props.baseUrl, props.accessToken, props.tenantId, props.hospitalId, "asset-1", 2, 25
+    );
+  });
+
+  it("keeps loaded service history visible when an older-page request fails", async () => {
+    const firstPage = Array.from({ length: 25 }, (_, index) => ({
+      id: "history-" + (index + 1),
+      hospitalId: "hospital-1",
+      assetId: "asset-1",
+      activityType: "Maintenance",
+      referenceNumber: null,
+      providerName: null,
+      performedOn: "2026-12-20",
+      nextDueOn: null,
+      summary: "Existing history " + (index + 1),
+      notes: null,
+      createdAtUtc: "2026-12-20T00:00:00Z",
+      updatedAtUtc: "2026-12-20T00:00:00Z"
+    }));
+    vi.mocked(listHospitalAssetServiceRecords)
+      .mockResolvedValueOnce({ items: firstPage, page: 1, pageSize: 25, totalCount: 26, totalPages: 2 })
+      .mockRejectedValueOnce(new Error("History page unavailable"));
+
+    render(<HospitalAssetInventory {...props} canReadServiceHistory={true}/>);
+    await screen.findByText("CT Scanner");
+    fireEvent.click(screen.getByRole("button", { name: "View service history" }));
+    expect(await screen.findByText("Existing history 1")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Load older service records" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("History page unavailable");
+    expect(screen.getByText("Existing history 1")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Load older service records" })).toBeInTheDocument();
+  });
+
   it("appends a service record only with the separate record permission", async () => {
     render(<HospitalAssetInventory {...props} canRecordServiceHistory={true}/>);
     await screen.findByText("CT Scanner");
