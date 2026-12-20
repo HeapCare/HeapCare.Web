@@ -105,7 +105,7 @@ export function QueueWorkspace(props:QueueWorkspaceProps) {
         {queueEntries.length>0?<div className="queue-list">{queueEntries.map(entry=><QueueEntryRow key={entry.id} entry={entry} canManageQueue={canManageQueue} actionBusy={!!queueActionLoadingId} saving={queueActionLoadingId===entry.id} cancellationReasonProvided={!!queueActionReason.trim()} onAction={onQueueAction}/>)}</div>:queueSearchComplete&&!queueLoading&&!queueError&&<p className="inline-status" role="status">No queue entries were found for {selectedDepartmentName} on {queueDate}. Refresh the queue or choose another date or department.</p>}
         {queuePage < queueTotalPages && queueSearchComplete && <div className="pagination" aria-live="polite">
           <small>Page {queuePage} of {queueTotalPages}</small>
-          <button type="button" onClick={onLoadMoreQueue} disabled={queueLoading || queueLoadingMore || isWorkflowBusy}>
+          <button type="button" onClick={onLoadMoreQueue} disabled={queueLoading || queueLoadingMore}>
             {queueLoadingMore ? "Loading older queue entries…" : "Load more queue entries"}
           </button>
         </div>}
