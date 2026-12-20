@@ -7,7 +7,7 @@ import { QueueWorkspace } from "./QueueWorkspace";
 const department:Department={id:"department-1",hospitalId:"hospital-1",name:"Medicine",code:"MED"};
 const queueEntry:QueueEntry={id:"queue-1",hospitalId:"hospital-1",departmentId:department.id,queueDateLocal:"2026-11-27",tokenNumber:1,status:"Waiting",checkedInAtUtc:"2026-11-27T04:00:00Z",calledAtUtc:null,startedAtUtc:null,completedAtUtc:null};
 function renderWorkspace(overrides:Partial<ComponentProps<typeof QueueWorkspace>>={}) {
-  const props:ComponentProps<typeof QueueWorkspace>={hasSelectedPatient:true,canReturnToReception:false,canCheckInAppointment:false,selectedPatientName:"Asha Patil",selectedDepartmentName:department.name,selectedDepartmentId:department.id,departments:[department],departmentsLoading:false,isWorkflowBusy:false,isActive:false,hospitalTimeZone:"Asia/Kolkata",walkInLoading:false,walkInError:"",queueEntry:null,bookedAppointment:null,queueDate:"2026-11-27",queueLoading:false,queueSearchComplete:false,queueError:"",canManageQueue:true,canReadQueue:true,queueEntries:[],queueActionReason:"",queueActionError:"",queueActionLoadingId:null,onHospitalTimeZoneChange:vi.fn(),onWalkIn:vi.fn(),onDepartmentChange:vi.fn(),onQueueDateChange:vi.fn(),onLoadQueue:vi.fn(),onQueueActionReasonChange:vi.fn(),onQueueAction:vi.fn(),...overrides};
+  const props:ComponentProps<typeof QueueWorkspace>={hasSelectedPatient:true,canReturnToReception:false,canCheckInAppointment:false,selectedPatientName:"Asha Patil",selectedDepartmentName:department.name,selectedDepartmentId:department.id,departments:[department],departmentsLoading:false,isWorkflowBusy:false,isActive:false,hospitalTimeZone:"Asia/Kolkata",walkInLoading:false,walkInError:"",queueEntry:null,bookedAppointment:null,queueDate:"2026-11-27",queueLoading:false,queueLoadingMore:false,queueSearchComplete:false,queueError:"",queuePage:1,queueTotalCount:0,queueTotalPages:0,canManageQueue:true,canReadQueue:true,queueEntries:[],queueActionReason:"",queueActionError:"",queueActionLoadingId:null,onHospitalTimeZoneChange:vi.fn(),onWalkIn:vi.fn(),onDepartmentChange:vi.fn(),onQueueDateChange:vi.fn(),onLoadQueue:vi.fn(),onLoadMoreQueue:vi.fn(),onQueueActionReasonChange:vi.fn(),onQueueAction:vi.fn(),...overrides};
   return {...render(<MemoryRouter><QueueWorkspace {...props}/></MemoryRouter>),props};
 }
 describe("QueueWorkspace",()=>{
@@ -60,6 +60,36 @@ describe("QueueWorkspace",()=>{
     expect(screen.queryByText(/No departments are available in this hospital context/)).not.toBeInTheDocument();
     expect(screen.queryByText("Choose a department before refreshing the queue.")).not.toBeInTheDocument();
   });
+  it("shows the loaded queue count and exposes older pages when the API reports more entries", () => {
+    const onLoadMoreQueue = vi.fn();
+    renderWorkspace({
+      queueEntries: [queueEntry],
+      queueSearchComplete: true,
+      queuePage: 1,
+      queueTotalCount: 51,
+      queueTotalPages: 2,
+      onLoadMoreQueue
+    });
+
+    expect(screen.getByText("Showing 1 of 51 queue entries · Page 1 of 2")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Load more queue entries" }));
+    expect(onLoadMoreQueue).toHaveBeenCalledTimes(1);
+  });
+
+  it("announces older queue loading and disables repeated page requests", () => {
+    renderWorkspace({
+      queueEntries: [queueEntry],
+      queueSearchComplete: true,
+      queueLoading: true,
+      queueLoadingMore: true,
+      queuePage: 1,
+      queueTotalCount: 51,
+      queueTotalPages: 2
+    });
+
+    expect(screen.getByRole("button", { name: "Loading older queue entries…" })).toBeDisabled();
+  });
+
   it("shows a successful empty result only after the current department/date query completes", () => {
     const { rerender, props } = renderWorkspace();
 
