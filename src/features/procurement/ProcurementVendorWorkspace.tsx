@@ -233,7 +233,7 @@ export function ProcurementVendorWorkspace({
           <p className="helper-text">Vendor codes are unique within this hospital. No payment, tax, contact or contract details are collected here.</p>
           {saveError && <p className="inline-error" role="alert">{saveError}</p>}
           <div className="registration-actions">
-            <button type="submit" disabled={saving}>{saving ? "Saving…" : editingId ? "Save vendor" : "Add vendor"}</button>
+            <button type="submit" disabled={saving}>{saving ? "Saving…" : editingId ? "Save vendor" : "Create vendor"}</button>
             <button type="button" className="secondary-action" onClick={closeForm} disabled={saving}>Cancel</button>
           </div>
         </form>
