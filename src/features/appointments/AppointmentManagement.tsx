@@ -267,7 +267,7 @@ export function AppointmentManagement({
       lastAutoLoadContext.current = "";
       return;
     }
-    const contextKey = `${departmentId}:${fromDate}:${toDate}:${status}:${providerFilterStaffId}`;
+    const contextKey = `${tenantId}:${hospitalId}:${departmentId}:${fromDate}:${toDate}:${status}:${providerFilterStaffId}`;
     if (lastAutoLoadContext.current === contextKey) return;
     lastAutoLoadContext.current = contextKey;
     void refreshAppointments(1);
