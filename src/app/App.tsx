@@ -21,6 +21,7 @@ import { InpatientAdmissionRequestPanel } from "../features/clinical/InpatientAd
 import { InpatientAdmissionDesk } from "../features/inpatient/InpatientAdmissionDesk";
 import { FacilityManagement } from "../features/facilities/FacilityManagement";
 import { ProcurementVendorWorkspace } from "../features/procurement/ProcurementVendorWorkspace";
+import { AuditEventWorkspace } from "../features/audit/AuditEventWorkspace";
 import { PatientIdentifierPolicyManagement } from "../features/reception/PatientIdentifierPolicyManagement";
 import { getTodayBusinessDate } from "../utils/businessDate";
 import { TenantMembershipManagement } from "../features/memberships/TenantMembershipManagement";
@@ -633,6 +634,7 @@ function Workspace() {
   const canReadIdentifierPolicy = hasPermission("patient.identifier.policy.read");
   const canManageIdentifierPolicy = hasPermission("patient.identifier.policy.manage");
   const canAccessIdentifierPolicy = canReadIdentifierPolicy || canManageIdentifierPolicy;
+  const canReadAudit = hasTenantScopedPermission(selectedContext?.roleAssignments, "audit.read");
   const canManageMemberships = hasPermission("membership.manage");
   const canManageRoleDefinitions = canManageMemberships &&
     selectedContext?.scopes.some(scope => scope.scopeType === "Tenant") === true;
@@ -667,6 +669,7 @@ function Workspace() {
     canAccessIdentifierPolicy && selectedHospitalId ? "mrn-policy" : "",
     canManageMemberships ? "memberships" : "",
     canManageRoleDefinitions ? "roles" : "",
+    canReadAudit ? "audit" : "",
     isPlatformOperator ? "platform-tenants" : ""
   ].filter(Boolean).join("|");
   const defaultActiveSection = resolveDefaultWorkspaceSection(isPlatformOperator ? "PlatformOperator" : selectedContext?.role ?? "", allowedSectionKey ? allowedSectionKey.split("|") : [], effectiveContextPermissions);
@@ -1361,13 +1364,14 @@ function Workspace() {
             {(canReadVendors || canManageVendors) && <Link className={activeSection === "vendors" ? "selected" : undefined} aria-current={activeSection === "vendors" ? "location" : undefined} to="/vendors#vendors">Procurement vendors</Link>}
           </div>
         </div>}
-        {(canReadStaff || canManageStaff || (canAccessIdentifierPolicy && !!selectedHospitalId) || canManageMemberships || canManageRoleDefinitions) && <div className="nav-group">
+        {(canReadAudit || canReadStaff || canManageStaff || (canAccessIdentifierPolicy && !!selectedHospitalId) || canManageMemberships || canManageRoleDefinitions) && <div className="nav-group">
           <button type="button" id="nav-administration" className="nav-group-label nav-group-toggle" aria-controls="nav-administration-links" aria-expanded={isNavigationGroupOpen("administration")} onClick={() => setNavigationGroupOpen("administration", !isNavigationGroupOpen("administration"))}>Administration</button>
           <div className="nav-group-links" id="nav-administration-links" hidden={!isNavigationGroupOpen("administration")}>
             {(canReadStaff || canManageStaff) && <Link className={activeSection === "staff-management" ? "selected" : undefined} aria-current={activeSection === "staff-management" ? "location" : undefined} to="/staff-management#staff-management">Staff and providers</Link>}
             {canAccessIdentifierPolicy && selectedHospitalId && <Link className={activeSection === "mrn-policy" ? "selected" : undefined} aria-current={activeSection === "mrn-policy" ? "location" : undefined} to="/mrn-policy#mrn-policy">Patient identifiers</Link>}
             {canManageMemberships && <Link className={activeSection === "memberships" ? "selected" : undefined} aria-current={activeSection === "memberships" ? "location" : undefined} to="/memberships#memberships">Team access</Link>}
             {canManageRoleDefinitions && <Link className={activeSection === "roles" ? "selected" : undefined} aria-current={activeSection === "roles" ? "location" : undefined} to="/roles#roles">Roles and permissions</Link>}
+            {canReadAudit && <Link className={activeSection === "audit" ? "selected" : undefined} aria-current={activeSection === "audit" ? "location" : undefined} to="/audit#audit">Audit and compliance</Link>}
           </div>
         </div>}
         {isPlatformOperator && <div className="nav-group">
@@ -1376,7 +1380,7 @@ function Workspace() {
             <Link className={activeSection === "platform-tenants" ? "selected" : undefined} aria-current={activeSection === "platform-tenants" ? "location" : undefined} to="/platform-tenants#platform-tenants">Tenant lifecycle</Link>
           </div>
         </div>}
-        {!isClinicalWorkspace && !canReadInpatientRequests && !canReadPatients && !canManageAppointments && !canReadQueue && !canReadBilling && !canRegisterPatients && !canReadFacilities && !canReadVendors && !canManageVendors && !canAccessIdentifierPolicy && !canReadAppointments && !canPublishAvailability && !canReadStaff && !canManageStaff && !canViewOverview && !canManageMemberships && !canManageRoleDefinitions && !isPlatformOperator && <span className="inline-status">No workspace modules are assigned to this membership.</span>}
+        {!isClinicalWorkspace && !canReadInpatientRequests && !canReadPatients && !canManageAppointments && !canReadQueue && !canReadBilling && !canRegisterPatients && !canReadFacilities && !canReadVendors && !canManageVendors && !canAccessIdentifierPolicy && !canReadAppointments && !canPublishAvailability && !canReadStaff && !canManageStaff && !canViewOverview && !canManageMemberships && !canManageRoleDefinitions && !canReadAudit && !isPlatformOperator && <span className="inline-status">No workspace modules are assigned to this membership.</span>}
       </nav>
       <footer>Secure by design<br/><small>{isPlatformOperator && activeSection==="platform-tenants" ? "Platform control plane" : "Tenant-scoped access"}</small></footer>
     </aside>
@@ -1612,6 +1616,17 @@ function Workspace() {
           roleRevision={tenantRoleRevision}
           onBusyChange={setMembershipBusy}
         /></div>}
+
+        {canReadAudit && selectedTenantId && user && apiBaseUrl && <div className="workspace-route" hidden={activeSection !== "audit"}>
+          <AuditEventWorkspace
+            key={selectedTenantId}
+            baseUrl={apiBaseUrl}
+            accessToken={user.access_token}
+            tenantId={selectedTenantId}
+            canRead={canReadAudit}
+            isActive={activeSection === "audit"}
+          />
+        </div>}
 
         {canManageRoleDefinitions && selectedContext && selectedTenantId && <div className="workspace-route" hidden={activeSection !== "roles"}><TenantRoleManagement
           baseUrl={apiBaseUrl}
