@@ -105,6 +105,13 @@ export function AuditEventWorkspace({
     setNotice("");
   }, [tenantId, accessToken, canRead]);
 
+  useEffect(() => {
+    if (isActive) return;
+    requestVersion.current += 1;
+    setLoading(false);
+    setExporting(false);
+  }, [isActive]);
+
   useEffect(() => () => {
     requestVersion.current += 1;
   }, []);
