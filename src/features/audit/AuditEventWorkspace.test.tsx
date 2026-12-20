@@ -102,6 +102,19 @@ describe("tenant audit event workspace", () => {
     expect(screen.getByRole("button", { name: "Export CSV" })).toBeDisabled();
   });
 
+  it("clears audit rows and invalidates the workspace when it becomes inactive", async () => {
+    const { rerender } = render(<AuditEventWorkspace {...props} />);
+    fireEvent.click(screen.getByRole("button", { name: "Search audit events" }));
+    expect(await screen.findByText("CreateHospital")).toBeInTheDocument();
+
+    rerender(<AuditEventWorkspace {...props} isActive={false} />);
+
+    await waitFor(() => {
+      expect(screen.queryByText("CreateHospital")).not.toBeInTheDocument();
+    });
+    expect(screen.getByText("Choose a date range and load audit events for the selected tenant.")).toBeInTheDocument();
+  });
+
   it("shows an empty result state only after a successful search", async () => {
     list.mockResolvedValue({ items: [], page: 1, pageSize: 50, totalCount: 0, totalPages: 0 });
     render(<AuditEventWorkspace {...props} />);
