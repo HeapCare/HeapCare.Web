@@ -268,6 +268,44 @@ export interface HospitalVendorInput {
   isActive: boolean;
 }
 
+export type ProcurementRequisitionStatus = "Draft" | "Submitted" | "Cancelled" | string;
+
+export interface ProcurementRequisitionLine {
+  id: string;
+  description: string;
+  quantity: number;
+  unit: string;
+  sortOrder: number;
+}
+
+export interface ProcurementRequisition {
+  id: string;
+  hospitalId: string;
+  requisitionNumber: string;
+  title: string;
+  justification: string | null;
+  status: ProcurementRequisitionStatus;
+  createdAtUtc: string;
+  updatedAtUtc: string;
+  lines: ProcurementRequisitionLine[];
+}
+
+export interface ProcurementRequisitionLineInput {
+  description: string;
+  quantity: number;
+  unit: string;
+}
+
+export interface ProcurementRequisitionCreateInput {
+  title: string;
+  justification: string | null;
+  lines: ProcurementRequisitionLineInput[];
+}
+
+export interface ProcurementRequisitionCancelInput {
+  reason: string;
+}
+
 export interface HospitalAssetInput {
   assetTag: string; name: string; category: string; manufacturer: string | null;
   model: string | null; serialNumber: string | null; acquiredOn: string | null;
@@ -504,6 +542,43 @@ export function updateHospitalVendor(
 ): Promise<HospitalVendor> {
   return putJson(baseUrl,
     `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/procurement/vendors/${encodeURIComponent(vendorId)}`,
+    accessToken, tenantId, input);
+}
+
+export function listProcurementRequisitions(
+  baseUrl: string, accessToken: string, tenantId: string, hospitalId: string,
+  status = "", page = 1, pageSize = 25
+): Promise<Page<ProcurementRequisition>> {
+  const params = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
+  if (status.trim()) params.set("status", status.trim());
+  return getJson(baseUrl,
+    `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/procurement/requisitions?${params.toString()}`,
+    accessToken, tenantId);
+}
+
+export function createProcurementRequisition(
+  baseUrl: string, accessToken: string, tenantId: string, hospitalId: string,
+  input: ProcurementRequisitionCreateInput
+): Promise<ProcurementRequisition> {
+  return postJson(baseUrl,
+    `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/procurement/requisitions`,
+    accessToken, tenantId, input);
+}
+
+export function submitProcurementRequisition(
+  baseUrl: string, accessToken: string, tenantId: string, hospitalId: string, requisitionId: string
+): Promise<ProcurementRequisition> {
+  return postJson(baseUrl,
+    `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/procurement/requisitions/${encodeURIComponent(requisitionId)}/submit`,
+    accessToken, tenantId);
+}
+
+export function cancelProcurementRequisition(
+  baseUrl: string, accessToken: string, tenantId: string, hospitalId: string, requisitionId: string,
+  input: ProcurementRequisitionCancelInput
+): Promise<ProcurementRequisition> {
+  return postJson(baseUrl,
+    `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/procurement/requisitions/${encodeURIComponent(requisitionId)}/cancel`,
     accessToken, tenantId, input);
 }
 
