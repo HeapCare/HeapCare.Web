@@ -624,7 +624,7 @@ export function FacilityManagement({
         {ward&&<div className="facility-selected-item"><strong>{ward.name}</strong>{canWrite&&!editingWard&&<button type="button" className="clinical-secondary" onClick={()=>{setWardName(ward.name);setEditingWard(true);}}>Edit</button>}{canDelete&&<button type="button" className="queue-action-danger" onClick={()=>askDelete("ward",ward.id,ward.name)} disabled={busy}>Delete</button>}</div>}
         {editingWard&&ward&&<form className="facility-inline-form" onSubmit={submitWard}><div><label htmlFor="facility-ward-name">Ward name *</label><input id="facility-ward-name" value={wardName} maxLength={200} onChange={event=>setWardName(event.target.value)} required disabled={busy}/></div><div className="facility-form-actions"><button type="submit" disabled={busy||!wardName.trim()}>Save ward</button><button type="button" className="clinical-secondary" onClick={()=>setEditingWard(false)} disabled={busy}>Cancel</button></div></form>}
         {department&&canWrite&&<form className="facility-create-form" onSubmit={submitNewWard}><label htmlFor="facility-new-ward-name">Add ward</label><input id="facility-new-ward-name" value={newWardName} maxLength={200} onChange={event=>setNewWardName(event.target.value)} placeholder="e.g. General Ward" disabled={busy} required/><button type="submit" disabled={busy||!newWardName.trim()}>Create ward</button></form>}
-        {department&&!wardsLoading&&wards.length===0&&<p className="inline-status">No wards are configured for this department.</p>}
+        {department&&!wardsLoading&&wards.length===0&&<p className="inline-status" role="status">No wards are configured for this department.</p>}
       </section>
 
       <section className="search-panel facility-level">

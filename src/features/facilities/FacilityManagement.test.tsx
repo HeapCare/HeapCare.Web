@@ -81,7 +81,8 @@ describe("FacilityManagement", () => {
     expect(screen.queryByRole("button", { name: "Edit hospital" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Create department" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Create ward" })).not.toBeInTheDocument();
-    await screen.findByText("No wards are configured for this department.");
+    const emptyWardState = await screen.findByText("No wards are configured for this department.");
+    expect(emptyWardState).toHaveAttribute("role", "status");
   });
 
   it("allows facility managers to write without exposing delete controls", async () => {
