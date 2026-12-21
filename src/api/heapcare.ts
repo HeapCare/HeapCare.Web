@@ -1836,6 +1836,9 @@ export interface PrescriptionPharmacyHandoff {
   createdAtUtc: string;
   acknowledgedAtUtc: string | null;
 }
+export interface PrescriptionPharmacyHandoffDecisionInput {
+  reason?: string | null;
+}
 export interface OpdPrescription {
   id: string;
   hospitalId: string;
@@ -2084,6 +2087,40 @@ export function cancelOpdPrescription(
   return postJson(
     baseUrl,
     `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/opd/prescriptions/${encodeURIComponent(prescriptionId)}/cancel`,
+    accessToken,
+    tenantId,
+    input
+  );
+}
+
+export function acknowledgePharmacyHandoff(
+  baseUrl: string,
+  accessToken: string,
+  tenantId: string,
+  hospitalId: string,
+  prescriptionId: string,
+  handoffId: string
+): Promise<OpdPrescription> {
+  return postJson(
+    baseUrl,
+    `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/opd/prescriptions/${encodeURIComponent(prescriptionId)}/pharmacy-handoffs/${encodeURIComponent(handoffId)}/acknowledge`,
+    accessToken,
+    tenantId
+  );
+}
+
+export function rejectPharmacyHandoff(
+  baseUrl: string,
+  accessToken: string,
+  tenantId: string,
+  hospitalId: string,
+  prescriptionId: string,
+  handoffId: string,
+  input: PrescriptionPharmacyHandoffDecisionInput
+): Promise<OpdPrescription> {
+  return postJson(
+    baseUrl,
+    `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/opd/prescriptions/${encodeURIComponent(prescriptionId)}/pharmacy-handoffs/${encodeURIComponent(handoffId)}/reject`,
     accessToken,
     tenantId,
     input

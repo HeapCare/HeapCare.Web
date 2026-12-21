@@ -7,10 +7,12 @@ import { activatePlatformTenant,bootstrapPlatformOperator,closePlatformTenant,cr
 import { createBed, createRoom, createWard, deleteBed, deleteDepartment, deleteHospital, deleteRoom, deleteWard, getDepartment, getHospital, listBeds, listRooms, listWards, updateBed, updateDepartment, updateHospital, updateRoom, updateWard } from "./heapcare";
 import { createTenantMembership, createTenantRoleAssignment, deactivateTenantMembership, expireTenantRoleAssignment, listTenantMemberships, listTenantRoleAssignments, listTenantRoleAssignmentHistory, reactivateTenantMembership, revokeTenantRoleAssignment, updateTenantMembership, updateTenantRoleAssignmentScopes } from "./heapcare";
 import {
+  acknowledgePharmacyHandoff,
   cancelOpdPrescription,
   createOpdPrescriptionDraft,
   listMedicationCatalogue,
   listOpdPrescriptionsForEncounter,
+  rejectPharmacyHandoff,
   signOpdPrescription,
   updateOpdPrescriptionDraft
 } from "./heapcare";
@@ -795,6 +797,26 @@ describe("platform onboarding API client",()=>{
   expect(JSON.parse(String(calls[0][1].body))).toEqual(input);
   expect(JSON.parse(String(calls[2][1].body))).toEqual({items:input.items});
   expect(JSON.parse(String(calls[4][1].body))).toEqual({reason:"Clinician entered reason"});
+  for(const [,options] of calls){
+    expect(new Headers(options.headers).get("X-Tenant-ID")).toBe("tenant-1");
+    expect(options.cache).toBe("no-store");
+    expect(options.credentials).toBe("omit");
+  }
+ });
+
+ it("uses the permission-gated M14 pharmacy hand-off decision routes",async()=>{
+  const prescription={id:"rx-1",status:"Signed",pharmacyHandoffs:[]};
+  fetchMock.mockResolvedValueOnce(new Response(JSON.stringify(prescription),{status:200}));
+  await acknowledgePharmacyHandoff("https://api.example.test","token","tenant-1","hospital-1","rx-1","handoff-1");
+  fetchMock.mockResolvedValueOnce(new Response(JSON.stringify(prescription),{status:200}));
+  await rejectPharmacyHandoff("https://api.example.test","token","tenant-1","hospital-1","rx-1","handoff-1",{reason:"Stock unavailable"});
+
+  const calls=fetchMock.mock.calls as [string,RequestInit][];
+  expect(calls.map(([url,options])=>[url,options.method])).toEqual([
+    ["https://api.example.test/api/v1/hospitals/hospital-1/opd/prescriptions/rx-1/pharmacy-handoffs/handoff-1/acknowledge","POST"],
+    ["https://api.example.test/api/v1/hospitals/hospital-1/opd/prescriptions/rx-1/pharmacy-handoffs/handoff-1/reject","POST"]
+  ]);
+  expect(JSON.parse(String(calls[1][1].body))).toEqual({reason:"Stock unavailable"});
   for(const [,options] of calls){
     expect(new Headers(options.headers).get("X-Tenant-ID")).toBe("tenant-1");
     expect(options.cache).toBe("no-store");
