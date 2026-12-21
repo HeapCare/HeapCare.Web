@@ -34,6 +34,8 @@ import { ContextDirectoryPagination } from "./ContextDirectoryPagination";
 import { canViewHospitalOverview, hasLegacyTenantScopedPermission, mergeDirectoryItems, mergeTenantContextPages, readWorkspaceSelection, resolveDefaultWorkspaceSection, resolveDepartmentSelection, resolveHospitalSelection, resolveTenantSelection, hasTenantScopedPermission, resolveTenantContextPermissions, writeWorkspaceSelection, WORKSPACE_TENANT_SELECTION_KEY, workspaceDepartmentSelectionKey, workspaceHospitalSelectionKey } from "./workspaceSelection";
 import { getActiveWorkspaceTitle, getCanonicalWorkspaceLocation, getRequestedWorkspaceSection, isWorkspaceModuleSection, isWorkspaceNavigationGroupActive, resolveAuthorizedWorkspaceSection } from "./workspaceRoutes";
 import type { WorkspaceNavigationGroup } from "./workspaceRoutes";
+import { LocaleSelector } from "../i18n/LocaleSelector";
+import { translate, useLocale } from "../i18n/localization";
 import {
   ApiError,
   getCurrentUserTenantContexts,
@@ -119,6 +121,7 @@ function patientName(patient: Patient): string {
 function Workspace() {
   const location = useLocation();
   const navigate = useNavigate();
+  const [locale] = useLocale();
   const [user,setUser] = useState<User|null>(null);
   const [sessionLoading,setSessionLoading] = useState(true);
   const [authError,setAuthError] = useState("");
@@ -1333,8 +1336,8 @@ function Workspace() {
   return <div className="shell">
     <a className="skip-link" href="#workspace-main">Skip to main content</a>
     <aside className="sidebar">
-      <div className="brand"><b>C</b><span>HeapCare<small>HOSPITAL WORKSPACE</small></span></div>
-      <nav aria-label="Primary navigation">
+      <div className="brand"><b>C</b><span>HeapCare<small>{translate(locale, "brand.subtitle")}</small></span></div>
+      <nav aria-label={translate(locale, "nav.primary")}>
         {canViewOverview && <div className="nav-group">
           <button type="button" id="nav-my-work" className="nav-group-label nav-group-toggle" aria-controls="nav-my-work-links" aria-expanded={isNavigationGroupOpen("my-work")} onClick={() => setNavigationGroupOpen("my-work", !isNavigationGroupOpen("my-work"))}>My work</button>
           <div className="nav-group-links" id="nav-my-work-links" hidden={!isNavigationGroupOpen("my-work")}>
@@ -1389,10 +1392,11 @@ function Workspace() {
       <header>
         <div><label>{activeSection==="platform-tenants" ? "HEAPCARE PLATFORM" : activeSection==="overview" ? "MY WORK" : "HOSPITAL OPERATIONS"}</label><h1>{activeWorkspaceTitle}</h1></div>
         <div className="session">
+          <LocaleSelector />
           {sessionLoading ? "Checking session…" : user ?
             <><span>{String(user.profile.name ?? user.profile.preferred_username ?? "Signed-in user")}</span>
-            <button onClick={() => userManager?.signoutRedirect()}>Sign out</button></> :
-            <button disabled={!isAuthenticationConfigured} onClick={() => userManager?.signinRedirect()}>Sign in</button>}
+            <button onClick={() => userManager?.signoutRedirect()}>{translate(locale, "session.signOut")}</button></> :
+            <button disabled={!isAuthenticationConfigured} onClick={() => userManager?.signinRedirect()}>{translate(locale, "session.signIn")}</button>}
         </div>
       </header>
 

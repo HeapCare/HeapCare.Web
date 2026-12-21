@@ -434,6 +434,9 @@ button:not(:disabled):active{transform:translateY(1px)}
 .content h1{font-size:clamp(21px,2vw,26px);font-weight:750;letter-spacing:-.7px;color:#17364b}
 .session{gap:10px;color:#597181}
 .session>span{max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.locale-selector{display:flex;align-items:center;gap:6px}
+.locale-selector label{font-size:10px;letter-spacing:.4px;color:#597181}
+.locale-selector select{border:1px solid #d5e0e6;border-radius:7px;padding:7px 8px;background:#fff;color:#193247;font-size:11px}
 .session button{padding:9px 15px;border-radius:9px;background:var(--cc-brand);box-shadow:0 3px 9px rgba(8,127,120,.13)}
 .session button:hover,.search-row button:hover,.registration-actions button:hover,.appointment-publish-action button:hover{background:var(--cc-brand-strong)}
 .context-panel,.search-panel,.cards article{border-color:var(--cc-line);border-radius:var(--cc-radius);box-shadow:var(--cc-shadow)}
