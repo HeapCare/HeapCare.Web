@@ -1,0 +1,13 @@
+.pharmacy-handoff-section{display:grid;gap:16px}
+.pharmacy-handoff-list{display:grid;gap:12px}
+.pharmacy-handoff-card{display:grid;gap:12px;padding:16px;border:1px solid #d8e3e8;border-radius:12px;background:#fff}
+.pharmacy-handoff-card-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}
+.pharmacy-handoff-card-heading>div{display:grid;gap:4px}
+.pharmacy-handoff-card-heading strong{font-size:16px;color:#173f55}
+.pharmacy-handoff-card-heading span:not(.status-pill){font-size:12px;color:#55717d}
+.pharmacy-handoff-lines{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.pharmacy-handoff-lines li{display:grid;gap:3px;padding:9px 11px;border-left:3px solid #85c8c2;background:#f4faf9}
+.pharmacy-handoff-lines li span{font-size:13px;color:#365666}
+.pharmacy-handoff-decision{display:grid;gap:8px;padding-top:4px}
+.pharmacy-handoff-decision textarea{width:100%;resize:vertical}
+@media (max-width:700px){.pharmacy-handoff-card-heading{display:grid}.pharmacy-handoff-card-heading .status-pill{justify-self:start}}
