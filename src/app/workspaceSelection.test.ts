@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import {
   canViewHospitalOverview, mergeDirectoryItems, mergeTenantContextPages, readWorkspaceSelection, resolveDefaultWorkspaceSection, resolveDepartmentSelection, resolveHospitalSelection, resolveTenantSelection,
-  hasTenantScopedPermission, resolveTenantContextPermissions, writeWorkspaceSelection, WORKSPACE_TENANT_SELECTION_KEY,
+  hasLegacyTenantScopedPermission, hasTenantScopedPermission, resolveTenantContextPermissions, writeWorkspaceSelection, WORKSPACE_TENANT_SELECTION_KEY,
   workspaceDepartmentSelectionKey, workspaceHospitalSelectionKey
 } from "./workspaceSelection";
 
@@ -116,6 +116,12 @@ describe("workspace context selection", () => {
     expect(hasTenantScopedPermission([hospitalAudit], "audit.read", now)).toBe(false);
     expect(hasTenantScopedPermission([expiredAudit], "audit.read", now)).toBe(false);
     expect(hasTenantScopedPermission(splitAssignments, "audit.read", now)).toBe(false);
+  });
+
+  it("allows the persisted legacy system role only when its own membership scope is Tenant-wide", () => {
+    expect(hasLegacyTenantScopedPermission(["audit.read"], [{ scopeType: "Tenant" }], "audit.read")).toBe(true);
+    expect(hasLegacyTenantScopedPermission(["audit.read"], [{ scopeType: "Hospital" }], "audit.read")).toBe(false);
+    expect(hasLegacyTenantScopedPermission(["facility.read"], [{ scopeType: "Tenant" }], "audit.read")).toBe(false);
   });
 
   it("builds a Department preference key isolated by tenant, hospital and OIDC identity", () => {

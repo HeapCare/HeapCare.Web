@@ -31,7 +31,7 @@ import { PlatformTenantManagement } from "../features/platform/PlatformTenantMan
 import { PlatformOnboarding } from "../features/platform/PlatformOnboarding";
 import { DepartmentContextSelector } from "./DepartmentContextSelector";
 import { ContextDirectoryPagination } from "./ContextDirectoryPagination";
-import { canViewHospitalOverview, mergeDirectoryItems, mergeTenantContextPages, readWorkspaceSelection, resolveDefaultWorkspaceSection, resolveDepartmentSelection, resolveHospitalSelection, resolveTenantSelection, hasTenantScopedPermission, resolveTenantContextPermissions, writeWorkspaceSelection, WORKSPACE_TENANT_SELECTION_KEY, workspaceDepartmentSelectionKey, workspaceHospitalSelectionKey } from "./workspaceSelection";
+import { canViewHospitalOverview, hasLegacyTenantScopedPermission, mergeDirectoryItems, mergeTenantContextPages, readWorkspaceSelection, resolveDefaultWorkspaceSection, resolveDepartmentSelection, resolveHospitalSelection, resolveTenantSelection, hasTenantScopedPermission, resolveTenantContextPermissions, writeWorkspaceSelection, WORKSPACE_TENANT_SELECTION_KEY, workspaceDepartmentSelectionKey, workspaceHospitalSelectionKey } from "./workspaceSelection";
 import { getActiveWorkspaceTitle, getCanonicalWorkspaceLocation, getRequestedWorkspaceSection, isWorkspaceModuleSection, isWorkspaceNavigationGroupActive, resolveAuthorizedWorkspaceSection } from "./workspaceRoutes";
 import type { WorkspaceNavigationGroup } from "./workspaceRoutes";
 import {
@@ -634,7 +634,8 @@ function Workspace() {
   const canReadIdentifierPolicy = hasPermission("patient.identifier.policy.read");
   const canManageIdentifierPolicy = hasPermission("patient.identifier.policy.manage");
   const canAccessIdentifierPolicy = canReadIdentifierPolicy || canManageIdentifierPolicy;
-  const canReadAudit = hasTenantScopedPermission(selectedContext?.roleAssignments, "audit.read");
+  const canReadAudit = hasTenantScopedPermission(selectedContext?.roleAssignments, "audit.read") ||
+    hasLegacyTenantScopedPermission(selectedContext?.permissions, selectedContext?.scopes, "audit.read");
   const canManageMemberships = hasPermission("membership.manage");
   const canManageRoleDefinitions = canManageMemberships &&
     selectedContext?.scopes.some(scope => scope.scopeType === "Tenant") === true;
