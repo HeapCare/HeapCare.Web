@@ -1392,11 +1392,11 @@ function Workspace() {
       <header>
         <div><label>{activeSection==="platform-tenants" ? "HEAPCARE PLATFORM" : activeSection==="overview" ? "MY WORK" : "HOSPITAL OPERATIONS"}</label><h1>{activeWorkspaceTitle}</h1></div>
         <div className="session">
-          <LocaleSelector />
           {sessionLoading ? "Checking session…" : user ?
             <><span>{String(user.profile.name ?? user.profile.preferred_username ?? "Signed-in user")}</span>
             <button onClick={() => userManager?.signoutRedirect()}>{translate(locale, "session.signOut")}</button></> :
             <button disabled={!isAuthenticationConfigured} onClick={() => userManager?.signinRedirect()}>{translate(locale, "session.signIn")}</button>}
+          <LocaleSelector />
         </div>
       </header>
 
