@@ -63,6 +63,23 @@ export function hasTenantScopedPermission(
     return assignment.scopes.some(scope => scope.scopeType === "Tenant");
   });
 }
+
+/**
+ * Applies the same tenant-scope rule to the persisted legacy membership role.
+ * System roles expose their baseline permissions separately from assignment
+ * snapshots, so the permission and Tenant scope must still come from that one
+ * membership context rather than from unrelated assignments.
+ */
+export function hasLegacyTenantScopedPermission(
+  permissions: readonly string[] | undefined,
+  scopes: readonly { scopeType: "Tenant" | "Hospital" | "Department" }[] | undefined,
+  permissionCode: string
+): boolean {
+  return !!permissionCode &&
+    (permissions ?? []).includes(permissionCode) &&
+    (scopes ?? []).some(scope => scope.scopeType === "Tenant");
+}
+
 export function resolveTenantContextPermissions(
   legacyPermissions: string[],
   roleAssignments: ScopedPermissionAssignment[] | undefined,
