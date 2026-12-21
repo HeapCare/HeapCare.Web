@@ -72,6 +72,9 @@ test("real Keycloak tenant-wide HospitalAdmin can query audit metadata and Facil
   await expect(tenant).toHaveValue(manifest.tenantAId!);
   await expect(page.locator("#hospital-select")).toHaveValue(manifest.hospitalAId!);
 
+  const administrationToggle = page.getByRole("button", { name: "Administration", exact: true });
+  await expect(administrationToggle).toBeVisible();
+  await administrationToggle.click();
   const auditLink = page.getByRole("link", { name: "Audit and compliance", exact: true });
   await expect(auditLink).toBeVisible();
   await auditLink.click();
