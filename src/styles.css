@@ -2059,3 +2059,33 @@ button:not(:disabled):active{transform:translateY(1px)}
   .procurement-vendor-search { grid-template-columns:1fr; }
   .procurement-vendor-search button { width:100%; }
 }
+
+/* Hospital-scoped procurement requisition drafts. */
+.procurement-requisition-section .section-heading { align-items:flex-start; }
+.procurement-requisition-form,.procurement-requisition-list { display:grid; gap:14px; }
+.procurement-requisition-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.procurement-requisition-grid>div,.procurement-requisition-lines { display:grid; gap:6px; min-width:0; }
+.procurement-requisition-grid label,.procurement-requisition-lines>strong,.procurement-requisition-filter label { color:#476274; font-size:10px; font-weight:750; }
+.procurement-requisition-grid input,.procurement-requisition-grid textarea,.procurement-requisition-line input,.procurement-requisition-filter select,.procurement-requisition-actions input {
+  width:100%; min-height:40px; padding:9px 10px; border:1px solid #d6e1e7; border-radius:8px; background:#fff; color:#193247; font:inherit; font-size:11px;
+}
+.procurement-requisition-grid textarea { min-height:40px; resize:vertical; }
+.procurement-requisition-grid input:focus-visible,.procurement-requisition-grid textarea:focus-visible,.procurement-requisition-line input:focus-visible,.procurement-requisition-filter select:focus-visible,.procurement-requisition-actions input:focus-visible { outline:3px solid #b8e6df; outline-offset:1px; }
+.procurement-requisition-line { display:grid; grid-template-columns:minmax(0,2fr) minmax(110px,1fr) minmax(110px,1fr) auto; gap:8px; align-items:end; }
+.procurement-requisition-line button { min-height:40px; }
+.procurement-requisition-filter { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:10px; align-items:end; }
+.procurement-requisition-filter>div { display:grid; gap:6px; min-width:0; }
+.procurement-requisition-filter select { min-width:180px; }
+.procurement-requisition-table-wrap { width:100%; overflow-x:auto; }
+.procurement-requisition-table { width:100%; border-collapse:collapse; font-size:11px; }
+.procurement-requisition-table th { padding:10px 9px; text-align:left; color:#607987; font-size:9px; letter-spacing:.04em; text-transform:uppercase; border-bottom:1px solid #e4ecef; }
+.procurement-requisition-table td { padding:12px 9px; border-bottom:1px solid #edf1f3; color:#29485a; vertical-align:top; }
+.procurement-requisition-table td small { display:block; margin-top:4px; color:#718691; line-height:1.4; }
+.procurement-requisition-table tbody tr:hover { background:#f8fbfc; }
+.procurement-requisition-actions { display:grid; gap:7px; min-width:170px; }
+.procurement-requisition-actions>button { min-height:32px; }
+.procurement-requisition-actions form { display:grid; gap:6px; padding-top:7px; border-top:1px solid #edf1f3; }
+.procurement-requisition-actions form label { color:#526b7a; font-size:9px; font-weight:750; }
+.procurement-requisition-actions form button { min-height:34px; }
+@media(max-width:850px) { .procurement-requisition-line { grid-template-columns:minmax(0,1fr) minmax(110px,1fr) minmax(110px,1fr); } .procurement-requisition-line button { grid-column:1/-1; justify-self:start; } }
+@media(max-width:650px) { .procurement-requisition-grid,.procurement-requisition-filter { grid-template-columns:1fr; } .procurement-requisition-filter select { min-width:0; } .procurement-requisition-filter button { width:100%; } .procurement-requisition-line { grid-template-columns:1fr; } .procurement-requisition-line button { grid-column:auto; width:100%; } }
