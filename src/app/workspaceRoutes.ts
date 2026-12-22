@@ -11,6 +11,7 @@ export const WORKSPACE_MODULE_SECTIONS = [
   "facilities",
   "vendors",
   "requisitions",
+  "pharmacy",
   "mrn-policy",
   "memberships",
   "roles",
@@ -32,7 +33,7 @@ const WORKSPACE_NAVIGATION_GROUP_SECTIONS: Record<WorkspaceNavigationGroup, read
   "my-work": ["overview"],
   "patient-journey": ["reception", "patient-registration", "appointment-management", "queue"],
   "clinical-care": ["clinical", "admissions"],
-  "hospital-operations": ["billing", "facilities", "vendors", "requisitions"],
+  "hospital-operations": ["billing", "facilities", "vendors", "requisitions", "pharmacy"],
   administration: ["staff-management", "mrn-policy", "memberships", "roles", "audit"],
   platform: ["platform-tenants"]
 };
@@ -63,6 +64,7 @@ const WORKSPACE_SECTION_TITLES: Record<string, string> = {
   facilities: "Facility and beds",
   vendors: "Procurement vendors",
   requisitions: "Requisition drafts",
+  pharmacy: "Pharmacy operations",
   "mrn-policy": "Patient identifiers",
   memberships: "Team access",
   roles: "Roles and permissions",

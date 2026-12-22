@@ -66,6 +66,9 @@ describe("route-level workspace navigation", () => {
     expect(getRequestedWorkspaceSection("/vendors", "#vendors")).toBe("vendors");
     expect(getActiveWorkspaceTitle("vendors", false, true)).toBe("Procurement vendors");
     expect(getWorkspaceNavigationGroupForSection("vendors")).toBe("hospital-operations");
+    expect(getRequestedWorkspaceSection("/pharmacy", "#pharmacy")).toBe("pharmacy");
+    expect(getActiveWorkspaceTitle("pharmacy", false, true)).toBe("Pharmacy operations");
+    expect(getWorkspaceNavigationGroupForSection("pharmacy")).toBe("hospital-operations");
     expect(getWorkspaceNavigationGroupForSection("roles")).toBe("administration");
     expect(getWorkspaceNavigationGroupForSection("platform-tenants")).toBe("platform");
     expect(getWorkspaceNavigationGroupForSection("")).toBeNull();
