@@ -3837,3 +3837,29 @@ export function queueInteropMessage(
 ): Promise<{ id: string; standard: string; status: string }> {
   return postJson(baseUrl, `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/interoperability/messages`, accessToken, tenantId, input);
 }
+
+export interface StructuredDiagnosisDto {
+  id: string;
+  terminologySystem: string;
+  code: string;
+  displayTerm: string;
+  diagnosisRole: string;
+  clinicalStatus: string;
+  amendsDiagnosisId: string | null;
+  correctionReason: string | null;
+  signedBySubject: string;
+  signedAtUtc: string;
+}
+
+export function listStructuredDiagnoses(
+  baseUrl: string, accessToken: string, tenantId: string, hospitalId: string, patientId: string
+): Promise<StructuredDiagnosisDto[]> {
+  return getJson(baseUrl, `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/clinical/patients/${encodeURIComponent(patientId)}/chart/diagnoses`, accessToken, tenantId);
+}
+
+export function createStructuredDiagnosis(
+  baseUrl: string, accessToken: string, tenantId: string, hospitalId: string, patientId: string,
+  input: { terminologySystem: string; code: string; displayTerm: string; diagnosisRole: string; clinicalStatus: string }
+): Promise<StructuredDiagnosisDto> {
+  return postJson(baseUrl, `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/clinical/patients/${encodeURIComponent(patientId)}/chart/diagnoses`, accessToken, tenantId, input);
+}
