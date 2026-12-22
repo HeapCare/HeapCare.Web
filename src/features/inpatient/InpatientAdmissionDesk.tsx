@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { BedOperationalBoardPanel } from "./BedOperationalBoardPanel";
 import {
   ApiError,
   approveInpatientAdmissionRequest,
@@ -428,6 +429,13 @@ export function InpatientAdmissionDesk({
           </div>
         )}
       </div>
+      <BedOperationalBoardPanel
+        baseUrl={baseUrl}
+        accessToken={accessToken}
+        tenantId={tenantId}
+        hospitalId={hospitalId}
+        permissions={permissions}
+      />
     </section>
   );
 }

@@ -1,4 +1,5 @@
 import { useEffect,useRef,useState } from "react";
+import { PatientChartLongitudinalPanel } from "./PatientChartLongitudinalPanel";
 import { ActionPrerequisiteHint } from "../../components/ActionPrerequisiteHint";
 import { formatDateTimeInTimeZone } from "../../utils/dateTime";
 import { getTodayBusinessDate } from "../../utils/businessDate";
@@ -680,6 +681,14 @@ export function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,depar
       </>}
       {actionError&&<p className="inline-error" role="alert">{actionError}</p>}
       {actionSuccess&&<p className="registration-success" role="status">{actionSuccess}</p>}
+      {encounter.patientId&&<PatientChartLongitudinalPanel
+        baseUrl={baseUrl}
+        accessToken={accessToken}
+        tenantId={tenantId}
+        hospitalId={hospitalId}
+        patientId={encounter.patientId}
+        permissions={permissions}
+      />}
     </div>}
   </section>;
 }

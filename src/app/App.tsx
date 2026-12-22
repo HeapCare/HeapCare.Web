@@ -19,6 +19,7 @@ import { QueueWorkspace } from "../features/queue/QueueWorkspace";
 import { ClinicalWorkspace } from "../features/clinical/ClinicalWorkspace";
 import { InpatientAdmissionRequestPanel } from "../features/clinical/InpatientAdmissionRequestPanel";
 import { InpatientAdmissionDesk } from "../features/inpatient/InpatientAdmissionDesk";
+import { NursingMarWorkspace } from "../features/nursing/NursingMarWorkspace";
 import { FacilityManagement } from "../features/facilities/FacilityManagement";
 import { ProcurementVendorWorkspace } from "../features/procurement/ProcurementVendorWorkspace";
 import { ProcurementRequisitionWorkspace } from "../features/procurement/ProcurementRequisitionWorkspace";
@@ -612,7 +613,8 @@ function Workspace() {
   const canManageStaff = hasPermission("staff.manage");
   const canReadDailyCollection = hasPermission("billing.report.read");
   const canReadQueue = hasPermission("queue.read");
-  const canReadInpatientRequests = hasPermission("inpatient.read") || hasPermission("inpatient.admission.approve") || hasPermission("inpatient.admission.request");
+  const canReadInpatientRequests = hasPermission("inpatient.read") || hasPermission("inpatient.admission.approve") || hasPermission("inpatient.admission.request") || hasPermission("inpatient.bed.board.read");
+  const canAccessNursing = hasPermission("nursing.care.read") || hasPermission("nursing.care.manage") || hasPermission("nursing.mar.manage");
   // My work is also a read-oriented entry point for clinicians. Every metric
   // and task panel remains gated by its own existing capability.
   const canViewOverview = canViewHospitalOverview({
@@ -678,6 +680,7 @@ function Workspace() {
   const allowedSectionKey = [
     isClinicalWorkspace ? "clinical" : "",
     canReadInpatientRequests ? "admissions" : "",
+    canAccessNursing ? "nursing" : "",
     // Role-based landing is resolved below; keep all authorized destinations available.
     canReadPatients ? "reception" : "",
     canViewOverview ? "overview" : "",
@@ -1373,11 +1376,12 @@ function Workspace() {
             {canReadQueue && !isClinicalWorkspace && <Link className={activeSection === "queue" ? "selected" : undefined} aria-current={activeSection === "queue" ? "location" : undefined} to="/queue#queue">Arrival queue</Link>}
           </div>
         </div>}
-        {(isClinicalWorkspace || canReadInpatientRequests) && <div className="nav-group">
+        {(isClinicalWorkspace || canReadInpatientRequests || canAccessNursing) && <div className="nav-group">
           <button type="button" id="nav-clinical-care" className="nav-group-label nav-group-toggle" aria-controls="nav-clinical-care-links" aria-expanded={isNavigationGroupOpen("clinical-care")} onClick={() => setNavigationGroupOpen("clinical-care", !isNavigationGroupOpen("clinical-care"))}>Clinical care</button>
           <div className="nav-group-links" id="nav-clinical-care-links" hidden={!isNavigationGroupOpen("clinical-care")}>
             {isClinicalWorkspace && <Link className={activeSection === "clinical" ? "selected" : undefined} aria-current={activeSection === "clinical" ? "location" : undefined} to="/clinical#clinical">Clinical worklist</Link>}
             {canReadInpatientRequests && <Link className={activeSection === "admissions" ? "selected" : undefined} aria-current={activeSection === "admissions" ? "location" : undefined} to="/admissions#admissions">Admission decisions</Link>}
+            {canAccessNursing && <Link className={activeSection === "nursing" ? "selected" : undefined} aria-current={activeSection === "nursing" ? "location" : undefined} to="/nursing#nursing">Nursing and MAR</Link>}
           </div>
         </div>}
         {(canReadBilling || canReadFacilities || canReadVendors || canManageVendors || canReadRequisitions || canManageRequisitions || canAccessPharmacy) && <div className="nav-group">
@@ -1406,7 +1410,7 @@ function Workspace() {
             <Link className={activeSection === "platform-tenants" ? "selected" : undefined} aria-current={activeSection === "platform-tenants" ? "location" : undefined} to="/platform-tenants#platform-tenants">Tenant lifecycle</Link>
           </div>
         </div>}
-        {!isClinicalWorkspace && !canReadInpatientRequests && !canReadPatients && !canManageAppointments && !canReadQueue && !canReadBilling && !canRegisterPatients && !canReadFacilities && !canReadVendors && !canManageVendors && !canReadRequisitions && !canManageRequisitions && !canAccessIdentifierPolicy && !canReadAppointments && !canPublishAvailability && !canReadStaff && !canManageStaff && !canViewOverview && !canManageMemberships && !canManageRoleDefinitions && !canReadAudit && !isPlatformOperator && <span className="inline-status">No workspace modules are assigned to this membership.</span>}
+        {!isClinicalWorkspace && !canReadInpatientRequests && !canAccessNursing && !canReadPatients && !canManageAppointments && !canReadQueue && !canReadBilling && !canRegisterPatients && !canReadFacilities && !canReadVendors && !canManageVendors && !canReadRequisitions && !canManageRequisitions && !canAccessIdentifierPolicy && !canReadAppointments && !canPublishAvailability && !canReadStaff && !canManageStaff && !canViewOverview && !canManageMemberships && !canManageRoleDefinitions && !canReadAudit && !isPlatformOperator && <span className="inline-status">No workspace modules are assigned to this membership.</span>}
       </nav>
       <footer>Secure by design<br/><small>{isPlatformOperator && activeSection==="platform-tenants" ? "Platform control plane" : "Tenant-scoped access"}</small></footer>
     </aside>
@@ -1815,6 +1819,16 @@ function Workspace() {
               />
             </div>
           )}
+        {canAccessNursing && selectedTenantId && selectedHospitalId && user && apiBaseUrl && <div className="workspace-route" hidden={activeSection !== "nursing"}>
+          <NursingMarWorkspace
+            key={`nursing:${selectedTenantId}:${selectedHospitalId}`}
+            baseUrl={apiBaseUrl}
+            accessToken={user.access_token}
+            tenantId={selectedTenantId}
+            hospitalId={selectedHospitalId}
+            permissions={effectiveContextPermissions}
+          />
+        </div>}
         {canReadInpatientRequests && selectedTenantId && selectedHospitalId && user && apiBaseUrl && <div className="workspace-route" hidden={activeSection !== "admissions"}>
           <InpatientAdmissionDesk
             key={JSON.stringify({
