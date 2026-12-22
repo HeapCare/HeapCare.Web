@@ -3639,3 +3639,117 @@ export function recordNursingMar(
 ): Promise<unknown> {
   return postJson(baseUrl, `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/nursing/admissions/${encodeURIComponent(admissionId)}/mar`, accessToken, tenantId, input);
 }
+
+// ---------------------------------------------------------------------------
+// Wave 2A: Governance, Security, Privacy & Facility Operations (M01/M02/M31/M32/M21)
+// ---------------------------------------------------------------------------
+
+export interface TenantEntitlementDto {
+  id: string;
+  tenantId: string;
+  moduleCode: string;
+  isEnabled: boolean;
+  activationGateStatus: string;
+  gateNotes: string | null;
+  updatedAtUtc: string;
+}
+
+export interface BreakGlassSessionDto {
+  id: string;
+  hospitalId: string | null;
+  patientId: string | null;
+  actorSubject: string;
+  justification: string;
+  status: string;
+  startedAtUtc: string;
+  expiresAtUtc: string;
+  revokedAtUtc: string | null;
+}
+
+export interface DataSubjectRequestDto {
+  id: string;
+  patientId: string | null;
+  requestType: string;
+  status: string;
+  details: string;
+  resolutionNotes: string | null;
+  requestedAtUtc: string;
+}
+
+export interface AssetMaintenanceWorkOrderDto {
+  id: string;
+  hospitalId: string;
+  assetId: string;
+  workOrderType: string;
+  title: string;
+  status: string;
+  scheduledDueUtc: string;
+}
+
+export interface FacilityUtilityInspectionDto {
+  id: string;
+  hospitalId: string;
+  utilityType: string;
+  areaName: string;
+  status: string;
+  findings: string;
+  inspectedAtUtc: string;
+}
+
+export function listTenantEntitlements(
+  baseUrl: string, accessToken: string, tenantId: string
+): Promise<TenantEntitlementDto[]> {
+  return getJson(baseUrl, "/api/v1/governance/entitlements", accessToken, tenantId);
+}
+
+export function upsertTenantEntitlement(
+  baseUrl: string, accessToken: string, tenantId: string,
+  input: { moduleCode: string; isEnabled: boolean; activationGateStatus: string; gateNotes?: string }
+): Promise<TenantEntitlementDto> {
+  return putJson(baseUrl, "/api/v1/governance/entitlements", accessToken, tenantId, input);
+}
+
+export function listBreakGlassSessions(
+  baseUrl: string, accessToken: string, tenantId: string
+): Promise<BreakGlassSessionDto[]> {
+  return getJson(baseUrl, "/api/v1/governance/break-glass", accessToken, tenantId);
+}
+
+export function startBreakGlassSession(
+  baseUrl: string, accessToken: string, tenantId: string,
+  input: { hospitalId?: string | null; patientId?: string | null; justification: string; durationMinutes: number }
+): Promise<BreakGlassSessionDto> {
+  return postJson(baseUrl, "/api/v1/governance/break-glass", accessToken, tenantId, input);
+}
+
+export function listDataSubjectRequests(
+  baseUrl: string, accessToken: string, tenantId: string
+): Promise<DataSubjectRequestDto[]> {
+  return getJson(baseUrl, "/api/v1/governance/data-subject-requests", accessToken, tenantId);
+}
+
+export function createDataSubjectRequest(
+  baseUrl: string, accessToken: string, tenantId: string,
+  input: { patientId?: string | null; requestType: string; details: string }
+): Promise<DataSubjectRequestDto> {
+  return postJson(baseUrl, "/api/v1/governance/data-subject-requests", accessToken, tenantId, input);
+}
+
+export function listFacilityWorkOrders(
+  baseUrl: string, accessToken: string, tenantId: string, hospitalId: string
+): Promise<AssetMaintenanceWorkOrderDto[]> {
+  return getJson(baseUrl, `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/facility-ops/work-orders`, accessToken, tenantId);
+}
+
+export function listFacilityUtilityInspections(
+  baseUrl: string, accessToken: string, tenantId: string, hospitalId: string
+): Promise<FacilityUtilityInspectionDto[]> {
+  return getJson(baseUrl, `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/facility-ops/inspections`, accessToken, tenantId);
+}
+
+export function recordFacilityUtilityInspection(
+  baseUrl: string, accessToken: string, tenantId: string, hospitalId: string,
+  input: { utilityType: string; areaName: string; status: string; findings: string }
+): Promise<FacilityUtilityInspectionDto> {
+  return postJson(baseUrl, `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/facility-ops/inspections`, accessToken, tenantId, input);
+}
