@@ -20,6 +20,7 @@ import { ClinicalWorkspace } from "../features/clinical/ClinicalWorkspace";
 import { InpatientAdmissionRequestPanel } from "../features/clinical/InpatientAdmissionRequestPanel";
 import { InpatientAdmissionDesk } from "../features/inpatient/InpatientAdmissionDesk";
 import { NursingMarWorkspace } from "../features/nursing/NursingMarWorkspace";
+import { DiagnosticsAcuteWorkspace } from "../features/diagnosticsAcute/DiagnosticsAcuteWorkspace";
 import { FacilityManagement } from "../features/facilities/FacilityManagement";
 import { ProcurementVendorWorkspace } from "../features/procurement/ProcurementVendorWorkspace";
 import { ProcurementRequisitionWorkspace } from "../features/procurement/ProcurementRequisitionWorkspace";
@@ -616,6 +617,14 @@ function Workspace() {
   const canReadQueue = hasPermission("queue.read");
   const canReadInpatientRequests = hasPermission("inpatient.read") || hasPermission("inpatient.admission.approve") || hasPermission("inpatient.admission.request") || hasPermission("inpatient.bed.board.read");
   const canAccessNursing = hasPermission("nursing.care.read") || hasPermission("nursing.care.manage") || hasPermission("nursing.mar.manage");
+  const canAccessDiagAcute =
+    hasPermission("lis.order.read") || hasPermission("lis.order.manage") ||
+    hasPermission("ris.order.read") || hasPermission("ris.order.manage") ||
+    hasPermission("bloodbank.unit.read") || hasPermission("bloodbank.unit.manage") ||
+    hasPermission("ed.visit.read") || hasPermission("ed.visit.manage") ||
+    hasPermission("ot.surgery.read") || hasPermission("ot.surgery.manage") ||
+    hasPermission("icu.stay.read") || hasPermission("icu.stay.manage") ||
+    hasPermission("specialty.session.read") || hasPermission("specialty.session.manage");
   // My work is also a read-oriented entry point for clinicians. Every metric
   // and task panel remains gated by its own existing capability.
   const canViewOverview = canViewHospitalOverview({
@@ -687,6 +696,7 @@ function Workspace() {
     isClinicalWorkspace ? "clinical" : "",
     canReadInpatientRequests ? "admissions" : "",
     canAccessNursing ? "nursing" : "",
+    canAccessDiagAcute ? "diagnostics-acute" : "",
     // Role-based landing is resolved below; keep all authorized destinations available.
     canReadPatients ? "reception" : "",
     canViewOverview ? "overview" : "",
@@ -1383,12 +1393,13 @@ function Workspace() {
             {canReadQueue && !isClinicalWorkspace && <Link className={activeSection === "queue" ? "selected" : undefined} aria-current={activeSection === "queue" ? "location" : undefined} to="/queue#queue">Arrival queue</Link>}
           </div>
         </div>}
-        {(isClinicalWorkspace || canReadInpatientRequests || canAccessNursing) && <div className="nav-group">
+        {(isClinicalWorkspace || canReadInpatientRequests || canAccessNursing || canAccessDiagAcute) && <div className="nav-group">
           <button type="button" id="nav-clinical-care" className="nav-group-label nav-group-toggle" aria-controls="nav-clinical-care-links" aria-expanded={isNavigationGroupOpen("clinical-care")} onClick={() => setNavigationGroupOpen("clinical-care", !isNavigationGroupOpen("clinical-care"))}>Clinical care</button>
           <div className="nav-group-links" id="nav-clinical-care-links" hidden={!isNavigationGroupOpen("clinical-care")}>
             {isClinicalWorkspace && <Link className={activeSection === "clinical" ? "selected" : undefined} aria-current={activeSection === "clinical" ? "location" : undefined} to="/clinical#clinical">Clinical worklist</Link>}
             {canReadInpatientRequests && <Link className={activeSection === "admissions" ? "selected" : undefined} aria-current={activeSection === "admissions" ? "location" : undefined} to="/admissions#admissions">Admission decisions</Link>}
             {canAccessNursing && <Link className={activeSection === "nursing" ? "selected" : undefined} aria-current={activeSection === "nursing" ? "location" : undefined} to="/nursing#nursing">Nursing and MAR</Link>}
+            {canAccessDiagAcute && <Link className={activeSection === "diagnostics-acute" ? "selected" : undefined} aria-current={activeSection === "diagnostics-acute" ? "location" : undefined} to="/diagnostics-acute#diagnostics-acute">Diagnostics &amp; acute care</Link>}
           </div>
         </div>}
         {(canReadBilling || canReadFacilities || canReadVendors || canManageVendors || canReadRequisitions || canManageRequisitions || canAccessPharmacy) && <div className="nav-group">
@@ -1827,6 +1838,16 @@ function Workspace() {
               />
             </div>
           )}
+        {canAccessDiagAcute && selectedTenantId && selectedHospitalId && user && apiBaseUrl && <div className="workspace-route" hidden={activeSection !== "diagnostics-acute"}>
+          <DiagnosticsAcuteWorkspace
+            key={`diag:${selectedTenantId}:${selectedHospitalId}`}
+            baseUrl={apiBaseUrl}
+            accessToken={user.access_token}
+            tenantId={selectedTenantId}
+            hospitalId={selectedHospitalId}
+            permissions={effectiveContextPermissions}
+          />
+        </div>}
         {canAccessNursing && selectedTenantId && selectedHospitalId && user && apiBaseUrl && <div className="workspace-route" hidden={activeSection !== "nursing"}>
           <NursingMarWorkspace
             key={`nursing:${selectedTenantId}:${selectedHospitalId}`}

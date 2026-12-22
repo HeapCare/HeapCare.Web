@@ -3753,3 +3753,40 @@ export function recordFacilityUtilityInspection(
 ): Promise<FacilityUtilityInspectionDto> {
   return postJson(baseUrl, `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/facility-ops/inspections`, accessToken, tenantId, input);
 }
+
+// ---------------------------------------------------------------------------
+// Wave 2B: Diagnostics & Acute Care (M07/M10/M11/M12/M13/M15/M16)
+// ---------------------------------------------------------------------------
+
+export interface LabOrderDto { id: string; patientId: string; orderNumber: string; testCode: string; testName: string; priority: string; status: string; specimenBarcode: string | null; resultSummary: string | null; }
+export interface ImagingOrderDto { id: string; patientId: string; orderNumber: string; modality: string; studyDescription: string; status: string; dicomStudyUid: string | null; reportImpression: string | null; }
+export interface BloodBankUnitDto { id: string; unitNumber: string; componentType: string; aboGroup: string; rhFactor: string; status: string; expiresAtUtc: string; }
+export interface EmergencyVisitDto { id: string; patientId: string; triageAcuity: string; chiefComplaint: string; assignedBay: string | null; status: string; disposition: string | null; }
+export interface OtBookingDto { id: string; patientId: string; theatreRoom: string; procedureName: string; status: string; whoChecklistCompleted: boolean; scheduledStartUtc: string; }
+export interface IcuStayDto { id: string; patientId: string; bedCode: string; unitType: string; status: string; ventilatorMode: string | null; fio2Percent: number | null; apacheOrSofaScore: number | null; }
+export interface SpecialtySessionDto { id: string; patientId: string; specialtyType: string; sessionSummary: string; status: string; performedAtUtc: string; }
+
+export function listLabOrders(baseUrl: string, accessToken: string, tenantId: string, hospitalId: string): Promise<LabOrderDto[]> {
+  return getJson(baseUrl, `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/lis/orders`, accessToken, tenantId);
+}
+export function listImagingOrders(baseUrl: string, accessToken: string, tenantId: string, hospitalId: string): Promise<ImagingOrderDto[]> {
+  return getJson(baseUrl, `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/ris/orders`, accessToken, tenantId);
+}
+export function listBloodBankUnits(baseUrl: string, accessToken: string, tenantId: string, hospitalId: string): Promise<BloodBankUnitDto[]> {
+  return getJson(baseUrl, `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/blood-bank/units`, accessToken, tenantId);
+}
+export function listEmergencyVisits(baseUrl: string, accessToken: string, tenantId: string, hospitalId: string): Promise<EmergencyVisitDto[]> {
+  return getJson(baseUrl, `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/emergency/visits`, accessToken, tenantId);
+}
+export function listOtBookings(baseUrl: string, accessToken: string, tenantId: string, hospitalId: string): Promise<OtBookingDto[]> {
+  return getJson(baseUrl, `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/ot/bookings`, accessToken, tenantId);
+}
+export function completeOtChecklist(baseUrl: string, accessToken: string, tenantId: string, hospitalId: string, bookingId: string, checklistNotes: string): Promise<OtBookingDto> {
+  return postJson(baseUrl, `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/ot/bookings/${encodeURIComponent(bookingId)}/checklist`, accessToken, tenantId, { checklistNotes });
+}
+export function listIcuStays(baseUrl: string, accessToken: string, tenantId: string, hospitalId: string): Promise<IcuStayDto[]> {
+  return getJson(baseUrl, `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/icu/stays`, accessToken, tenantId);
+}
+export function listSpecialtySessions(baseUrl: string, accessToken: string, tenantId: string, hospitalId: string): Promise<SpecialtySessionDto[]> {
+  return getJson(baseUrl, `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/specialty/sessions`, accessToken, tenantId);
+}
