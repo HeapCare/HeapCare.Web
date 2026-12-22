@@ -2,6 +2,7 @@ export const WORKSPACE_MODULE_SECTIONS = [
   "clinical",
   "admissions",
   "nursing",
+  "diagnostics-acute",
   "reception",
   "patient-registration",
   "overview",
@@ -34,7 +35,7 @@ export type WorkspaceNavigationGroup =
 const WORKSPACE_NAVIGATION_GROUP_SECTIONS: Record<WorkspaceNavigationGroup, readonly string[]> = {
   "my-work": ["overview"],
   "patient-journey": ["reception", "patient-registration", "appointment-management", "queue"],
-  "clinical-care": ["clinical", "admissions", "nursing"],
+  "clinical-care": ["clinical", "admissions", "nursing", "diagnostics-acute"],
   "hospital-operations": ["billing", "facilities", "vendors", "requisitions", "pharmacy"],
   administration: ["staff-management", "mrn-policy", "memberships", "roles", "audit", "governance"],
   platform: ["platform-tenants"]
@@ -76,6 +77,7 @@ const WORKSPACE_SECTION_TITLES: Record<string, string> = {
   "patient-registration": "Register a patient",
   admissions: "Admission decisions",
   nursing: "Nursing and MAR",
+  "diagnostics-acute": "Diagnostics & acute care",
   clinical: "Clinical worklist"
 };
 
