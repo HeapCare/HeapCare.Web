@@ -2,13 +2,16 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import {
   ApiError,
+  approveProcurementRequisition,
   cancelProcurementRequisition,
   createProcurementRequisition,
   listProcurementRequisitions,
+  rejectProcurementRequisition,
   submitProcurementRequisition,
   type ProcurementRequisition,
   type ProcurementRequisitionCreateInput
 } from "../../api/heapcare";
+import { ProcurementCompleteTabs, type ProcurementTab } from "./ProcurementCompleteTabs";
 
 interface Props {
   baseUrl: string;
@@ -18,6 +21,7 @@ interface Props {
   hospitalName: string;
   canRead: boolean;
   canManage: boolean;
+  permissions?: string[];
   isActive: boolean;
   onBusyChange?: (busy: boolean) => void;
 }
@@ -37,8 +41,16 @@ function errorMessage(error: unknown): string {
 }
 
 export function ProcurementRequisitionWorkspace({
-  baseUrl, accessToken, tenantId, hospitalId, hospitalName, canRead, canManage, isActive, onBusyChange
+  baseUrl, accessToken, tenantId, hospitalId, hospitalName, canRead, canManage, permissions = [], isActive, onBusyChange
 }: Props) {
+  const [activeTab, setActiveTab] = useState<ProcurementTab>("requisitions");
+  const canApproveRequisition = permissions.includes("procurement.requisition.approve");
+  const hasExtendedProcurement = permissions.some(p =>
+    p.startsWith("procurement.quotation.") ||
+    p.startsWith("procurement.purchase_order.") ||
+    p.startsWith("procurement.grn.") ||
+    p.startsWith("inventory.stock.")
+  );
   const [items, setItems] = useState<ProcurementRequisition[]>([]);
   const [status, setStatus] = useState("");
   const [page, setPage] = useState(1);
@@ -199,9 +211,41 @@ export function ProcurementRequisitionWorkspace({
         {canManage && <button type="button" onClick={openForm} disabled={saving || !isActive}>New requisition</button>}
       </div>
 
+      {hasExtendedProcurement && (
+        <div className="tab-strip" role="tablist" aria-label="Procurement and inventory sections">
+          {(canRead || canManage || canApproveRequisition) && (
+            <button type="button" role="tab" aria-selected={activeTab === "requisitions"} className={activeTab === "requisitions" ? "selected" : undefined} onClick={() => setActiveTab("requisitions")}>Requisitions</button>
+          )}
+          {permissions.some(p => p.startsWith("procurement.quotation.")) && (
+            <button type="button" role="tab" aria-selected={activeTab === "quotations"} className={activeTab === "quotations" ? "selected" : undefined} onClick={() => setActiveTab("quotations")}>Quotations</button>
+          )}
+          {permissions.some(p => p.startsWith("procurement.purchase_order.")) && (
+            <button type="button" role="tab" aria-selected={activeTab === "purchase-orders"} className={activeTab === "purchase-orders" ? "selected" : undefined} onClick={() => setActiveTab("purchase-orders")}>Purchase Orders</button>
+          )}
+          {permissions.some(p => p.startsWith("procurement.grn.")) && (
+            <button type="button" role="tab" aria-selected={activeTab === "grn"} className={activeTab === "grn" ? "selected" : undefined} onClick={() => setActiveTab("grn")}>Goods Receipt</button>
+          )}
+          {permissions.some(p => p.startsWith("inventory.stock.")) && (
+            <button type="button" role="tab" aria-selected={activeTab === "inventory"} className={activeTab === "inventory" ? "selected" : undefined} onClick={() => setActiveTab("inventory")}>Store Inventory</button>
+          )}
+        </div>
+      )}
+
       {notice && <p className="registration-success" role="status">{notice}</p>}
 
-      {formOpen && canManage && (
+      {activeTab !== "requisitions" && hasExtendedProcurement && (
+        <ProcurementCompleteTabs
+          activeTab={activeTab}
+          baseUrl={baseUrl}
+          accessToken={accessToken}
+          tenantId={tenantId}
+          hospitalId={hospitalId}
+          permissions={permissions}
+          isActive={isActive}
+        />
+      )}
+
+      {activeTab === "requisitions" && formOpen && canManage && (
         <form className="search-panel procurement-requisition-form" onSubmit={saveDraft}>
           <div className="procurement-requisition-grid">
             <div><label htmlFor="requisition-title">Title *</label><input id="requisition-title" value={title} maxLength={200} onChange={event => setTitle(event.target.value)} disabled={saving} /></div>
@@ -224,13 +268,13 @@ export function ProcurementRequisitionWorkspace({
         </form>
       )}
 
-      {canRead && (
+      {activeTab === "requisitions" && canRead && (
         <div className="search-panel procurement-requisition-list">
-          <div className="procurement-requisition-filter"><div><label htmlFor="requisition-status">Status</label><select id="requisition-status" value={status} onChange={event => { setStatus(event.target.value); setPage(1); }} disabled={loading}><option value="">All statuses</option><option value="Draft">Draft</option><option value="Submitted">Submitted</option><option value="Cancelled">Cancelled</option></select></div><button type="button" onClick={() => void refresh(1, status)} disabled={loading}>{loading ? "Loading…" : "Refresh"}</button></div>
+          <div className="procurement-requisition-filter"><div><label htmlFor="requisition-status">Status</label><select id="requisition-status" value={status} onChange={event => { setStatus(event.target.value); setPage(1); }} disabled={loading}><option value="">All statuses</option><option value="Draft">Draft</option><option value="PendingApproval">Pending approval</option><option value="Approved">Approved</option><option value="Rejected">Rejected</option><option value="Cancelled">Cancelled</option></select></div><button type="button" onClick={() => void refresh(1, status)} disabled={loading}>{loading ? "Loading…" : "Refresh"}</button></div>
           {loadError && <p className="inline-error" role="alert">{loadError}</p>}
           {hasLoaded && !loadError && <p className="result-count" role="status">{totalCount} requisition{totalCount === 1 ? "" : "s"} · page {page} of {Math.max(totalPages, 1)}</p>}
           {hasLoaded && !loadError && items.length === 0 && !loading && <p className="inline-status" role="status">No requisitions match this hospital and status.</p>}
-          {items.length > 0 && <div className="procurement-requisition-table-wrap"><table className="procurement-requisition-table"><thead><tr><th scope="col">Number</th><th scope="col">Title</th><th scope="col">Items</th><th scope="col">Status</th>{canManage && <th scope="col">Actions</th>}</tr></thead><tbody>{items.map(requisition => <tr key={requisition.id}><td data-label="Number">{requisition.requisitionNumber}</td><td data-label="Title"><strong>{requisition.title}</strong>{requisition.justification && <small>{requisition.justification}</small>}</td><td data-label="Items">{requisition.lines.map(line => `${line.description} (${line.quantity} ${line.unit})`).join(", ")}</td><td data-label="Status"><span className={requisition.status === "Submitted" ? "status-pill status-active" : "status-pill"}>{requisition.status}</span></td>{canManage && <td data-label="Actions">{requisition.status === "Draft" && <div className="procurement-requisition-actions"><button type="button" onClick={() => void submitDraft(requisition)} disabled={saving}>Submit</button><button type="button" className="secondary-action" onClick={() => { setCancelId(requisition.id); setCancelReason(""); }} disabled={saving}>Cancel</button>{cancelId === requisition.id && <form onSubmit={event => void cancelDraft(event, requisition)}><label htmlFor={`cancel-reason-${requisition.id}`}>Reason</label><input id={`cancel-reason-${requisition.id}`} value={cancelReason} maxLength={250} onChange={event => setCancelReason(event.target.value)} required /><button type="submit" disabled={saving || !cancelReason.trim()}>Confirm cancellation</button></form>}</div>}</td>}</tr>)}</tbody></table></div>}
+          {items.length > 0 && <div className="procurement-requisition-table-wrap"><table className="procurement-requisition-table"><thead><tr><th scope="col">Number</th><th scope="col">Title</th><th scope="col">Items</th><th scope="col">Status</th>{(canManage || canApproveRequisition) && <th scope="col">Actions</th>}</tr></thead><tbody>{items.map(requisition => <tr key={requisition.id}><td data-label="Number">{requisition.requisitionNumber}</td><td data-label="Title"><strong>{requisition.title}</strong>{requisition.justification && <small>{requisition.justification}</small>}</td><td data-label="Items">{requisition.lines.map(line => `${line.description} (${line.quantity} ${line.unit})`).join(", ")}</td><td data-label="Status"><span className={requisition.status === "Approved" || requisition.status === "Submitted" ? "status-pill status-active" : "status-pill"}>{requisition.status}</span></td>{(canManage || canApproveRequisition) && <td data-label="Actions">{requisition.status === "Draft" && canManage && <div className="procurement-requisition-actions"><button type="button" onClick={() => void submitDraft(requisition)} disabled={saving}>Submit</button><button type="button" className="secondary-action" onClick={() => { setCancelId(requisition.id); setCancelReason(""); }} disabled={saving}>Cancel</button>{cancelId === requisition.id && <form onSubmit={event => void cancelDraft(event, requisition)}><label htmlFor={`cancel-reason-${requisition.id}`}>Reason</label><input id={`cancel-reason-${requisition.id}`} value={cancelReason} maxLength={250} onChange={event => setCancelReason(event.target.value)} required /><button type="submit" disabled={saving || !cancelReason.trim()}>Confirm cancellation</button></form>}</div>}{requisition.status === "PendingApproval" && canApproveRequisition && <div className="procurement-requisition-actions"><button type="button" disabled={saving} onClick={() => void approveProcurementRequisition(baseUrl, accessToken, tenantId, hospitalId, requisition.id, "Approved").then(() => refresh(page, status), err => setNotice(errorMessage(err)))}>Approve</button><button type="button" className="secondary-action" disabled={saving} onClick={() => void rejectProcurementRequisition(baseUrl, accessToken, tenantId, hospitalId, requisition.id, "Rejected in review").then(() => refresh(page, status), err => setNotice(errorMessage(err)))}>Reject</button></div>}</td>}</tr>)}</tbody></table></div>}
           {totalPages > 1 && <div className="pagination"><button type="button" onClick={() => void refresh(page - 1, status)} disabled={loading || page <= 1}>Previous</button><span>Page {page} of {totalPages}</span><button type="button" onClick={() => void refresh(page + 1, status)} disabled={loading || page >= totalPages}>Next</button></div>}
         </div>
       )}

@@ -2819,3 +2819,319 @@ export function closePharmacyRecall(
     `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/pharmacy/recalls/${encodeURIComponent(recallId)}/close`,
     accessToken, tenantId, input);
 }
+
+export interface ProcurementQuotationLine {
+  id: string;
+  requisitionLineId: string | null;
+  itemCode: string | null;
+  description: string;
+  quantity: number;
+  unit: string;
+  unitRate: number;
+  taxPercent: number;
+  lineSubtotal: number;
+  lineTaxAmount: number;
+  lineTotal: number;
+  sortOrder: number;
+}
+
+export interface ProcurementQuotation {
+  id: string;
+  hospitalId: string;
+  requisitionId: string;
+  requisitionNumber: string;
+  vendorId: string;
+  vendorCode: string;
+  vendorName: string;
+  quotationNumber: string;
+  vendorQuoteReference: string | null;
+  validUntilDate: string;
+  deliveryLeadDays: number;
+  subtotalAmount: number;
+  taxAmount: number;
+  totalAmount: number;
+  isSelected: boolean;
+  selectionJustification: string | null;
+  lines: ProcurementQuotationLine[];
+}
+
+export interface ProcurementQuotationComparison {
+  hospitalId: string;
+  requisitionId: string;
+  requisitionNumber: string;
+  requisitionTitle: string;
+  requisitionStatus: string;
+  selectedQuotationId: string | null;
+  lowestTotalQuotationId: string | null;
+  fastestDeliveryQuotationId: string | null;
+  quotations: ProcurementQuotation[];
+}
+
+export interface PurchaseOrderLine {
+  id: string;
+  itemCode: string;
+  description: string;
+  unit: string;
+  orderedQuantity: number;
+  receivedQuantity: number;
+  acceptedQuantity: number;
+  rejectedQuantity: number;
+  remainingQuantity: number;
+  unitPrice: number;
+  taxPercent: number;
+  lineTotal: number;
+}
+
+export interface PurchaseOrder {
+  id: string;
+  hospitalId: string;
+  purchaseOrderNumber: string;
+  vendorId: string;
+  vendorCode: string;
+  vendorName: string;
+  requisitionId: string | null;
+  quotationId: string | null;
+  status: string;
+  expectedDeliveryDate: string | null;
+  subtotalAmount: number;
+  taxAmount: number;
+  totalAmount: number;
+  lines: PurchaseOrderLine[];
+}
+
+export interface GoodsReceipt {
+  id: string;
+  hospitalId: string;
+  grnNumber: string;
+  purchaseOrderId: string;
+  purchaseOrderNumber: string;
+  vendorId: string;
+  vendorName: string;
+  targetStoreCode: string;
+  supplierInvoiceOrChallanNumber: string;
+  inspectionStatus: string;
+  receivedAtUtc: string;
+}
+
+export interface InventoryStockLot {
+  id: string;
+  hospitalId: string;
+  storeCode: string;
+  departmentId: string | null;
+  itemCode: string;
+  description: string;
+  unit: string;
+  batchNumber: string | null;
+  serialNumber: string | null;
+  expiryDate: string | null;
+  quantityOnHand: number;
+  unitCost: number;
+  totalCost: number;
+}
+
+export interface StoreStockMovement {
+  id: string;
+  hospitalId: string;
+  stockLotId: string;
+  storeCode: string;
+  itemCode: string;
+  movementType: string;
+  quantityDelta: number;
+  balanceAfter: number;
+  totalCostDelta: number;
+  reason: string | null;
+  occurredAtUtc: string;
+}
+
+export interface InventoryValuationSummary {
+  hospitalId: string;
+  asOfDate: string;
+  totalQuantityOnHand: number;
+  totalValuationAmount: number;
+  isReconciled: boolean;
+}
+
+export function approveProcurementRequisition(
+  baseUrl: string, accessToken: string, tenantId: string, hospitalId: string, requisitionId: string, notes = ""
+): Promise<ProcurementRequisition> {
+  return postJson(baseUrl,
+    `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/procurement/requisitions/${encodeURIComponent(requisitionId)}/approve`,
+    accessToken, tenantId, { notes });
+}
+
+export function rejectProcurementRequisition(
+  baseUrl: string, accessToken: string, tenantId: string, hospitalId: string, requisitionId: string, reason: string
+): Promise<ProcurementRequisition> {
+  return postJson(baseUrl,
+    `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/procurement/requisitions/${encodeURIComponent(requisitionId)}/reject`,
+    accessToken, tenantId, { reason });
+}
+
+export function listProcurementQuotations(
+  baseUrl: string, accessToken: string, tenantId: string, hospitalId: string, requisitionId = ""
+): Promise<Page<ProcurementQuotation>> {
+  const params = new URLSearchParams({ page: "1", pageSize: "25" });
+  if (requisitionId.trim()) params.set("requisitionId", requisitionId.trim());
+  return getJson(baseUrl,
+    `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/procurement/quotations?${params.toString()}`,
+    accessToken, tenantId);
+}
+
+export function createProcurementQuotation(
+  baseUrl: string, accessToken: string, tenantId: string, hospitalId: string,
+  input: {
+    requisitionId: string;
+    vendorId: string;
+    vendorQuoteReference?: string | null;
+    validUntilDate: string;
+    deliveryLeadDays: number;
+    lines: { itemCode?: string | null; description: string; quantity: number; unit: string; unitRate: number; taxPercent: number }[];
+  }
+): Promise<ProcurementQuotation> {
+  return postJson(baseUrl,
+    `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/procurement/quotations`,
+    accessToken, tenantId, input);
+}
+
+export function compareProcurementQuotations(
+  baseUrl: string, accessToken: string, tenantId: string, hospitalId: string, requisitionId: string
+): Promise<ProcurementQuotationComparison> {
+  return getJson(baseUrl,
+    `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/procurement/requisitions/${encodeURIComponent(requisitionId)}/quotations/compare`,
+    accessToken, tenantId);
+}
+
+export function selectProcurementQuotationWinner(
+  baseUrl: string, accessToken: string, tenantId: string, hospitalId: string, quotationId: string, justification: string
+): Promise<ProcurementQuotation> {
+  return postJson(baseUrl,
+    `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/procurement/quotations/${encodeURIComponent(quotationId)}/select`,
+    accessToken, tenantId, { justification });
+}
+
+export function listPurchaseOrders(
+  baseUrl: string, accessToken: string, tenantId: string, hospitalId: string, status = ""
+): Promise<Page<PurchaseOrder>> {
+  const params = new URLSearchParams({ page: "1", pageSize: "25" });
+  if (status.trim()) params.set("status", status.trim());
+  return getJson(baseUrl,
+    `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/procurement/purchase-orders?${params.toString()}`,
+    accessToken, tenantId);
+}
+
+export function createPurchaseOrder(
+  baseUrl: string, accessToken: string, tenantId: string, hospitalId: string,
+  input: {
+    vendorId: string;
+    requisitionId?: string | null;
+    quotationId?: string | null;
+    expectedDeliveryDate?: string | null;
+    notes?: string | null;
+    lines?: { itemCode?: string | null; description: string; unit: string; orderedQuantity: number; unitPrice: number; taxPercent: number }[] | null;
+  }
+): Promise<PurchaseOrder> {
+  return postJson(baseUrl,
+    `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/procurement/purchase-orders`,
+    accessToken, tenantId, input);
+}
+
+export function submitPurchaseOrder(
+  baseUrl: string, accessToken: string, tenantId: string, hospitalId: string, purchaseOrderId: string
+): Promise<PurchaseOrder> {
+  return postJson(baseUrl,
+    `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/procurement/purchase-orders/${encodeURIComponent(purchaseOrderId)}/submit`,
+    accessToken, tenantId, {});
+}
+
+export function approvePurchaseOrder(
+  baseUrl: string, accessToken: string, tenantId: string, hospitalId: string, purchaseOrderId: string, notes = ""
+): Promise<PurchaseOrder> {
+  return postJson(baseUrl,
+    `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/procurement/purchase-orders/${encodeURIComponent(purchaseOrderId)}/approve`,
+    accessToken, tenantId, { notes });
+}
+
+export function listGoodsReceipts(
+  baseUrl: string, accessToken: string, tenantId: string, hospitalId: string
+): Promise<Page<GoodsReceipt>> {
+  return getJson(baseUrl,
+    `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/procurement/goods-receipts?page=1&pageSize=25`,
+    accessToken, tenantId);
+}
+
+export function createGoodsReceipt(
+  baseUrl: string, accessToken: string, tenantId: string, hospitalId: string,
+  input: {
+    purchaseOrderId: string;
+    targetStoreCode?: string;
+    supplierInvoiceOrChallanNumber: string;
+    inspectionStatus: string;
+    inspectionNotes?: string | null;
+    lines: {
+      purchaseOrderLineId: string;
+      receivedQuantity: number;
+      acceptedQuantity: number;
+      rejectedQuantity: number;
+      rejectionReason?: string | null;
+      batchNumber?: string | null;
+      expiryDate?: string | null;
+    }[];
+  }
+): Promise<GoodsReceipt> {
+  return postJson(baseUrl,
+    `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/procurement/goods-receipts`,
+    accessToken, tenantId, input);
+}
+
+export function listInventoryStockLots(
+  baseUrl: string, accessToken: string, tenantId: string, hospitalId: string, storeCode = ""
+): Promise<Page<InventoryStockLot>> {
+  const params = new URLSearchParams({ page: "1", pageSize: "25" });
+  if (storeCode.trim()) params.set("storeCode", storeCode.trim());
+  return getJson(baseUrl,
+    `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/inventory/lots?${params.toString()}`,
+    accessToken, tenantId);
+}
+
+export function listStoreStockMovements(
+  baseUrl: string, accessToken: string, tenantId: string, hospitalId: string
+): Promise<Page<StoreStockMovement>> {
+  return getJson(baseUrl,
+    `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/inventory/movements?page=1&pageSize=25`,
+    accessToken, tenantId);
+}
+
+export function transferStoreInventory(
+  baseUrl: string, accessToken: string, tenantId: string, hospitalId: string,
+  input: { sourceLotId: string; targetStoreCode: string; quantity: number; reason?: string | null }
+): Promise<{ transferReferenceId: string }> {
+  return postJson(baseUrl,
+    `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/inventory/transfers`,
+    accessToken, tenantId, input);
+}
+
+export function adjustStoreInventory(
+  baseUrl: string, accessToken: string, tenantId: string, hospitalId: string,
+  input: { stockLotId: string; quantityDelta: number; reason: string }
+): Promise<StoreStockMovement> {
+  return postJson(baseUrl,
+    `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/inventory/adjustments`,
+    accessToken, tenantId, input);
+}
+
+export function writeOffInventoryStock(
+  baseUrl: string, accessToken: string, tenantId: string, hospitalId: string,
+  input: { stockLotId: string; quantity: number; writeOffType: string; reason: string }
+): Promise<StoreStockMovement> {
+  return postJson(baseUrl,
+    `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/inventory/write-offs`,
+    accessToken, tenantId, input);
+}
+
+export function getInventoryValuationSummary(
+  baseUrl: string, accessToken: string, tenantId: string, hospitalId: string
+): Promise<InventoryValuationSummary> {
+  return getJson(baseUrl,
+    `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/inventory/valuation`,
+    accessToken, tenantId);
+}
