@@ -3135,3 +3135,224 @@ export function getInventoryValuationSummary(
     `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/inventory/valuation`,
     accessToken, tenantId);
 }
+
+export interface PatientBillingCharge {
+  id: string;
+  hospitalId: string;
+  departmentId: string;
+  patientId: string;
+  encounterType: string;
+  queueEntryId: string | null;
+  admissionId: string | null;
+  chargeCategory: string;
+  serviceItemId: string;
+  serviceCode: string;
+  description: string;
+  quantity: number;
+  unitPrice: number;
+  grossAmount: number;
+  discountAmount: number;
+  provisionalTaxRatePercent: number;
+  provisionalTaxAmount: number;
+  netAmount: number;
+  status: string;
+  postedInvoiceId: string | null;
+  capturedAtUtc: string;
+}
+
+export interface PatientAdvanceDeposit {
+  id: string;
+  hospitalId: string;
+  patientId: string;
+  currentBalance: number;
+  totalCollected: number;
+  totalApplied: number;
+  totalRefunded: number;
+  transactions: {
+    id: string;
+    transactionType: string;
+    amount: number;
+    balanceAfter: number;
+    paymentMethod: string | null;
+    receiptNumber: string;
+    occurredAtUtc: string;
+    notes: string | null;
+  }[];
+}
+
+export interface BillingRefundRequest {
+  id: string;
+  hospitalId: string;
+  departmentId: string;
+  invoiceId: string;
+  invoiceNumber: string;
+  patientId: string;
+  requestNumber: string;
+  documentType: string;
+  amount: number;
+  refundMethod: string | null;
+  reason: string;
+  status: string;
+  creditNoteNumber: string | null;
+  settlementReference: string | null;
+  requestedBySubject: string;
+  reviewedBySubject: string | null;
+  documentNotice: string;
+}
+
+export interface BillingReconciliationBatch {
+  id: string;
+  hospitalId: string;
+  departmentId: string | null;
+  batchNumber: string;
+  businessDate: string;
+  shiftLabel: string;
+  expectedCash: number;
+  expectedUpi: number;
+  expectedCard: number;
+  expectedBankTransfer: number;
+  expectedRefundsOut: number;
+  expectedNetTotal: number;
+  countedCash: number;
+  countedUpi: number;
+  countedCard: number;
+  countedBankTransfer: number;
+  countedNetTotal: number;
+  varianceAmount: number;
+  status: string;
+}
+
+export interface DepartmentBillingSummary {
+  hospitalId: string;
+  fromDate: string;
+  toDate: string;
+  totalInvoicedNet: number;
+  totalCollected: number;
+  totalRefunded: number;
+  departments: {
+    departmentId: string;
+    departmentName: string;
+    invoiceCount: number;
+    netInvoiced: number;
+    collectedAmount: number;
+    outstandingBalance: number;
+  }[];
+}
+
+export function listPatientBillingCharges(
+  baseUrl: string, accessToken: string, tenantId: string, hospitalId: string, status = ""
+): Promise<Page<PatientBillingCharge>> {
+  const params = new URLSearchParams({ page: "1", pageSize: "25" });
+  if (status.trim()) params.set("status", status.trim());
+  return getJson(baseUrl, `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/billing/charges?${params.toString()}`, accessToken, tenantId);
+}
+
+export function createPatientBillingCharge(
+  baseUrl: string, accessToken: string, tenantId: string, hospitalId: string,
+  input: {
+    departmentId: string;
+    patientId: string;
+    encounterType: string;
+    queueEntryId?: string | null;
+    admissionId?: string | null;
+    chargeCategory: string;
+    serviceItemId: string;
+    quantity: number;
+    discountAmount?: number;
+    estimatedTaxRatePercent?: number | null;
+  }
+): Promise<PatientBillingCharge> {
+  return postJson(baseUrl, `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/billing/charges`, accessToken, tenantId, input);
+}
+
+export function postChargesToInvoice(
+  baseUrl: string, accessToken: string, tenantId: string, hospitalId: string, chargeIds: string[]
+): Promise<{ id: string; invoiceNumber: string; netTotal: number }> {
+  return postJson(baseUrl, `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/billing/charges/post-to-invoice`, accessToken, tenantId, {
+    chargeIds,
+    createSupplementalIfVisitInvoiceExists: false
+  });
+}
+
+export function getPatientAdvanceDeposit(
+  baseUrl: string, accessToken: string, tenantId: string, hospitalId: string, patientId: string
+): Promise<PatientAdvanceDeposit> {
+  return getJson(baseUrl, `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/billing/patients/${encodeURIComponent(patientId)}/deposit`, accessToken, tenantId);
+}
+
+export function collectPatientAdvanceDeposit(
+  baseUrl: string, accessToken: string, tenantId: string, hospitalId: string, patientId: string,
+  input: { amount: number; method: string; reference?: string | null; notes?: string | null }
+): Promise<unknown> {
+  return postJson(baseUrl, `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/billing/patients/${encodeURIComponent(patientId)}/deposit/collect`, accessToken, tenantId, input);
+}
+
+export function allocatePatientAdvanceDeposit(
+  baseUrl: string, accessToken: string, tenantId: string, hospitalId: string, patientId: string,
+  input: { invoiceId: string; amount: number; notes?: string | null }
+): Promise<unknown> {
+  return postJson(baseUrl, `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/billing/patients/${encodeURIComponent(patientId)}/deposit/allocate`, accessToken, tenantId, input);
+}
+
+export function listBillingRefundRequests(
+  baseUrl: string, accessToken: string, tenantId: string, hospitalId: string, status = ""
+): Promise<Page<BillingRefundRequest>> {
+  const params = new URLSearchParams({ page: "1", pageSize: "25" });
+  if (status.trim()) params.set("status", status.trim());
+  return getJson(baseUrl, `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/billing/refund-requests?${params.toString()}`, accessToken, tenantId);
+}
+
+export function createBillingRefundRequest(
+  baseUrl: string, accessToken: string, tenantId: string, hospitalId: string, invoiceId: string,
+  input: { documentType: string; amount: number; refundMethod?: string | null; reason: string }
+): Promise<BillingRefundRequest> {
+  return postJson(baseUrl, `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/billing/invoices/${encodeURIComponent(invoiceId)}/refund-requests`, accessToken, tenantId, input);
+}
+
+export function reviewBillingRefundRequest(
+  baseUrl: string, accessToken: string, tenantId: string, hospitalId: string, requestId: string,
+  input: { approve: boolean; reviewNotes?: string | null }
+): Promise<BillingRefundRequest> {
+  return postJson(baseUrl, `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/billing/refund-requests/${encodeURIComponent(requestId)}/review`, accessToken, tenantId, input);
+}
+
+export function settleBillingRefundRequest(
+  baseUrl: string, accessToken: string, tenantId: string, hospitalId: string, requestId: string,
+  input: { settlementReference?: string | null }
+): Promise<BillingRefundRequest> {
+  return postJson(baseUrl, `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/billing/refund-requests/${encodeURIComponent(requestId)}/settle`, accessToken, tenantId, input);
+}
+
+export function listBillingReconciliations(
+  baseUrl: string, accessToken: string, tenantId: string, hospitalId: string
+): Promise<Page<BillingReconciliationBatch>> {
+  return getJson(baseUrl, `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/billing/reconciliations?page=1&pageSize=25`, accessToken, tenantId);
+}
+
+export function openBillingReconciliation(
+  baseUrl: string, accessToken: string, tenantId: string, hospitalId: string,
+  input: { businessDate: string; timeZoneId: string; shiftLabel: string; windowStartUtc: string; windowEndUtc: string; departmentId?: string | null }
+): Promise<BillingReconciliationBatch> {
+  return postJson(baseUrl, `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/billing/reconciliations`, accessToken, tenantId, input);
+}
+
+export function submitBillingReconciliation(
+  baseUrl: string, accessToken: string, tenantId: string, hospitalId: string, batchId: string,
+  input: { countedCash: number; countedUpi: number; countedCard: number; countedBankTransfer: number; varianceNotes?: string | null }
+): Promise<BillingReconciliationBatch> {
+  return postJson(baseUrl, `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/billing/reconciliations/${encodeURIComponent(batchId)}/submit`, accessToken, tenantId, input);
+}
+
+export function reviewBillingReconciliation(
+  baseUrl: string, accessToken: string, tenantId: string, hospitalId: string, batchId: string,
+  input: { approveAndClose: boolean; reviewNotes?: string | null }
+): Promise<BillingReconciliationBatch> {
+  return postJson(baseUrl, `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/billing/reconciliations/${encodeURIComponent(batchId)}/review`, accessToken, tenantId, input);
+}
+
+export function getDepartmentBillingSummary(
+  baseUrl: string, accessToken: string, tenantId: string, hospitalId: string, fromDate: string, toDate: string
+): Promise<DepartmentBillingSummary> {
+  const params = new URLSearchParams({ fromDate, toDate });
+  return getJson(baseUrl, `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/billing/reports/department-summary?${params.toString()}`, accessToken, tenantId);
+}
