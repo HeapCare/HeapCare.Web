@@ -3356,3 +3356,286 @@ export function getDepartmentBillingSummary(
   const params = new URLSearchParams({ fromDate, toDate });
   return getJson(baseUrl, `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/billing/reports/department-summary?${params.toString()}`, accessToken, tenantId);
 }
+
+// ---------------------------------------------------------------------------
+// M06 IPD Bed Lifecycle, Discharge & Cancellation
+// ---------------------------------------------------------------------------
+
+export interface BedOperationalStatusItem {
+  bedId: string;
+  hospitalId: string;
+  departmentId: string;
+  departmentName: string;
+  wardId: string;
+  wardName: string;
+  roomId: string;
+  roomName: string;
+  bedNumber: string;
+  operationalStatus: string;
+  reservationExpiresAtUtc: string | null;
+  reservedForPatientId: string | null;
+  statusReason: string | null;
+  activeAdmissionId: string | null;
+  activePatientId: string | null;
+}
+
+export interface WardOccupancySummaryItem {
+  wardId: string;
+  wardName: string;
+  departmentId: string;
+  departmentName: string;
+  totalBeds: number;
+  availableCount: number;
+  reservedCount: number;
+  occupiedCount: number;
+  cleaningCount: number;
+  blockedCount: number;
+  outOfServiceCount: number;
+}
+
+export interface WardOccupancySummaryResponse {
+  hospitalId: string;
+  wards: WardOccupancySummaryItem[];
+}
+
+export function getWardOccupancySummary(
+  baseUrl: string, accessToken: string, tenantId: string, hospitalId: string
+): Promise<WardOccupancySummaryResponse> {
+  return getJson(baseUrl, `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/inpatient/beds/occupancy`, accessToken, tenantId);
+}
+
+export function listOperationalBeds(
+  baseUrl: string, accessToken: string, tenantId: string, hospitalId: string, status?: string
+): Promise<{ items: BedOperationalStatusItem[] }> {
+  const q = status ? `?status=${encodeURIComponent(status)}` : "";
+  return getJson(baseUrl, `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/inpatient/beds/operational${q}`, accessToken, tenantId);
+}
+
+export function reserveInpatientBed(
+  baseUrl: string, accessToken: string, tenantId: string, hospitalId: string, bedId: string,
+  input: { patientId?: string | null; admissionRequestId?: string | null; holdMinutes?: number; reason: string }
+): Promise<BedOperationalStatusItem> {
+  return postJson(baseUrl, `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/inpatient/beds/${encodeURIComponent(bedId)}/reserve`, accessToken, tenantId, input);
+}
+
+export function releaseInpatientBedReservation(
+  baseUrl: string, accessToken: string, tenantId: string, hospitalId: string, bedId: string, reason: string
+): Promise<BedOperationalStatusItem> {
+  return postJson(baseUrl, `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/inpatient/beds/${encodeURIComponent(bedId)}/release-reservation`, accessToken, tenantId, { reason });
+}
+
+export function completeInpatientBedCleaning(
+  baseUrl: string, accessToken: string, tenantId: string, hospitalId: string, bedId: string, reason: string
+): Promise<BedOperationalStatusItem> {
+  return postJson(baseUrl, `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/inpatient/beds/${encodeURIComponent(bedId)}/complete-cleaning`, accessToken, tenantId, { reason });
+}
+
+export function blockInpatientBed(
+  baseUrl: string, accessToken: string, tenantId: string, hospitalId: string, bedId: string, reason: string
+): Promise<BedOperationalStatusItem> {
+  return postJson(baseUrl, `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/inpatient/beds/${encodeURIComponent(bedId)}/block`, accessToken, tenantId, { reason });
+}
+
+export function unblockInpatientBed(
+  baseUrl: string, accessToken: string, tenantId: string, hospitalId: string, bedId: string, reason: string
+): Promise<BedOperationalStatusItem> {
+  return postJson(baseUrl, `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/inpatient/beds/${encodeURIComponent(bedId)}/unblock`, accessToken, tenantId, { reason });
+}
+
+export function markInpatientBedOutOfService(
+  baseUrl: string, accessToken: string, tenantId: string, hospitalId: string, bedId: string, reason: string
+): Promise<BedOperationalStatusItem> {
+  return postJson(baseUrl, `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/inpatient/beds/${encodeURIComponent(bedId)}/out-of-service`, accessToken, tenantId, { reason });
+}
+
+export function returnInpatientBedToService(
+  baseUrl: string, accessToken: string, tenantId: string, hospitalId: string, bedId: string, reason: string
+): Promise<BedOperationalStatusItem> {
+  return postJson(baseUrl, `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/inpatient/beds/${encodeURIComponent(bedId)}/return-to-service`, accessToken, tenantId, { reason });
+}
+
+export function cancelInpatientAdmission(
+  baseUrl: string, accessToken: string, tenantId: string, hospitalId: string, admissionId: string, reason: string
+): Promise<unknown> {
+  return postJson(baseUrl, `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/ipd/admissions/${encodeURIComponent(admissionId)}/cancel`, accessToken, tenantId, { reason });
+}
+
+export function dischargeInpatientAdmission(
+  baseUrl: string, accessToken: string, tenantId: string, hospitalId: string, admissionId: string,
+  input: { disposition: string; summary: string }
+): Promise<unknown> {
+  return postJson(baseUrl, `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/ipd/admissions/${encodeURIComponent(admissionId)}/discharge`, accessToken, tenantId, input);
+}
+
+// ---------------------------------------------------------------------------
+// M08 Patient Chart Longitudinal History
+// ---------------------------------------------------------------------------
+
+export interface PatientAllergyDto {
+  id: string;
+  hospitalId: string;
+  patientId: string;
+  substance: string;
+  category: string;
+  reaction: string | null;
+  severity: string;
+  criticality: string;
+  status: string;
+  verifiedAtUtc: string | null;
+}
+
+export interface PatientProblemDto {
+  id: string;
+  hospitalId: string;
+  patientId: string;
+  narrativeDescription: string;
+  verificationStatus: string;
+  terminologyGovernanceStatus: string;
+  clinicalStatus: string;
+  onsetNotes: string | null;
+}
+
+export interface PatientMedicationHistoryDto {
+  id: string;
+  hospitalId: string;
+  patientId: string;
+  sourceKind: string;
+  medicationName: string;
+  dose: string | null;
+  route: string | null;
+  frequency: string | null;
+  reconciliationStatus: string;
+  reconciliationNotes: string | null;
+}
+
+export interface PatientLongitudinalChartDto {
+  hospitalId: string;
+  patientId: string;
+  adr022TerminologyGateNotice: string;
+  allergies: PatientAllergyDto[];
+  problems: PatientProblemDto[];
+  medicationHistory: PatientMedicationHistoryDto[];
+  admissions: Array<{ admissionId: string; status: string; admittedAtUtc: string; dischargedAtUtc: string | null }>;
+  vitals: Array<{ recordedAtUtc: string; temperatureC: number | null; systolicBp: number | null; diastolicBp: number | null; heartRateBpm: number | null; spO2Percent: number | null }>;
+}
+
+export function getPatientLongitudinalChart(
+  baseUrl: string, accessToken: string, tenantId: string, hospitalId: string, patientId: string, category?: string
+): Promise<PatientLongitudinalChartDto> {
+  const q = category ? `?category=${encodeURIComponent(category)}` : "";
+  return getJson(baseUrl, `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/clinical/patients/${encodeURIComponent(patientId)}/chart${q}`, accessToken, tenantId);
+}
+
+export function createPatientAllergy(
+  baseUrl: string, accessToken: string, tenantId: string, hospitalId: string, patientId: string,
+  input: { substance: string; category: string; reaction?: string; severity: string; criticality: string; verifyNow: boolean }
+): Promise<PatientAllergyDto> {
+  return postJson(baseUrl, `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/clinical/patients/${encodeURIComponent(patientId)}/chart/allergies`, accessToken, tenantId, input);
+}
+
+export function createPatientProblem(
+  baseUrl: string, accessToken: string, tenantId: string, hospitalId: string, patientId: string,
+  input: { narrativeDescription: string; verificationStatus: string; terminologyGovernanceStatus: string; onsetNotes?: string }
+): Promise<PatientProblemDto> {
+  return postJson(baseUrl, `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/clinical/patients/${encodeURIComponent(patientId)}/chart/problems`, accessToken, tenantId, input);
+}
+
+export function createPatientMedicationHistory(
+  baseUrl: string, accessToken: string, tenantId: string, hospitalId: string, patientId: string,
+  input: { sourceKind: string; medicationName: string; dose?: string; route?: string; frequency?: string; reconciliationStatus: string; reconciliationNotes?: string }
+): Promise<PatientMedicationHistoryDto> {
+  return postJson(baseUrl, `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/clinical/patients/${encodeURIComponent(patientId)}/chart/medications`, accessToken, tenantId, input);
+}
+
+// ---------------------------------------------------------------------------
+// M09 Nursing Management & MAR
+// ---------------------------------------------------------------------------
+
+export interface NursingCensusItem {
+  admissionId: string;
+  patientId: string;
+  departmentId: string | null;
+  wardId: string | null;
+  roomId: string | null;
+  bedId: string | null;
+  admittedAtUtc: string;
+}
+
+export interface NursingWorkspaceDto {
+  hospitalId: string;
+  admissionId: string;
+  patientId: string;
+  assessments: Array<{ id: string; assessmentType: string; shiftName: string; painScore: number | null; fallRiskLevel: string; acuityLevel: string; consciousnessLevel: string; notes: string | null; createdAtUtc: string }>;
+  carePlans: Array<{ id: string; problemFocus: string; goalSummary: string; plannedInterventions: string; status: string }>;
+  tasks: Array<{ id: string; title: string; category: string; priority: string; status: string; escalationReason: string | null; dueAtUtc: string }>;
+  flowsheets: Array<{ id: string; recordedAtUtc: string; temperatureC: number | null; systolicBp: number | null; diastolicBp: number | null; heartRateBpm: number | null; spO2Percent: number | null; intakeMl: number | null; outputMl: number | null; notes: string | null }>;
+  handovers: Array<{ id: string; fromShift: string; toShift: string; situation: string; background: string; assessment: string; recommendation: string; acknowledgedAtUtc: string | null }>;
+  marEntries: Array<{ id: string; orderReference: string; medicationName: string; dose: string; route: string; scheduledSlot: string; status: string; identityConfirmed: boolean; exceptionReason: string | null; notes: string | null }>;
+}
+
+export function listNursingCensus(
+  baseUrl: string, accessToken: string, tenantId: string, hospitalId: string
+): Promise<{ items: NursingCensusItem[] }> {
+  return getJson(baseUrl, `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/nursing/census`, accessToken, tenantId);
+}
+
+export function getNursingWorkspace(
+  baseUrl: string, accessToken: string, tenantId: string, hospitalId: string, admissionId: string
+): Promise<NursingWorkspaceDto> {
+  return getJson(baseUrl, `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/nursing/admissions/${encodeURIComponent(admissionId)}/workspace`, accessToken, tenantId);
+}
+
+export function createNursingAssessment(
+  baseUrl: string, accessToken: string, tenantId: string, hospitalId: string, admissionId: string,
+  input: { assessmentType: string; shiftName: string; painScore?: number | null; fallRiskLevel: string; earlyWarningScore?: number | null; acuityLevel: string; consciousnessLevel: string; notes?: string | null; hasPressureInjuryRisk: boolean; pressureInjuryNotes?: string | null }
+): Promise<unknown> {
+  return postJson(baseUrl, `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/nursing/admissions/${encodeURIComponent(admissionId)}/assessments`, accessToken, tenantId, input);
+}
+
+export function createNursingCarePlan(
+  baseUrl: string, accessToken: string, tenantId: string, hospitalId: string, admissionId: string,
+  input: { problemFocus: string; goalSummary: string; plannedInterventions: string }
+): Promise<unknown> {
+  return postJson(baseUrl, `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/nursing/admissions/${encodeURIComponent(admissionId)}/care-plans`, accessToken, tenantId, input);
+}
+
+export function createNursingTask(
+  baseUrl: string, accessToken: string, tenantId: string, hospitalId: string, admissionId: string,
+  input: { carePlanId?: string | null; title: string; category: string; priority: string; scheduledAtUtc: string; dueAtUtc: string; assignedToSubject?: string | null }
+): Promise<unknown> {
+  return postJson(baseUrl, `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/nursing/admissions/${encodeURIComponent(admissionId)}/tasks`, accessToken, tenantId, input);
+}
+
+export function transitionNursingTask(
+  baseUrl: string, accessToken: string, tenantId: string, hospitalId: string, admissionId: string, taskId: string,
+  input: { status: string; reason?: string | null }
+): Promise<unknown> {
+  return postJson(baseUrl, `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/nursing/admissions/${encodeURIComponent(admissionId)}/tasks/${encodeURIComponent(taskId)}/transition`, accessToken, tenantId, input);
+}
+
+export function createNursingFlowsheet(
+  baseUrl: string, accessToken: string, tenantId: string, hospitalId: string, admissionId: string,
+  input: { recordedAtUtc: string; temperatureC?: number | null; systolicBp?: number | null; diastolicBp?: number | null; heartRateBpm?: number | null; respiratoryRate?: number | null; spO2Percent?: number | null; painScore?: number | null; intakeMl?: number | null; outputMl?: number | null; notes?: string | null; isEscalated: boolean; escalationNotes?: string | null }
+): Promise<unknown> {
+  return postJson(baseUrl, `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/nursing/admissions/${encodeURIComponent(admissionId)}/flowsheets`, accessToken, tenantId, input);
+}
+
+export function createNursingShiftHandover(
+  baseUrl: string, accessToken: string, tenantId: string, hospitalId: string, admissionId: string,
+  input: { fromShift: string; toShift: string; situation: string; background: string; assessment: string; recommendation: string }
+): Promise<unknown> {
+  return postJson(baseUrl, `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/nursing/admissions/${encodeURIComponent(admissionId)}/handovers`, accessToken, tenantId, input);
+}
+
+export function acknowledgeNursingShiftHandover(
+  baseUrl: string, accessToken: string, tenantId: string, hospitalId: string, admissionId: string, handoverId: string, notes?: string
+): Promise<unknown> {
+  return postJson(baseUrl, `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/nursing/admissions/${encodeURIComponent(admissionId)}/handovers/${encodeURIComponent(handoverId)}/acknowledge`, accessToken, tenantId, { notes: notes ?? null });
+}
+
+export function recordNursingMar(
+  baseUrl: string, accessToken: string, tenantId: string, hospitalId: string, admissionId: string,
+  input: { prescriptionId?: string | null; prescriptionItemId?: string | null; orderReference: string; medicationName: string; dose: string; route: string; scheduledSlot: string; administeredAtUtc: string; status: string; isPrn: boolean; isHighAlert: boolean; identityConfirmed: boolean; doubleCheckActorSubject?: string | null; exceptionReason?: string | null; notes?: string | null }
+): Promise<unknown> {
+  return postJson(baseUrl, `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/nursing/admissions/${encodeURIComponent(admissionId)}/mar`, accessToken, tenantId, input);
+}
