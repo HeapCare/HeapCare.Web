@@ -25,6 +25,7 @@ import { ProcurementVendorWorkspace } from "../features/procurement/ProcurementV
 import { ProcurementRequisitionWorkspace } from "../features/procurement/ProcurementRequisitionWorkspace";
 import { PharmacyWorkspace } from "../features/pharmacy/PharmacyWorkspace";
 import { AuditEventWorkspace } from "../features/audit/AuditEventWorkspace";
+import { GovernanceAndFacilityOpsWorkspace } from "../features/governance/GovernanceAndFacilityOpsWorkspace";
 import { PatientIdentifierPolicyManagement } from "../features/reception/PatientIdentifierPolicyManagement";
 import { getTodayBusinessDate } from "../utils/businessDate";
 import { TenantMembershipManagement } from "../features/memberships/TenantMembershipManagement";
@@ -659,6 +660,11 @@ function Workspace() {
   const canAccessIdentifierPolicy = canReadIdentifierPolicy || canManageIdentifierPolicy;
   const canReadAudit = hasTenantScopedPermission(selectedContext?.roleAssignments, "audit.read") ||
     hasLegacyTenantScopedPermission(selectedContext?.permissions, selectedContext?.scopes, "audit.read");
+  const canAccessGovernance =
+    hasPermission("platform.entitlement.read") ||
+    hasPermission("security.breakglass.manage") ||
+    hasPermission("privacy.dsr.manage") ||
+    hasPermission("facility.inspection.manage");
   const canManageMemberships = hasPermission("membership.manage");
   const canManageRoleDefinitions = canManageMemberships &&
     selectedContext?.scopes.some(scope => scope.scopeType === "Tenant") === true;
@@ -697,6 +703,7 @@ function Workspace() {
     canManageMemberships ? "memberships" : "",
     canManageRoleDefinitions ? "roles" : "",
     canReadAudit ? "audit" : "",
+    canAccessGovernance ? "governance" : "",
     isPlatformOperator ? "platform-tenants" : ""
   ].filter(Boolean).join("|");
   const defaultActiveSection = resolveDefaultWorkspaceSection(isPlatformOperator ? "PlatformOperator" : selectedContext?.role ?? "", allowedSectionKey ? allowedSectionKey.split("|") : [], effectiveContextPermissions);
@@ -1394,7 +1401,7 @@ function Workspace() {
             {canAccessPharmacy && <Link className={activeSection === "pharmacy" ? "selected" : undefined} aria-current={activeSection === "pharmacy" ? "location" : undefined} to="/pharmacy#pharmacy">Pharmacy operations</Link>}
           </div>
         </div>}
-        {(canReadAudit || canReadStaff || canManageStaff || (canAccessIdentifierPolicy && !!selectedHospitalId) || canManageMemberships || canManageRoleDefinitions) && <div className="nav-group">
+        {(canReadAudit || canAccessGovernance || canReadStaff || canManageStaff || (canAccessIdentifierPolicy && !!selectedHospitalId) || canManageMemberships || canManageRoleDefinitions) && <div className="nav-group">
           <button type="button" id="nav-administration" className="nav-group-label nav-group-toggle" aria-controls="nav-administration-links" aria-expanded={isNavigationGroupOpen("administration")} onClick={() => setNavigationGroupOpen("administration", !isNavigationGroupOpen("administration"))}>Administration</button>
           <div className="nav-group-links" id="nav-administration-links" hidden={!isNavigationGroupOpen("administration")}>
             {(canReadStaff || canManageStaff) && <Link className={activeSection === "staff-management" ? "selected" : undefined} aria-current={activeSection === "staff-management" ? "location" : undefined} to="/staff-management#staff-management">Staff and providers</Link>}
@@ -1402,6 +1409,7 @@ function Workspace() {
             {canManageMemberships && <Link className={activeSection === "memberships" ? "selected" : undefined} aria-current={activeSection === "memberships" ? "location" : undefined} to="/memberships#memberships">Team access</Link>}
             {canManageRoleDefinitions && <Link className={activeSection === "roles" ? "selected" : undefined} aria-current={activeSection === "roles" ? "location" : undefined} to="/roles#roles">Roles and permissions</Link>}
             {canReadAudit && <Link className={activeSection === "audit" ? "selected" : undefined} aria-current={activeSection === "audit" ? "location" : undefined} to="/audit#audit">Audit and compliance</Link>}
+            {canAccessGovernance && <Link className={activeSection === "governance" ? "selected" : undefined} aria-current={activeSection === "governance" ? "location" : undefined} to="/governance#governance">Governance and privacy</Link>}
           </div>
         </div>}
         {isPlatformOperator && <div className="nav-group">
@@ -1822,6 +1830,16 @@ function Workspace() {
         {canAccessNursing && selectedTenantId && selectedHospitalId && user && apiBaseUrl && <div className="workspace-route" hidden={activeSection !== "nursing"}>
           <NursingMarWorkspace
             key={`nursing:${selectedTenantId}:${selectedHospitalId}`}
+            baseUrl={apiBaseUrl}
+            accessToken={user.access_token}
+            tenantId={selectedTenantId}
+            hospitalId={selectedHospitalId}
+            permissions={effectiveContextPermissions}
+          />
+        </div>}
+        {canAccessGovernance && selectedTenantId && user && apiBaseUrl && <div className="workspace-route" hidden={activeSection !== "governance"}>
+          <GovernanceAndFacilityOpsWorkspace
+            key={`gov:${selectedTenantId}:${selectedHospitalId}`}
             baseUrl={apiBaseUrl}
             accessToken={user.access_token}
             tenantId={selectedTenantId}
