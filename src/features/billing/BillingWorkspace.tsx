@@ -1,6 +1,7 @@
 import { useCallback,useEffect,useRef,useState } from "react";
 import type { FormEvent } from "react";
 import { ActionPrerequisiteHint } from "../../components/ActionPrerequisiteHint";
+import { BillingRevenueCyclePanels } from "./BillingRevenueCyclePanels";
 import { formatDateTimeInTimeZone } from "../../utils/dateTime";
 import { resolveBillingHandoffEntry, type BillingHandoffTarget } from "./billingHandoff";
 import {
@@ -696,5 +697,16 @@ export function BillingWorkspace({baseUrl,accessToken,tenantId,hospitalId,hospit
           ? <p className="helper-text">No collection report is loaded for {businessDate}. Load the report to view this date’s collections.</p>
           : null}
     </div>}
+    {permissions.some(p => p === "billing.charge.manage" || p === "billing.deposit.read" || p === "billing.refund.read" || p === "billing.reconciliation.read") && (
+      <BillingRevenueCyclePanels
+        baseUrl={baseUrl}
+        accessToken={accessToken}
+        tenantId={tenantId}
+        hospitalId={hospitalId}
+        departmentId={departmentId}
+        businessDate={businessDate}
+        permissions={permissions}
+      />
+    )}
   </section>;
 }
