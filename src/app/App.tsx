@@ -635,7 +635,13 @@ function Workspace() {
   const canReadAssetServiceHistory = hasPermission("asset.service.read");
   const canReadVendors = hasPermission("procurement.vendor.read");
   const canManageVendors = hasPermission("procurement.vendor.manage");
-  const canReadRequisitions = hasPermission("procurement.requisition.read");
+  const canReadRequisitions =
+    hasPermission("procurement.requisition.read") ||
+    hasPermission("procurement.requisition.approve") ||
+    hasPermission("procurement.quotation.read") ||
+    hasPermission("procurement.purchase_order.read") ||
+    hasPermission("procurement.grn.read") ||
+    hasPermission("inventory.stock.read");
   const canManageRequisitions = hasPermission("procurement.requisition.manage");
   const canAccessPharmacy =
     hasPermission("pharmacy.prescription.read") ||
@@ -1603,8 +1609,9 @@ function Workspace() {
           tenantId={selectedTenantId}
           hospitalId={selectedHospital.id}
           hospitalName={selectedHospital.name}
-          canRead={canReadRequisitions}
+          canRead={hasPermission("procurement.requisition.read")}
           canManage={canManageRequisitions}
+          permissions={effectiveContextPermissions}
           isActive={activeSection === "requisitions"}
           onBusyChange={setProcurementBusy}
         /></div>}
