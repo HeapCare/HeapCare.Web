@@ -2423,3 +2423,399 @@ export function createHospital(baseUrl: string, accessToken: string, tenantId: s
 export function createDepartment(baseUrl: string, accessToken: string, tenantId: string, hospitalId: string, name: string, code: string | null): Promise<Department> {
   return postJson(baseUrl, `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/departments`, accessToken, tenantId, { name, code });
 }
+
+export interface PharmacyHandoffLineItem {
+  id: string;
+  medicationCatalogueItemId: string;
+  medicationCode: string;
+  medicationDisplayName: string;
+  genericName: string;
+  brandName: string | null;
+  dosageForm: string;
+  strength: string;
+  dose: string;
+  route: string;
+  frequency: string;
+  durationDays: number;
+  prescribedQuantity: number;
+  dispensedQuantity: number;
+  reversedQuantity: number;
+  returnedQuantity: number;
+  reservedQuantity: number;
+  remainingQuantity: number;
+  instructions: string | null;
+  sortOrder: number;
+}
+
+export interface PharmacyHandoffQueueItem {
+  handoffId: string;
+  prescriptionId: string;
+  hospitalId: string;
+  departmentId: string;
+  patientId: string;
+  encounterId: string;
+  prescriptionNumber: string;
+  prescriptionStatus: string;
+  eventType: string;
+  handoffStatus: string;
+  createdAtUtc: string;
+  signedAtUtc: string | null;
+  validUntilUtc: string | null;
+  acknowledgedAtUtc: string | null;
+  rejectionReason: string | null;
+  cancelledAtUtc: string | null;
+  cancellationReason: string | null;
+  fulfillmentStatus: string;
+  openInterventionCount: number;
+  items: PharmacyHandoffLineItem[];
+  pharmacyHandoffs: PrescriptionPharmacyHandoff[];
+}
+
+export interface PharmacyStockLot {
+  id: string;
+  hospitalId: string;
+  medicationCatalogueItemId: string;
+  medicationCode: string;
+  medicationDisplayName: string;
+  genericName: string;
+  dosageForm: string;
+  strength: string;
+  batchNumber: string;
+  expiryDate: string;
+  quantityOnHand: number;
+  reservedQuantity: number;
+  availableQuantity: number;
+  unitCost: number;
+  vendorReference: string | null;
+  vendorId: string | null;
+  grnReference: string | null;
+  status: string;
+  isRecalled: boolean;
+  recallId: string | null;
+  recallReason: string | null;
+  quarantineReason: string | null;
+  receivedAtUtc: string;
+}
+
+export interface PharmacyStockLotCreateInput {
+  medicationCatalogueItemId: string;
+  batchNumber: string;
+  expiryDate: string;
+  quantity: number;
+  unitCost: number;
+  vendorReference?: string | null;
+  grnReference?: string | null;
+}
+
+export interface PharmacyStockMovement {
+  id: string;
+  hospitalId: string;
+  stockLotId: string;
+  medicationCatalogueItemId: string;
+  movementType: string;
+  quantityDelta: number;
+  reservedDelta: number;
+  balanceOnHandAfter: number;
+  balanceReservedAfter: number;
+  referenceType: string | null;
+  referenceId: string | null;
+  reason: string | null;
+  occurredAtUtc: string;
+}
+
+export interface PharmacyIntervention {
+  id: string;
+  hospitalId: string;
+  prescriptionId: string;
+  prescriptionItemId: string | null;
+  reasonCode: string;
+  severity: string;
+  clarificationStatus: string;
+  clinicalNote: string;
+  resolutionNote: string | null;
+  recordedAtUtc: string;
+  resolvedAtUtc: string | null;
+}
+
+export interface PharmacyInterventionCreateInput {
+  prescriptionItemId?: string | null;
+  reasonCode: string;
+  severity: string;
+  clinicalNote: string;
+  clarificationRequested?: boolean;
+}
+
+export interface PharmacyDispenseAllocation {
+  id: string;
+  stockLotId: string;
+  batchNumber: string;
+  expiryDate: string;
+  quantityAllocated: number;
+  quantityReturned: number;
+  unitCost: number;
+  stockReservationId: string | null;
+}
+
+export interface PharmacyDispenseItem {
+  id: string;
+  prescriptionItemId: string;
+  prescribedMedicationCatalogueItemId: string;
+  dispensedMedicationCatalogueItemId: string;
+  dispensedMedicationCode: string;
+  dispensedMedicationDisplayName: string;
+  quantityDispensed: number;
+  quantityReturned: number;
+  quantityReversed: number;
+  isSubstitution: boolean;
+  substitutionReason: string | null;
+  substitutionApprovedBy: string | null;
+  interventionId: string | null;
+  allocations: PharmacyDispenseAllocation[];
+}
+
+export interface PharmacyDispense {
+  id: string;
+  hospitalId: string;
+  departmentId: string;
+  patientId: string;
+  prescriptionId: string;
+  prescriptionNumber: string;
+  dispenseNumber: string;
+  status: string;
+  isPartial: boolean;
+  dispensedAtUtc: string;
+  notes: string | null;
+  items: PharmacyDispenseItem[];
+}
+
+export interface PharmacyDispenseLineInput {
+  prescriptionItemId: string;
+  quantity: number;
+  substituteMedicationCatalogueItemId?: string | null;
+  substitutionReason?: string | null;
+  substitutionApprovedBy?: string | null;
+  interventionId?: string | null;
+  preferredStockLotId?: string | null;
+}
+
+export interface PharmacyDispenseCreateInput {
+  lines: PharmacyDispenseLineInput[];
+  idempotencyKey?: string | null;
+  notes?: string | null;
+}
+
+export interface PharmacyDispenseReturn {
+  id: string;
+  hospitalId: string;
+  dispenseId: string;
+  prescriptionId: string;
+  returnNumber: string;
+  returnMode: string;
+  reason: string;
+  processedAtUtc: string;
+}
+
+export interface PharmacyDispenseReturnCreateInput {
+  returnMode: string;
+  reason: string;
+  items: {
+    dispenseAllocationId: string;
+    quantity: number;
+    disposition: string;
+    conditionNote?: string | null;
+  }[];
+}
+
+export interface PharmacyBatchRecall {
+  id: string;
+  hospitalId: string;
+  medicationCatalogueItemId: string | null;
+  medicationCode: string | null;
+  medicationDisplayName: string | null;
+  batchNumber: string;
+  recallNumber: string;
+  reason: string;
+  regulatoryReference: string | null;
+  status: string;
+  lotsQuarantinedCount: number;
+  unitsQuarantined: number;
+  initiatedAtUtc: string;
+  closedAtUtc: string | null;
+  closureNotes: string | null;
+}
+
+export interface PharmacyRecallAffectedDispense {
+  dispenseId: string;
+  dispenseNumber: string;
+  dispensedAtUtc: string;
+  prescriptionId: string;
+  prescriptionNumber: string;
+  patientId: string;
+  departmentId: string;
+  stockLotId: string;
+  batchNumber: string;
+  medicationCatalogueItemId: string;
+  medicationCode: string;
+  medicationDisplayName: string;
+  quantityAllocated: number;
+  quantityReturned: number;
+  netQuantityWithPatient: number;
+}
+
+export function listPharmacyHandoffs(
+  baseUrl: string, accessToken: string, tenantId: string, hospitalId: string,
+  status = "", search = "", page = 1, pageSize = 25
+): Promise<Page<PharmacyHandoffQueueItem>> {
+  const params = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
+  if (status.trim()) params.set("status", status.trim());
+  if (search.trim()) params.set("search", search.trim());
+  return getJson(baseUrl,
+    `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/pharmacy/handoffs?${params.toString()}`,
+    accessToken, tenantId);
+}
+
+export function listPharmacyStockLots(
+  baseUrl: string, accessToken: string, tenantId: string, hospitalId: string,
+  options: { status?: string; search?: string; includeDepleted?: boolean; expiringSoonOnly?: boolean; page?: number; pageSize?: number } = {}
+): Promise<Page<PharmacyStockLot>> {
+  const params = new URLSearchParams({
+    page: String(options.page ?? 1),
+    pageSize: String(options.pageSize ?? 25),
+    includeDepleted: String(Boolean(options.includeDepleted)),
+    expiringSoonOnly: String(Boolean(options.expiringSoonOnly))
+  });
+  if (options.status?.trim()) params.set("status", options.status.trim());
+  if (options.search?.trim()) params.set("search", options.search.trim());
+  return getJson(baseUrl,
+    `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/pharmacy/inventory/lots?${params.toString()}`,
+    accessToken, tenantId);
+}
+
+export function receivePharmacyStockLot(
+  baseUrl: string, accessToken: string, tenantId: string, hospitalId: string, input: PharmacyStockLotCreateInput
+): Promise<PharmacyStockLot> {
+  return postJson(baseUrl,
+    `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/pharmacy/inventory/lots`,
+    accessToken, tenantId, input);
+}
+
+export function recordPharmacyLotWastage(
+  baseUrl: string, accessToken: string, tenantId: string, hospitalId: string, lotId: string,
+  input: { quantity: number; reason: string }
+): Promise<PharmacyStockLot> {
+  return postJson(baseUrl,
+    `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/pharmacy/inventory/lots/${encodeURIComponent(lotId)}/wastage`,
+    accessToken, tenantId, input);
+}
+
+export function quarantinePharmacyStockLot(
+  baseUrl: string, accessToken: string, tenantId: string, hospitalId: string, lotId: string,
+  input: { quarantine: boolean; reason: string }
+): Promise<PharmacyStockLot> {
+  return postJson(baseUrl,
+    `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/pharmacy/inventory/lots/${encodeURIComponent(lotId)}/quarantine`,
+    accessToken, tenantId, input);
+}
+
+export function listPharmacyStockMovements(
+  baseUrl: string, accessToken: string, tenantId: string, hospitalId: string,
+  page = 1, pageSize = 25
+): Promise<Page<PharmacyStockMovement>> {
+  const params = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
+  return getJson(baseUrl,
+    `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/pharmacy/inventory/movements?${params.toString()}`,
+    accessToken, tenantId);
+}
+
+export function listPharmacyInterventions(
+  baseUrl: string, accessToken: string, tenantId: string, hospitalId: string, prescriptionId: string
+): Promise<PharmacyIntervention[]> {
+  return getJson(baseUrl,
+    `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/pharmacy/prescriptions/${encodeURIComponent(prescriptionId)}/interventions`,
+    accessToken, tenantId);
+}
+
+export function createPharmacyIntervention(
+  baseUrl: string, accessToken: string, tenantId: string, hospitalId: string, prescriptionId: string,
+  input: PharmacyInterventionCreateInput
+): Promise<PharmacyIntervention> {
+  return postJson(baseUrl,
+    `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/pharmacy/prescriptions/${encodeURIComponent(prescriptionId)}/interventions`,
+    accessToken, tenantId, input);
+}
+
+export function resolvePharmacyIntervention(
+  baseUrl: string, accessToken: string, tenantId: string, hospitalId: string, prescriptionId: string,
+  interventionId: string, input: { status: string; resolutionNote: string }
+): Promise<PharmacyIntervention> {
+  return postJson(baseUrl,
+    `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/pharmacy/prescriptions/${encodeURIComponent(prescriptionId)}/interventions/${encodeURIComponent(interventionId)}/resolve`,
+    accessToken, tenantId, input);
+}
+
+export function createPharmacyDispense(
+  baseUrl: string, accessToken: string, tenantId: string, hospitalId: string, prescriptionId: string,
+  input: PharmacyDispenseCreateInput
+): Promise<PharmacyDispense> {
+  return postJson(baseUrl,
+    `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/pharmacy/prescriptions/${encodeURIComponent(prescriptionId)}/dispenses`,
+    accessToken, tenantId, input);
+}
+
+export function listPharmacyDispenses(
+  baseUrl: string, accessToken: string, tenantId: string, hospitalId: string,
+  status = "", search = "", page = 1, pageSize = 25
+): Promise<Page<PharmacyDispense>> {
+  const params = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
+  if (status.trim()) params.set("status", status.trim());
+  if (search.trim()) params.set("search", search.trim());
+  return getJson(baseUrl,
+    `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/pharmacy/dispenses?${params.toString()}`,
+    accessToken, tenantId);
+}
+
+export function createPharmacyDispenseReturn(
+  baseUrl: string, accessToken: string, tenantId: string, hospitalId: string, dispenseId: string,
+  input: PharmacyDispenseReturnCreateInput
+): Promise<PharmacyDispenseReturn> {
+  return postJson(baseUrl,
+    `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/pharmacy/dispenses/${encodeURIComponent(dispenseId)}/returns`,
+    accessToken, tenantId, input);
+}
+
+export function listPharmacyRecalls(
+  baseUrl: string, accessToken: string, tenantId: string, hospitalId: string,
+  status = "", page = 1, pageSize = 25
+): Promise<Page<PharmacyBatchRecall>> {
+  const params = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
+  if (status.trim()) params.set("status", status.trim());
+  return getJson(baseUrl,
+    `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/pharmacy/recalls?${params.toString()}`,
+    accessToken, tenantId);
+}
+
+export function initiatePharmacyRecall(
+  baseUrl: string, accessToken: string, tenantId: string, hospitalId: string,
+  input: { medicationCatalogueItemId?: string | null; batchNumber: string; reason: string; regulatoryReference?: string | null }
+): Promise<PharmacyBatchRecall> {
+  return postJson(baseUrl,
+    `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/pharmacy/recalls`,
+    accessToken, tenantId, input);
+}
+
+export function getPharmacyRecallAffectedDispenses(
+  baseUrl: string, accessToken: string, tenantId: string, hospitalId: string, recallId: string
+): Promise<PharmacyRecallAffectedDispense[]> {
+  return getJson(baseUrl,
+    `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/pharmacy/recalls/${encodeURIComponent(recallId)}/affected-dispenses`,
+    accessToken, tenantId);
+}
+
+export function closePharmacyRecall(
+  baseUrl: string, accessToken: string, tenantId: string, hospitalId: string, recallId: string,
+  input: { closureNotes: string }
+): Promise<PharmacyBatchRecall> {
+  return postJson(baseUrl,
+    `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/pharmacy/recalls/${encodeURIComponent(recallId)}/close`,
+    accessToken, tenantId, input);
+}

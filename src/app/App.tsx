@@ -22,6 +22,7 @@ import { InpatientAdmissionDesk } from "../features/inpatient/InpatientAdmission
 import { FacilityManagement } from "../features/facilities/FacilityManagement";
 import { ProcurementVendorWorkspace } from "../features/procurement/ProcurementVendorWorkspace";
 import { ProcurementRequisitionWorkspace } from "../features/procurement/ProcurementRequisitionWorkspace";
+import { PharmacyWorkspace } from "../features/pharmacy/PharmacyWorkspace";
 import { AuditEventWorkspace } from "../features/audit/AuditEventWorkspace";
 import { PatientIdentifierPolicyManagement } from "../features/reception/PatientIdentifierPolicyManagement";
 import { getTodayBusinessDate } from "../utils/businessDate";
@@ -636,6 +637,14 @@ function Workspace() {
   const canManageVendors = hasPermission("procurement.vendor.manage");
   const canReadRequisitions = hasPermission("procurement.requisition.read");
   const canManageRequisitions = hasPermission("procurement.requisition.manage");
+  const canAccessPharmacy =
+    hasPermission("pharmacy.prescription.read") ||
+    hasPermission("pharmacy.prescription.manage") ||
+    hasPermission("pharmacy.dispense.manage") ||
+    hasPermission("pharmacy.inventory.read") ||
+    hasPermission("pharmacy.inventory.manage") ||
+    hasPermission("pharmacy.return.manage") ||
+    hasPermission("pharmacy.recall.manage");
   const canRecordAssetServiceHistory = hasPermission("asset.service.record");
   const canReadIdentifierPolicy = hasPermission("patient.identifier.policy.read");
   const canManageIdentifierPolicy = hasPermission("patient.identifier.policy.manage");
@@ -674,6 +683,7 @@ function Workspace() {
     canReadFacilities ? "facilities" : "",
     canReadVendors || canManageVendors ? "vendors" : "",
     canReadRequisitions || canManageRequisitions ? "requisitions" : "",
+    canAccessPharmacy ? "pharmacy" : "",
     canAccessIdentifierPolicy && selectedHospitalId ? "mrn-policy" : "",
     canManageMemberships ? "memberships" : "",
     canManageRoleDefinitions ? "roles" : "",
@@ -1364,13 +1374,14 @@ function Workspace() {
             {canReadInpatientRequests && <Link className={activeSection === "admissions" ? "selected" : undefined} aria-current={activeSection === "admissions" ? "location" : undefined} to="/admissions#admissions">Admission decisions</Link>}
           </div>
         </div>}
-        {(canReadBilling || canReadFacilities || canReadVendors || canManageVendors || canReadRequisitions || canManageRequisitions) && <div className="nav-group">
+        {(canReadBilling || canReadFacilities || canReadVendors || canManageVendors || canReadRequisitions || canManageRequisitions || canAccessPharmacy) && <div className="nav-group">
           <button type="button" id="nav-hospital-operations" className="nav-group-label nav-group-toggle" aria-controls="nav-hospital-operations-links" aria-expanded={isNavigationGroupOpen("hospital-operations")} onClick={() => setNavigationGroupOpen("hospital-operations", !isNavigationGroupOpen("hospital-operations"))}>Hospital operations</button>
           <div className="nav-group-links" id="nav-hospital-operations-links" hidden={!isNavigationGroupOpen("hospital-operations")}>
             {canReadBilling && <Link className={activeSection === "billing" ? "selected" : undefined} aria-current={activeSection === "billing" ? "location" : undefined} to="/billing#billing">Billing and payments</Link>}
             {canReadFacilities && <Link className={activeSection === "facilities" ? "selected" : undefined} aria-current={activeSection === "facilities" ? "location" : undefined} to="/facilities#facilities">Facility and beds</Link>}
             {(canReadVendors || canManageVendors) && <Link className={activeSection === "vendors" ? "selected" : undefined} aria-current={activeSection === "vendors" ? "location" : undefined} to="/vendors#vendors">Procurement vendors</Link>}
             {(canReadRequisitions || canManageRequisitions) && <Link className={activeSection === "requisitions" ? "selected" : undefined} aria-current={activeSection === "requisitions" ? "location" : undefined} to="/requisitions#requisitions">Requisition drafts</Link>}
+            {canAccessPharmacy && <Link className={activeSection === "pharmacy" ? "selected" : undefined} aria-current={activeSection === "pharmacy" ? "location" : undefined} to="/pharmacy#pharmacy">Pharmacy operations</Link>}
           </div>
         </div>}
         {(canReadAudit || canReadStaff || canManageStaff || (canAccessIdentifierPolicy && !!selectedHospitalId) || canManageMemberships || canManageRoleDefinitions) && <div className="nav-group">
@@ -1595,6 +1606,18 @@ function Workspace() {
           canRead={canReadRequisitions}
           canManage={canManageRequisitions}
           isActive={activeSection === "requisitions"}
+          onBusyChange={setProcurementBusy}
+        /></div>}
+
+        {canAccessPharmacy && selectedHospital && selectedTenantId && user && apiBaseUrl && <div className="workspace-route" hidden={activeSection !== "pharmacy"}><PharmacyWorkspace
+          key={`${selectedTenantId}:${selectedHospital.id}`}
+          baseUrl={apiBaseUrl}
+          accessToken={user.access_token}
+          tenantId={selectedTenantId}
+          hospitalId={selectedHospital.id}
+          hospitalName={selectedHospital.name}
+          permissions={effectiveContextPermissions}
+          isActive={activeSection === "pharmacy"}
           onBusyChange={setProcurementBusy}
         /></div>}
 
