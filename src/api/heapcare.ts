@@ -3790,3 +3790,33 @@ export function listIcuStays(baseUrl: string, accessToken: string, tenantId: str
 export function listSpecialtySessions(baseUrl: string, accessToken: string, tenantId: string, hospitalId: string): Promise<SpecialtySessionDto[]> {
   return getJson(baseUrl, `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/specialty/sessions`, accessToken, tenantId);
 }
+
+// ---------------------------------------------------------------------------
+// Wave 3: Finance, Quality, Safety, Legal, Analytics, SLA, Templates, Commercial
+// ---------------------------------------------------------------------------
+
+export interface InsuranceClaimDto { id: string; payerName: string; schemeType: string; status: string; claimedAmount: number; approvedAmount: number | null; }
+export interface GlJournalEntryDto { id: string; journalNumber: string; accountCode: string; debitAmount: number; creditAmount: number; narration: string; }
+export interface QualityIndicatorDto { id: string; standardCode: string; indicatorName: string; compliancePercent: number; }
+export interface SafetyEventDto { id: string; category: string; severity: string; description: string; status: string; }
+export interface HospitalKpiSummaryDto { registeredPatients: number; activeAdmissions: number; openLabOrders: number; pendingInsuranceClaims: number; openSafetyEvents: number; }
+export interface DocumentTemplateDto { id: string; templateCode: string; title: string; locale: string; versionNumber: number; isPublished: boolean; }
+
+export function listInsuranceClaims(baseUrl: string, accessToken: string, tenantId: string, hospitalId: string): Promise<InsuranceClaimDto[]> {
+  return getJson(baseUrl, `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/insurance/claims`, accessToken, tenantId);
+}
+export function listGlJournals(baseUrl: string, accessToken: string, tenantId: string, hospitalId: string): Promise<GlJournalEntryDto[]> {
+  return getJson(baseUrl, `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/accounting/journals`, accessToken, tenantId);
+}
+export function listQualityIndicators(baseUrl: string, accessToken: string, tenantId: string, hospitalId: string): Promise<QualityIndicatorDto[]> {
+  return getJson(baseUrl, `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/quality/indicators`, accessToken, tenantId);
+}
+export function listSafetyEvents(baseUrl: string, accessToken: string, tenantId: string, hospitalId: string): Promise<SafetyEventDto[]> {
+  return getJson(baseUrl, `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/safety/events`, accessToken, tenantId);
+}
+export function getHospitalKpis(baseUrl: string, accessToken: string, tenantId: string, hospitalId: string): Promise<HospitalKpiSummaryDto> {
+  return getJson(baseUrl, `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/analytics/kpis`, accessToken, tenantId);
+}
+export function listDocumentTemplates(baseUrl: string, accessToken: string, tenantId: string): Promise<DocumentTemplateDto[]> {
+  return getJson(baseUrl, "/api/v1/platform-ops/templates", accessToken, tenantId);
+}
