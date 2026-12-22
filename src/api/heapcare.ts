@@ -3820,3 +3820,20 @@ export function getHospitalKpis(baseUrl: string, accessToken: string, tenantId: 
 export function listDocumentTemplates(baseUrl: string, accessToken: string, tenantId: string): Promise<DocumentTemplateDto[]> {
   return getJson(baseUrl, "/api/v1/platform-ops/templates", accessToken, tenantId);
 }
+
+// ---------------------------------------------------------------------------
+// Wave 4: Ecosystem, Interop & Gated Capabilities (M03/M04/M22-M25/M30/M38/M39)
+// ---------------------------------------------------------------------------
+
+export interface WaitlistEntryDto { id: string; patientId: string; departmentId: string; preferredDate: string; priority: string; status: string; }
+
+export function listAppointmentWaitlist(baseUrl: string, accessToken: string, tenantId: string, hospitalId: string): Promise<WaitlistEntryDto[]> {
+  return getJson(baseUrl, `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/appointments/waitlist`, accessToken, tenantId);
+}
+
+export function queueInteropMessage(
+  baseUrl: string, accessToken: string, tenantId: string, hospitalId: string,
+  input: { standard: string; direction: string; resourceType: string; externalRef: string }
+): Promise<{ id: string; standard: string; status: string }> {
+  return postJson(baseUrl, `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/interoperability/messages`, accessToken, tenantId, input);
+}

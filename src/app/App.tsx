@@ -26,6 +26,7 @@ import { ProcurementVendorWorkspace } from "../features/procurement/ProcurementV
 import { ProcurementRequisitionWorkspace } from "../features/procurement/ProcurementRequisitionWorkspace";
 import { PharmacyWorkspace } from "../features/pharmacy/PharmacyWorkspace";
 import { Wave3OperationsWorkspace } from "../features/wave3/Wave3OperationsWorkspace";
+import { Wave4EcosystemWorkspace } from "../features/wave4/Wave4EcosystemWorkspace";
 import { AuditEventWorkspace } from "../features/audit/AuditEventWorkspace";
 import { GovernanceAndFacilityOpsWorkspace } from "../features/governance/GovernanceAndFacilityOpsWorkspace";
 import { PatientIdentifierPolicyManagement } from "../features/reception/PatientIdentifierPolicyManagement";
@@ -682,6 +683,11 @@ function Workspace() {
     hasPermission("safety.incident.manage") ||
     hasPermission("analytics.kpi.read") ||
     hasPermission("document.template.manage");
+  const canAccessEcosystem =
+    hasPermission("appointment.waitlist.manage") ||
+    hasPermission("interop.exchange.manage") ||
+    hasPermission("telemedicine.session.manage") ||
+    hasPermission("crm.communication.manage");
   const canManageMemberships = hasPermission("membership.manage");
   const canManageRoleDefinitions = canManageMemberships &&
     selectedContext?.scopes.some(scope => scope.scopeType === "Tenant") === true;
@@ -718,6 +724,7 @@ function Workspace() {
     canReadRequisitions || canManageRequisitions ? "requisitions" : "",
     canAccessPharmacy ? "pharmacy" : "",
     canAccessEnterpriseOps ? "enterprise-ops" : "",
+    canAccessEcosystem ? "ecosystem-interop" : "",
     canAccessIdentifierPolicy && selectedHospitalId ? "mrn-policy" : "",
     canManageMemberships ? "memberships" : "",
     canManageRoleDefinitions ? "roles" : "",
@@ -1420,6 +1427,7 @@ function Workspace() {
             {(canReadRequisitions || canManageRequisitions) && <Link className={activeSection === "requisitions" ? "selected" : undefined} aria-current={activeSection === "requisitions" ? "location" : undefined} to="/requisitions#requisitions">Requisition drafts</Link>}
             {canAccessPharmacy && <Link className={activeSection === "pharmacy" ? "selected" : undefined} aria-current={activeSection === "pharmacy" ? "location" : undefined} to="/pharmacy#pharmacy">Pharmacy operations</Link>}
             {canAccessEnterpriseOps && <Link className={activeSection === "enterprise-ops" ? "selected" : undefined} aria-current={activeSection === "enterprise-ops" ? "location" : undefined} to="/enterprise-ops#enterprise-ops">Finance, quality &amp; analytics</Link>}
+            {canAccessEcosystem && <Link className={activeSection === "ecosystem-interop" ? "selected" : undefined} aria-current={activeSection === "ecosystem-interop" ? "location" : undefined} to="/ecosystem-interop#ecosystem-interop">Ecosystem &amp; interoperability</Link>}
           </div>
         </div>}
         {(canReadAudit || canAccessGovernance || canReadStaff || canManageStaff || (canAccessIdentifierPolicy && !!selectedHospitalId) || canManageMemberships || canManageRoleDefinitions) && <div className="nav-group">
@@ -1861,6 +1869,16 @@ function Workspace() {
         {canAccessNursing && selectedTenantId && selectedHospitalId && user && apiBaseUrl && <div className="workspace-route" hidden={activeSection !== "nursing"}>
           <NursingMarWorkspace
             key={`nursing:${selectedTenantId}:${selectedHospitalId}`}
+            baseUrl={apiBaseUrl}
+            accessToken={user.access_token}
+            tenantId={selectedTenantId}
+            hospitalId={selectedHospitalId}
+            permissions={effectiveContextPermissions}
+          />
+        </div>}
+        {canAccessEcosystem && selectedTenantId && selectedHospitalId && user && apiBaseUrl && <div className="workspace-route" hidden={activeSection !== "ecosystem-interop"}>
+          <Wave4EcosystemWorkspace
+            key={`w4:${selectedTenantId}:${selectedHospitalId}`}
             baseUrl={apiBaseUrl}
             accessToken={user.access_token}
             tenantId={selectedTenantId}
