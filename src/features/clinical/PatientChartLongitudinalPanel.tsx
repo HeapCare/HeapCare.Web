@@ -3,8 +3,11 @@ import {
   createPatientAllergy,
   createPatientMedicationHistory,
   createPatientProblem,
+  createStructuredDiagnosis,
   getPatientLongitudinalChart,
-  type PatientLongitudinalChartDto
+  listStructuredDiagnoses,
+  type PatientLongitudinalChartDto,
+  type StructuredDiagnosisDto
 } from "../../api/heapcare";
 
 interface PatientChartLongitudinalPanelProps {
@@ -23,10 +26,14 @@ export function PatientChartLongitudinalPanel({
   const canManage = permissions.includes("clinical.chart.manage");
 
   const [chart, setChart] = useState<PatientLongitudinalChartDto | null>(null);
+  const [diagnoses, setDiagnoses] = useState<StructuredDiagnosisDto[]>([]);
   const [categoryFilter, setCategoryFilter] = useState<string>("");
   const [allergySubstance, setAllergySubstance] = useState("");
   const [allergyReaction, setAllergyReaction] = useState("");
   const [problemNarrative, setProblemNarrative] = useState("");
+  const [diagSystem, setDiagSystem] = useState("ICD-10");
+  const [diagCode, setDiagCode] = useState("");
+  const [diagTerm, setDiagTerm] = useState("");
   const [medName, setMedName] = useState("");
   const [medDose, setMedDose] = useState("");
   const [busy, setBusy] = useState(false);
@@ -36,10 +43,14 @@ export function PatientChartLongitudinalPanel({
   useEffect(() => {
     if (!canRead || !hospitalId || !patientId) return;
     let active = true;
-    getPatientLongitudinalChart(baseUrl, accessToken, tenantId, hospitalId, patientId, categoryFilter || undefined)
-      .then(data => {
+    Promise.all([
+      getPatientLongitudinalChart(baseUrl, accessToken, tenantId, hospitalId, patientId, categoryFilter || undefined),
+      listStructuredDiagnoses(baseUrl, accessToken, tenantId, hospitalId, patientId)
+    ])
+      .then(([data, dx]) => {
         if (!active) return;
         setChart(data);
+        setDiagnoses(dx);
         setError("");
       })
       .catch(err => {
@@ -187,6 +198,26 @@ export function PatientChartLongitudinalPanel({
                 <input aria-label="Home medication name" placeholder="Medication name" value={medName} onChange={e => setMedName(e.target.value)} disabled={busy} />
                 <input aria-label="Home medication dose" placeholder="Dose (e.g., 500mg)" value={medDose} onChange={e => setMedDose(e.target.value)} disabled={busy} />
                 <button type="submit" disabled={busy || !medName.trim()}>Record medication</button>
+              </form>
+            )}
+          </article>
+
+          <article className="panel">
+            <h5>Structured diagnoses — ICD-10 / SNOMED-CT ({diagnoses.length})</h5>
+            <ul>
+              {diagnoses.map(d => (
+                <li key={d.id}><strong>{d.terminologySystem} {d.code}</strong>: {d.displayTerm} ({d.diagnosisRole} · {d.clinicalStatus})</li>
+              ))}
+            </ul>
+            {canManage && (
+              <form onSubmit={async e => { e.preventDefault(); if (!diagCode.trim() || !diagTerm.trim() || busy) return; setBusy(true); try { await createStructuredDiagnosis(baseUrl, accessToken, tenantId, hospitalId, patientId, { terminologySystem: diagSystem, code: diagCode.trim(), displayTerm: diagTerm.trim(), diagnosisRole: "Primary", clinicalStatus: "Confirmed" }); setDiagCode(""); setDiagTerm(""); setReloadKey(k => k + 1); } finally { setBusy(false); } }}>
+                <select aria-label="Terminology system" value={diagSystem} onChange={e => setDiagSystem(e.target.value)} disabled={busy}>
+                  <option value="ICD-10">ICD-10</option>
+                  <option value="SNOMED-CT">SNOMED-CT</option>
+                </select>
+                <input aria-label="Diagnosis code" placeholder="Code (e.g., J18.9)" value={diagCode} onChange={e => setDiagCode(e.target.value)} disabled={busy} />
+                <input aria-label="Diagnosis display term" placeholder="Display term" value={diagTerm} onChange={e => setDiagTerm(e.target.value)} disabled={busy} />
+                <button type="submit" disabled={busy || !diagCode.trim() || !diagTerm.trim()}>Sign diagnosis</button>
               </form>
             )}
           </article>
