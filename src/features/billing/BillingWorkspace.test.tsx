@@ -411,7 +411,8 @@ describe("BillingWorkspace automatic visit loading", () => {
     expect(await screen.findByRole("heading", { name: operationalInvoice.invoiceNumber })).toBeInTheDocument();
     expect(screen.getByText("Akola General Hospital")).toBeInTheDocument();
     expect(screen.getByText("Consultation")).toBeInTheDocument();
-    expect(screen.getByText(/DEMO — NOT A TAX INVOICE/)).toBeInTheDocument();
+    expect(screen.getByText("Hospital billing invoice")).toBeInTheDocument();
+    expect(screen.queryByText(/DEMO|NOT A TAX INVOICE/i)).not.toBeInTheDocument();
     expect(screen.queryByText(operationalInvoice.patientId)).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Print invoice" }));
@@ -464,7 +465,8 @@ describe("BillingWorkspace automatic visit loading", () => {
     fireEvent.click(await screen.findByRole("button", { name: "View receipt" }));
 
     expect(await screen.findByText(operationalReceipt.receiptNumber)).toBeInTheDocument();
-    expect(screen.getAllByText(/DEMO — NOT A TAX INVOICE/).length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByText("Payment receipt for recorded settlement")).toBeInTheDocument();
+    expect(screen.queryByText(/DEMO|NOT A TAX INVOICE/i)).not.toBeInTheDocument();
     expect(screen.getByText("Reconciliation reference: TXN-REF-01")).toBeInTheDocument();
     expect(screen.queryByText(operationalReceipt.patientId)).not.toBeInTheDocument();
 
