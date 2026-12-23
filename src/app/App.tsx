@@ -1451,7 +1451,10 @@ function Workspace() {
         </div>}
         {!isClinicalWorkspace && !canReadInpatientRequests && !canAccessNursing && !canReadPatients && !canManageAppointments && !canReadQueue && !canReadBilling && !canRegisterPatients && !canReadFacilities && !canReadVendors && !canManageVendors && !canReadRequisitions && !canManageRequisitions && !canAccessIdentifierPolicy && !canReadAppointments && !canPublishAvailability && !canReadStaff && !canManageStaff && !canViewOverview && !canManageMemberships && !canManageRoleDefinitions && !canReadAudit && !isPlatformOperator && <span className="inline-status">No workspace modules are assigned to this membership.</span>}
       </nav>
-      <footer>Secure by design<br/><small>{isPlatformOperator && activeSection==="platform-tenants" ? "Platform control plane" : "Tenant-scoped access"}</small></footer>
+      <footer>
+        {user && <button type="button" onClick={() => setChangePasswordOpen(open => !open)} style={{ marginBottom: "0.5rem", width: "100%" }}>Change password</button>}
+        Secure by design<br/><small>{isPlatformOperator && activeSection==="platform-tenants" ? "Platform control plane" : "Tenant-scoped access"}</small>
+      </footer>
     </aside>
     <main className="content" id="workspace-main" tabIndex={-1}>
       <header>
@@ -1459,7 +1462,6 @@ function Workspace() {
         <div className="session">
           {sessionLoading ? "Checking session…" : user ?
             <><span>{String(user.profile.name ?? user.profile.preferred_username ?? "Signed-in user")}</span>
-            <button type="button" onClick={() => setChangePasswordOpen(open => !open)}>Change password</button>
             <button onClick={() => userManager?.signoutRedirect()}>{translate(locale, "session.signOut")}</button></> :
             <button disabled={!isAuthenticationConfigured} onClick={() => userManager?.signinRedirect()}>{translate(locale, "session.signIn")}</button>}
           <LocaleSelector />
