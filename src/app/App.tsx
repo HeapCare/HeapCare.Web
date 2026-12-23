@@ -33,6 +33,7 @@ import { PatientIdentifierPolicyManagement } from "../features/reception/Patient
 import { getTodayBusinessDate } from "../utils/businessDate";
 import { TenantMembershipManagement } from "../features/memberships/TenantMembershipManagement";
 import { TenantRoleManagement } from "../features/memberships/TenantRoleManagement";
+import { ChangePasswordPanel } from "../features/account/ChangePasswordPanel";
 import { InvitationAcceptance } from "../features/memberships/InvitationAcceptance";
 import { PlatformTenantManagement } from "../features/platform/PlatformTenantManagement";
 import { PlatformOnboarding } from "../features/platform/PlatformOnboarding";
@@ -131,6 +132,7 @@ function Workspace() {
   const [locale] = useLocale();
   const [user,setUser] = useState<User|null>(null);
   const [sessionLoading,setSessionLoading] = useState(true);
+  const [changePasswordOpen,setChangePasswordOpen] = useState(false);
   const [authError,setAuthError] = useState("");
   const [contexts,setContexts] = useState<UserTenantContext[]>([]);
   const [contextsLoading,setContextsLoading] = useState(false);
@@ -1449,7 +1451,10 @@ function Workspace() {
         </div>}
         {!isClinicalWorkspace && !canReadInpatientRequests && !canAccessNursing && !canReadPatients && !canManageAppointments && !canReadQueue && !canReadBilling && !canRegisterPatients && !canReadFacilities && !canReadVendors && !canManageVendors && !canReadRequisitions && !canManageRequisitions && !canAccessIdentifierPolicy && !canReadAppointments && !canPublishAvailability && !canReadStaff && !canManageStaff && !canViewOverview && !canManageMemberships && !canManageRoleDefinitions && !canReadAudit && !isPlatformOperator && <span className="inline-status">No workspace modules are assigned to this membership.</span>}
       </nav>
-      <footer>Secure by design<br/><small>{isPlatformOperator && activeSection==="platform-tenants" ? "Platform control plane" : "Tenant-scoped access"}</small></footer>
+      <footer>
+        {user && <button type="button" onClick={() => setChangePasswordOpen(open => !open)} style={{ marginBottom: "0.5rem", width: "100%" }}>Change password</button>}
+        Secure by design<br/><small>{isPlatformOperator && activeSection==="platform-tenants" ? "Platform control plane" : "Tenant-scoped access"}</small>
+      </footer>
     </aside>
     <main className="content" id="workspace-main" tabIndex={-1}>
       <header>
@@ -1462,6 +1467,13 @@ function Workspace() {
           <LocaleSelector />
         </div>
       </header>
+      {changePasswordOpen && user && apiBaseUrl && (
+        <ChangePasswordPanel
+          baseUrl={apiBaseUrl}
+          accessToken={user.access_token}
+          onClose={() => setChangePasswordOpen(false)}
+        />
+      )}
 
       {authError && <div className="notice" role="alert">{authError}</div>}
       {platformOperatorError && <div className="notice" role="status">{platformOperatorError}</div>}

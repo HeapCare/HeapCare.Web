@@ -3863,3 +3863,35 @@ export function createStructuredDiagnosis(
 ): Promise<StructuredDiagnosisDto> {
   return postJson(baseUrl, `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/clinical/patients/${encodeURIComponent(patientId)}/chart/diagnoses`, accessToken, tenantId, input);
 }
+
+export async function changeOwnPassword(
+  baseUrl: string,
+  accessToken: string,
+  input: { currentPassword: string; newPassword: string; confirmPassword: string }
+): Promise<{ outcome: string; description?: string }> {
+  if (!baseUrl.trim()) throw new Error("The HeapCare API URL is not configured.");
+  if (!accessToken.trim()) throw new ApiError(401);
+
+  const response = await fetch(endpoint(baseUrl, "/api/v1/me/password"), {
+    method: "POST",
+    headers: {
+      Accept: "application/json",
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${accessToken}`
+    },
+    body: JSON.stringify(input)
+  });
+
+  if (!response.ok) {
+    let message = `Password update failed (${response.status}).`;
+    try {
+      const problem = (await response.json()) as { detail?: string; title?: string };
+      message = problem.detail || problem.title || message;
+    } catch {
+      // Keep fallback message
+    }
+    throw new Error(message);
+  }
+
+  return (await response.json()) as { outcome: string; description?: string };
+}
