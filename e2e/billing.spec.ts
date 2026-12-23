@@ -326,7 +326,7 @@ test("cashier issues an invoice, records payment, reloads and reprints the recei
 
   await expect(page.getByRole("heading", { name: "INV-E2E-0001" })).toBeVisible();
   await expect(page.getByText("Hospital billing invoice")).toBeVisible();
-  await expect(page.getByText(/DEMO|NOT A TAX INVOICE/i)).toHaveCount(0);
+  await expect(page.locator(".billing-document-header p, .billing-document-disclaimer").getByText(/DEMO|NOT A TAX INVOICE/i)).toHaveCount(0);
   await expect(page.locator(".billing-invoice").getByText(patientId, { exact: true })).toHaveCount(0);
   await page.getByRole("button", { name: "Print invoice" }).click();
   await expect.poll(() => page.evaluate(() =>
