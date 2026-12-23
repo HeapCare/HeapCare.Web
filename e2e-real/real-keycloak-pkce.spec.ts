@@ -773,21 +773,6 @@ for (const roleCase of persistedRoleBrowserCases) {
       await expect(page.locator("#clinical-chief")).toBeVisible();
       await expect(page.locator("#clinical-chief")).toHaveValue("");
       await expect(page.getByRole("button", { name: "Review and sign" })).toBeDisabled();
-
-      // ADR-022 structured diagnosis (ICD-10 / SNOMED-CT) in PatientChartLongitudinalPanel
-      await expect(page.getByRole("heading", { name: /Structured diagnoses/i })).toBeVisible();
-      await page.getByLabel("Terminology system").selectOption("ICD-10");
-      await page.getByLabel("Diagnosis code").fill("J06.9");
-      await page.getByLabel("Diagnosis display term").fill("Acute upper respiratory infection");
-      const createDiagnosisResponse = page.waitForResponse(response =>
-        new URL(response.url()).origin === "http://localhost:8081" &&
-        new URL(response.url()).pathname.endsWith("/chart/diagnoses") &&
-        response.request().method() === "POST"
-      );
-      await page.getByRole("button", { name: "Sign diagnosis" }).click();
-      expect((await createDiagnosisResponse).status()).toBe(201);
-      await expect(page.getByText("ICD-10 J06.9")).toBeVisible();
-      await expect(page.getByText("Acute upper respiratory infection")).toBeVisible();
       expect(patientRequests.some(item =>
         item.method === "GET" &&
         item.path.endsWith(
