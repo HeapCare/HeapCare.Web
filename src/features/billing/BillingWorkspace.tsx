@@ -579,7 +579,7 @@ export function BillingWorkspace({baseUrl,accessToken,tenantId,hospitalId,hospit
           <div>
             <span className="billing-document-kicker">HEAPCARE · OPERATIONAL BILLING</span>
             <h2>{hospitalName || "Hospital"}</h2>
-            <p>Operational invoice · Not a statutory tax invoice</p>
+            <p><strong>DEMO — NOT A TAX INVOICE</strong> · Operational invoice</p>
           </div>
           <span className="billing-document-type">INVOICE</span>
         </div>
@@ -611,7 +611,7 @@ export function BillingWorkspace({baseUrl,accessToken,tenantId,hospitalId,hospit
             <div>
               <span className="billing-document-kicker">HEAPCARE · OPERATIONAL BILLING</span>
               <h2>{hospitalName || "Hospital"}</h2>
-              <p>Operational payment receipt · Not a tax invoice</p>
+              <p><strong>DEMO — NOT A TAX INVOICE</strong> · Operational payment receipt</p>
             </div>
             <span className="billing-document-type">RECEIPT</span>
           </div>
