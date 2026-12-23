@@ -42,7 +42,7 @@
 .registration-grid input{width:100%;min-height:42px;border:1px solid #d6e1e7;border-radius:8px;background:#fff;color:#193247;padding:10px 12px;font:inherit;font-size:12px}
 .registration-grid input:focus{outline:3px solid #b8e6df;border-color:#0e827c}
 .registration-grid input:disabled{background:#f2f5f7;color:#8295a2}
-.registration-actions{display:flex;justify-content:flex-end;gap:10px}
+.registration-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:10px}
 .registration-actions button{border:0;border-radius:8px;padding:11px 17px;background:#0e827c;color:white;font-size:12px;font-weight:700;cursor:pointer}
 .registration-actions button:disabled{opacity:.45;cursor:not-allowed}
 .duplicate-review{display:grid;gap:9px;background:#f4f8fa;border:1px solid #e1eaee;border-radius:10px;padding:14px}
@@ -809,6 +809,8 @@ button:not(:disabled):active{transform:translateY(1px)}
 .action-prerequisite-hint {
   margin: 7px 0 0;
   padding: 7px 10px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
   border-left: 3px solid #d6a64d;
   border-radius: 0 7px 7px 0;
   background: #fbf7ec;
