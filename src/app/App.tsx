@@ -33,6 +33,7 @@ import { PatientIdentifierPolicyManagement } from "../features/reception/Patient
 import { getTodayBusinessDate } from "../utils/businessDate";
 import { TenantMembershipManagement } from "../features/memberships/TenantMembershipManagement";
 import { TenantRoleManagement } from "../features/memberships/TenantRoleManagement";
+import { ChangePasswordPanel } from "../features/account/ChangePasswordPanel";
 import { InvitationAcceptance } from "../features/memberships/InvitationAcceptance";
 import { PlatformTenantManagement } from "../features/platform/PlatformTenantManagement";
 import { PlatformOnboarding } from "../features/platform/PlatformOnboarding";
@@ -131,6 +132,7 @@ function Workspace() {
   const [locale] = useLocale();
   const [user,setUser] = useState<User|null>(null);
   const [sessionLoading,setSessionLoading] = useState(true);
+  const [changePasswordOpen,setChangePasswordOpen] = useState(false);
   const [authError,setAuthError] = useState("");
   const [contexts,setContexts] = useState<UserTenantContext[]>([]);
   const [contextsLoading,setContextsLoading] = useState(false);
@@ -1457,11 +1459,19 @@ function Workspace() {
         <div className="session">
           {sessionLoading ? "Checking session…" : user ?
             <><span>{String(user.profile.name ?? user.profile.preferred_username ?? "Signed-in user")}</span>
+            <button type="button" onClick={() => setChangePasswordOpen(open => !open)}>Change password</button>
             <button onClick={() => userManager?.signoutRedirect()}>{translate(locale, "session.signOut")}</button></> :
             <button disabled={!isAuthenticationConfigured} onClick={() => userManager?.signinRedirect()}>{translate(locale, "session.signIn")}</button>}
           <LocaleSelector />
         </div>
       </header>
+      {changePasswordOpen && user && apiBaseUrl && (
+        <ChangePasswordPanel
+          baseUrl={apiBaseUrl}
+          accessToken={user.access_token}
+          onClose={() => setChangePasswordOpen(false)}
+        />
+      )}
 
       {authError && <div className="notice" role="alert">{authError}</div>}
       {platformOperatorError && <div className="notice" role="status">{platformOperatorError}</div>}
