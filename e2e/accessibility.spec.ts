@@ -16,16 +16,42 @@ test("keyboard users can reach sign-in with a visible focus indicator", async ({
   await expect(signIn).toBeFocused();
 });
 
-test("workspace does not overflow at narrow tablet and mobile widths", async ({ page }) => {
-  for (const width of [768, 375, 320]) {
-    await page.setViewportSize({ width, height: 812 });
-    await page.goto("/");
-    const dimensions = await page.evaluate(() => ({
-      viewport: document.documentElement.clientWidth,
-      content: document.documentElement.scrollWidth
-    }));
+test("workspace does not overflow at desktop, tablet and mobile viewports", async ({ page }) => {
+  const viewports = [
+    { width: 1920, height: 1080 },
+    { width: 1600, height: 900 },
+    { width: 1366, height: 768 },
+    { width: 1280, height: 720 },
+    { width: 1024, height: 768 },
+    { width: 768, height: 1024 },
+    { width: 390, height: 844 },
+    { width: 360, height: 800 },
+    { width: 320, height: 812 }
+  ];
 
-    expect(dimensions.content, `horizontal overflow at ${width}px`).toBeLessThanOrEqual(dimensions.viewport);
+  await page.goto("/");
+
+  for (const vp of viewports) {
+    await page.setViewportSize(vp);
+    const metrics = await page.evaluate(() => {
+      const sidebar = document.querySelector(".sidebar");
+      const content = document.querySelector(".content");
+      const sRect = sidebar ? sidebar.getBoundingClientRect() : null;
+      const cRect = content ? content.getBoundingClientRect() : null;
+      return {
+        viewport: document.documentElement.clientWidth,
+        content: document.documentElement.scrollWidth,
+        sidebarRight: sRect ? sRect.right : null,
+        contentLeft: cRect ? cRect.left : null
+      };
+    });
+
+    expect(metrics.content, `horizontal overflow at ${vp.width}x${vp.height}`).toBeLessThanOrEqual(metrics.viewport);
+    if (vp.width > 900 && metrics.sidebarRight !== null && metrics.contentLeft !== null) {
+      expect(metrics.contentLeft, `content overlaps sidebar at ${vp.width}x${vp.height}`).toBeGreaterThanOrEqual(
+        metrics.sidebarRight - 2
+      );
+    }
   }
 });
 
