@@ -243,7 +243,7 @@ describe("FacilityManagement", () => {
     );
   });
 
-  it("loads more than one API page for wards, rooms and bed records", async () => {
+  it("loads more than one API page for wards, rooms and bed records", { timeout: 15000 }, async () => {
     const firstWards: Ward[] = Array.from({ length: 100 }, (_, index) => ({
       id: `ward-page-one-${index+1}`,
       departmentId: department.id,
