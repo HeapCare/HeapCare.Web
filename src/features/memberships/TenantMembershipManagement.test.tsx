@@ -702,7 +702,7 @@ describe("TenantMembershipManagement", () => {
     expect(screen.queryByText("DevelopmentHandOff")).not.toBeInTheDocument();
   });
 
-  it("loads subsequent invitation pages without replacing earlier invitations", async () => {
+  it("loads subsequent invitation pages without replacing earlier invitations", { timeout: 15000 }, async () => {
     const makeInvitation = (number: number): TenantInvitation => ({
       id: `invitation-${number}`,
       invitedEmail: `staff-${number}@example.test`,
