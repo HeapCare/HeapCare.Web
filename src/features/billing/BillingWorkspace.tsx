@@ -577,11 +577,11 @@ export function BillingWorkspace({baseUrl,accessToken,tenantId,hospitalId,hospit
       {invoice&&<div className="billing-invoice">
         <div className="billing-document-header">
           <div>
-            <span className="billing-document-kicker">HEAPCARE · OPERATIONAL BILLING</span>
+            <span className="billing-document-kicker">HEAPCARE · HOSPITAL BILLING</span>
             <h2>{hospitalName || "Hospital"}</h2>
-            <p><strong>DEMO — NOT A TAX INVOICE</strong> · Operational invoice</p>
+            <p>Hospital billing invoice</p>
           </div>
-          <span className="billing-document-type">INVOICE</span>
+          <span className="billing-document-type">Invoice</span>
         </div>
         <div className="billing-invoice-heading"><div><label>INVOICE REFERENCE</label><h3>{invoice.invoiceNumber}</h3><small>Issued {new Date(invoice.issuedAtUtc).toLocaleString("en-IN",{dateStyle:"medium",timeStyle:"short",timeZone:"Asia/Kolkata"})}</small></div><span className={"invoice-status invoice-status-"+invoice.status.toLowerCase()}>{invoice.status}</span></div>
         <div className="billing-document-meta">
@@ -590,7 +590,7 @@ export function BillingWorkspace({baseUrl,accessToken,tenantId,hospitalId,hospit
         </div>
         <div className="billing-lines">{invoice.lines.map(line=><div className="billing-line" key={line.id}><div><strong>{line.description}</strong><small>{line.serviceCode} · Qty {line.quantity} × {money(line.unitPrice)}</small></div><b>{money(line.lineTotal)}</b></div>)}</div>
         <div className="billing-totals"><div><span>Subtotal</span><b>{money(invoice.subtotal)}</b></div><div><span>Paid</span><b>{money(invoice.amountPaid)}</b></div><div className="billing-balance"><span>Balance due</span><b>{money(invoice.balanceDue)}</b></div></div>
-        <p className="billing-document-disclaimer">This is an operational billing document generated from the recorded invoice and line snapshots. Tax treatment and statutory invoice numbering are not included in this initial release.</p>
+        <p className="billing-document-disclaimer">Issued from recorded hospital service charges and invoice line snapshots.</p>
         <div className="billing-document-actions"><button type="button" className="billing-print-action" onClick={()=>setPrintTarget("invoice")}>Print invoice</button></div>
         {canManagePayment&&invoice.balanceDue>0&&<form className="billing-payment-form" onSubmit={acceptPayment}>
           <h3>Record payment</h3>
@@ -609,11 +609,11 @@ export function BillingWorkspace({baseUrl,accessToken,tenantId,hospitalId,hospit
         {receipt&&<div className="billing-receipt">
           <div className="billing-document-header">
             <div>
-              <span className="billing-document-kicker">HEAPCARE · OPERATIONAL BILLING</span>
+              <span className="billing-document-kicker">HEAPCARE · HOSPITAL BILLING</span>
               <h2>{hospitalName || "Hospital"}</h2>
-              <p><strong>DEMO — NOT A TAX INVOICE</strong> · Operational payment receipt</p>
+              <p>Payment receipt for recorded settlement</p>
             </div>
-            <span className="billing-document-type">RECEIPT</span>
+            <span className="billing-document-type">Payment Receipt</span>
           </div>
           <label>PAYMENT RECEIPT</label>
           <strong>{receipt.receiptNumber}</strong>
@@ -622,7 +622,7 @@ export function BillingWorkspace({baseUrl,accessToken,tenantId,hospitalId,hospit
           <span>Amount received: {money(receipt.amount)}</span>
           <span>Payment method: {receipt.method}</span>
           {receipt.reference&&<span>Reconciliation reference: {receipt.reference}</span>}
-          <p className="billing-document-disclaimer">This operational receipt confirms a recorded payment. It does not constitute a statutory tax invoice.</p>
+          <p className="billing-document-disclaimer">Confirms recorded payment allocation against the referenced hospital invoice.</p>
           <div className="billing-document-actions"><button type="button" className="billing-print-action" onClick={()=>setPrintTarget("receipt")}>Print receipt</button></div>
         </div>}
       </div>}
