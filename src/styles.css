@@ -135,7 +135,7 @@
 .clinical-note-grid textarea:focus,.clinical-cancel input:focus,.amendment-panel input:focus,.amendment-panel textarea:focus{outline:3px solid #b8e6df;border-color:#0e827c}
 .clinical-note-grid textarea:disabled{background:#f4f7f8;color:#637986}
 .clinical-plan{grid-column:1/-1}
-.clinical-actions{display:flex;flex-wrap:wrap;gap:9px;justify-content:flex-end}
+.clinical-actions{display:flex;flex-wrap:wrap;gap:9px;justify-content:flex-end;align-items:flex-end}
 .clinical-actions .clinical-secondary{background:#edf3f6;color:#36576b}
 .clinical-cancel{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end;border-top:1px solid #edf1f3;padding-top:14px}
 .clinical-cancel label{grid-column:1/-1}
@@ -823,10 +823,14 @@ button:not(:disabled):active{transform:translateY(1px)}
 /* Keep contextual prerequisites readable in responsive action rows and toolbars. */
 .registration-actions > .action-prerequisite-hint,
 .clinical-actions > .action-prerequisite-hint,
-.clinical-sign-action > .action-prerequisite-hint,
 .appointment-publish-action > .action-prerequisite-hint {
   flex: 1 0 100%;
   width: 100%;
+}
+.clinical-sign-action > .action-prerequisite-hint {
+  flex: 0 0 auto;
+  width: 100%;
+  margin: 0;
 }
 .billing-toolbar > .action-prerequisite-hint {
   grid-column: 1 / -1;
@@ -834,8 +838,10 @@ button:not(:disabled):active{transform:translateY(1px)}
 .clinical-sign-action {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: flex-end;
   gap: 7px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 /* Clinical Patient Chart: restricted, metadata-only OPD visit timeline. */
