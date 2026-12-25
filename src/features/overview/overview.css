@@ -404,8 +404,8 @@
   background: #f5faf9;
 }
 .overview-start-recommended {
-  display: inline-block;
-  margin: 0 0 6px;
+  display: block;
+  margin: 0 0 4px;
   color: #086d67;
   font-size: 9px;
   font-weight: 800;
