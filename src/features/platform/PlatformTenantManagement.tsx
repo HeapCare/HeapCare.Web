@@ -209,21 +209,29 @@ export function PlatformTenantManagement({ baseUrl, accessToken, onBusyChange }:
           <div className="platform-tenant-card-header"><div><h4>{tenant.name}</h4><code>{tenant.slug}</code></div><span className={statusClass(tenant.status)}>{tenant.status}</span></div>
           <dl className="platform-tenant-meta"><div><dt>Tenant ID</dt><dd>{tenant.id}</dd></div><div><dt>Created</dt><dd>{formatDate(tenant.createdAtUtc)}</dd></div><div><dt>Updated</dt><dd>{formatDate(tenant.updatedAtUtc)}</dd></div></dl>
           {tenant.status === "Provisioning" && <div className="platform-provision-panel">
-            <p>Invite the first tenant administrator using the email address on their verified OIDC identity. HeapCare does not create an identity-provider account or send email unless an approved delivery adapter is configured.</p>
+            <p>Invite the first tenant administrator by email. When Gmail delivery and identity-provider provisioning are enabled, HeapCare creates their account with a temporary password (prompting a password change on first sign-in) and emails the acceptance link automatically.</p>
             {!initialAdminInvitations[tenant.id] || initialAdminInvitations[tenant.id].status === "Expired" || initialAdminInvitations[tenant.id].status === "Revoked" ? <>
               <label htmlFor={`initial-admin-email-${tenant.id}`}>Initial TenantAdmin email address</label>
               <input type="email" id={`initial-admin-email-${tenant.id}`} value={initialAdminEmails[tenant.id] ?? ""} onChange={event=>setInitialAdminEmails(current=>({...current,[tenant.id]:event.target.value}))} maxLength={254} autoComplete="email" disabled={busy}/>
               <div className="platform-form-actions"><button type="button" onClick={()=>inviteInitialTenantAdministrator(tenant)} disabled={busy || !(initialAdminEmails[tenant.id] ?? "").trim()}>Create TenantAdmin invitation</button><button type="button" className="queue-action-danger" onClick={()=>setConfirmTarget({tenant,action:"close"})} disabled={busy}>Close tenant</button></div>
             </> : <div className="platform-invitation-status" role="status">
-              <p><strong>Initial administrator invitation:</strong> {initialAdminInvitations[tenant.id].status}</p>
+              <p>
+                <strong>Initial administrator invitation:</strong>{" "}
+                <span className={initialAdminInvitations[tenant.id].status === "Accepted" ? "platform-status platform-status-active" : "platform-status platform-status-provisioning"}>
+                  {initialAdminInvitations[tenant.id].status}
+                </span>
+              </p>
               <p>Invited address: {initialAdminInvitations[tenant.id].invitedEmail}</p>
               <p>Expires: {formatDate(initialAdminInvitations[tenant.id].expiresAtUtc)}</p>
+              {initialAdminInvitations[tenant.id].status === "Accepted" && <p className="registration-success">Invitation accepted — this tenant is ready to activate below.</p>}
               {initialAdminInvitations[tenant.id].localSecret ? <div>
                 <label htmlFor={`initial-admin-secret-${tenant.id}`}>One-time development hand-off secret</label>
                 <input id={`initial-admin-secret-${tenant.id}`} value={initialAdminInvitations[tenant.id].localSecret ?? ""} readOnly onFocus={event=>event.currentTarget.select()} />
                 <small>Copy this once and deliver it only through an approved secure channel. It is not stored in clear text and cannot be re-displayed by retrying the request. The invitee can enter it on the <Link to="/accept-invitation">secure invitation acceptance page</Link> after signing in with the matching verified email.</small>
               </div> : initialAdminInvitations[tenant.id].deliveryStatus === "NotConfigured"
                 ? <p className="inline-status">Delivery status: NotConfigured. No invitation email was sent. Configure an approved delivery adapter before real external onboarding.</p>
+                : initialAdminInvitations[tenant.id].deliveryStatus === "Sent"
+                ? <p className="registration-success">Delivery status: Sent. Invitation email was delivered via Gmail API HTTPS. You will be notified when the invitee accepts.</p>
                 : <p className="inline-status">Delivery status: {initialAdminInvitations[tenant.id].deliveryStatus}. The one-time secret is not returned again; rely on the configured delivery provider.</p>}
               <p>The tenant remains in Provisioning until the invited user accepts with their verified OIDC identity and a PlatformOperator activates the tenant.</p>
               <div className="platform-form-actions">
