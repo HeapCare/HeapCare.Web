@@ -381,12 +381,21 @@ describe("appointment management workspace", () => {
   it("auto-refreshes appointments for a bounded date range and blocks an overlong range", async () => {
     render(<AppointmentManagement {...baseProps} preferredDepartmentId="department-1" isActive />);
     await waitFor(() => expect(list).toHaveBeenCalledTimes(1));
-    fireEvent.change(screen.getByLabelText("From local date"), { target: { value: "2026-11-25" } });
+    const today = new Date();
+    const fmt = (d: Date) => d.toISOString().slice(0, 10);
+    const from = new Date(today);
+    from.setUTCDate(from.getUTCDate() - 5);
+    const tooFar = new Date(from);
+    tooFar.setUTCDate(tooFar.getUTCDate() + 32);
+    const fromStr = fmt(from);
+    const tooFarStr = fmt(tooFar);
+
+    fireEvent.change(screen.getByLabelText("From local date"), { target: { value: fromStr } });
     await waitFor(() => expect(list).toHaveBeenLastCalledWith(
       baseProps.baseUrl, baseProps.accessToken, baseProps.tenantId, baseProps.hospitalId,
-      "department-1", "2026-11-25", expect.any(String), undefined, undefined, 1
+      "department-1", fromStr, expect.any(String), undefined, undefined, 1
     ));
-    fireEvent.change(screen.getByLabelText("To local date"), { target: { value: "2026-12-27" } });
+    fireEvent.change(screen.getByLabelText("To local date"), { target: { value: tooFarStr } });
     expect(await screen.findByText("Appointment searches are limited to 31 inclusive calendar days.")).toBeInTheDocument();
     expect(list).toHaveBeenCalledTimes(2);
     expect(screen.getByRole("button", { name: "Load appointments" })).toBeDisabled();
