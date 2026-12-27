@@ -1651,7 +1651,7 @@ a {
 .platform-create-form {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  align-items: end;
+  align-items: start;
   gap: 14px;
 }
 .platform-create-form > div:not(.platform-form-actions) {
