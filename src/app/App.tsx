@@ -1452,7 +1452,7 @@ function Workspace() {
         {!isClinicalWorkspace && !canReadInpatientRequests && !canAccessNursing && !canReadPatients && !canManageAppointments && !canReadQueue && !canReadBilling && !canRegisterPatients && !canReadFacilities && !canReadVendors && !canManageVendors && !canReadRequisitions && !canManageRequisitions && !canAccessIdentifierPolicy && !canReadAppointments && !canPublishAvailability && !canReadStaff && !canManageStaff && !canViewOverview && !canManageMemberships && !canManageRoleDefinitions && !canReadAudit && !isPlatformOperator && <span className="inline-status">No workspace modules are assigned to this membership.</span>}
       </nav>
       <footer>
-        {user && <button type="button" onClick={() => setChangePasswordOpen(open => !open)} style={{ marginBottom: "0.5rem", width: "100%" }}>Change password</button>}
+        {user && <button type="button" className="sidebar-change-password" onClick={() => setChangePasswordOpen(open => !open)} style={{ marginBottom: "0.5rem", width: "100%", background: "rgba(255,255,255,0.08)", color: "#e7f1f8", border: "1px solid rgba(255,255,255,0.22)", borderRadius: "8px", padding: "0.45rem 0.75rem", fontSize: "0.85rem", fontWeight: 600, cursor: "pointer" }}>Change password</button>}
         Secure by design<br/><small>{isPlatformOperator && activeSection==="platform-tenants" ? "Platform control plane" : "Tenant-scoped access"}</small>
       </footer>
     </aside>
