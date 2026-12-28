@@ -116,6 +116,16 @@ button:active:not(:disabled) {
   font-weight: 800;
 }
 
+.brand-logo {
+  width: 42px;
+  height: 42px;
+  flex: 0 0 42px;
+  border: 1px solid rgb(98 215 194 / 32%);
+  border-radius: 12px;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 18%);
+  display: block;
+}
+
 .brand small {
   margin-top: 4px;
   color: #9eb4c5;

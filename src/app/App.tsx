@@ -1394,7 +1394,7 @@ function Workspace() {
   return <div className="shell">
     <a className="skip-link" href="#workspace-main">Skip to main content</a>
     <aside className="sidebar">
-      <div className="brand"><b>C</b><span>HeapCare<small>{translate(locale, "brand.subtitle")}</small></span></div>
+      <div className="brand"><img className="brand-logo" src="/heapcare-mark.svg" alt="HeapCare logo" width={42} height={42} /><span>HeapCare<small>{translate(locale, "brand.subtitle")}</small></span></div>
       <nav aria-label={translate(locale, "nav.primary")}>
         {canViewOverview && <div className="nav-group">
           <button type="button" id="nav-my-work" className="nav-group-label nav-group-toggle" aria-controls="nav-my-work-links" aria-expanded={isNavigationGroupOpen("my-work")} onClick={() => setNavigationGroupOpen("my-work", !isNavigationGroupOpen("my-work"))}>My work</button>
