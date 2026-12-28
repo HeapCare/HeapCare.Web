@@ -1403,7 +1403,7 @@ export function TenantMembershipManagement({
         <li>
           <strong>Create a workforce profile only when needed</strong>
           <p>The Staff and provider directory is a separate operational record. Creating a staff profile does not link it to an OIDC login or tenant membership. Add a hospital/department assignment only when the person works there; a provider designation does not establish credential verification, clinical privileges or prescribing authority.</p>
-          <a href="#staff-management">Open the Staff and provider directory</a>
+          <a href="/staff-management#staff-management">Open the Staff and provider directory</a>
         </li>
       </ol>
       <p className="helper-text">TenantAdmin manages organization structure and membership access within this tenant. It does not include patient, clinical, staff-credential, billing or financial access. TenantAdmin can delegate only the operational roles returned by the API; a HospitalAdmin assignment must target exactly one Hospital. Interface visibility is not authorization.</p>
