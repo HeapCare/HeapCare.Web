@@ -126,6 +126,47 @@ button:active:not(:disabled) {
   display: block;
 }
 
+.hero-cta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  margin-top: 18px;
+}
+
+.hero-demo-link {
+  display: inline-flex;
+  align-items: center;
+  padding: 10px 18px;
+  border-radius: 10px;
+  background: #102e3a;
+  color: #ffffff;
+  font-size: 13.5px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.hero-demo-link:hover {
+  background: #0b3c5d;
+}
+
+.hero-secondary-link {
+  display: inline-flex;
+  align-items: center;
+  padding: 10px 16px;
+  border-radius: 10px;
+  border: 1px solid #96c7be;
+  color: #0b4c47;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+  background: rgb(255 255 255 / 65%);
+}
+
+.hero-secondary-link:hover {
+  background: #ffffff;
+}
+
 .brand small {
   margin-top: 4px;
   color: #9eb4c5;
