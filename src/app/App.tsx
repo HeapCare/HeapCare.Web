@@ -1962,7 +1962,7 @@ function Workspace() {
         </div>}
       </>}
 
-      {!user && !sessionLoading && <section className="hero"><label>YOUR HOSPITAL, ONE WORKSPACE</label><h2>Good care starts with<br/><em>connected workflows.</em></h2><p>Sign in with your hospital identity to access the work areas assigned to you.</p><p className="hero-cta-row"><a className="hero-demo-link" href="https://heapcare.in/demo" target="_blank" rel="noopener noreferrer">Need demo credentials? Request a Demo →</a><a className="hero-secondary-link" href="https://m.heapcare.in" target="_blank" rel="noopener noreferrer">Open Mobile App</a></p><div className="symbol" aria-hidden="true">✚</div></section>}
+      {!user && !sessionLoading && <section className="hero"><label>YOUR HOSPITAL, ONE WORKSPACE</label><h2>Good care starts with<br/><em>connected workflows.</em></h2><p>Sign in with your hospital identity to access the work areas assigned to you.</p><p className="hero-cta-row"><a className="hero-demo-link" href="https://heapcare.in/demo" target="_blank" rel="noopener noreferrer">Need demo credentials? Request a Demo →</a><a className="hero-secondary-link" href="https://heapcare.in/mobile" target="_blank" rel="noopener noreferrer">Download Android App</a></p><div className="symbol" aria-hidden="true">✚</div></section>}
       <footer className="pagefoot">HeapCare · Hospital information workspace <span>API authorization is enforced on every request.</span></footer>
     </main>
   </div>;
