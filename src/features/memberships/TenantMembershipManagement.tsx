@@ -50,6 +50,25 @@ function createScope(type: OrganizationScope["scopeType"], hospitalId: string | 
   return { scopeType: type, hospitalId: type === "Tenant" ? null : hospitalId, departmentId: null };
 }
 
+function roleGuidanceText(roleCode: string): string | null {
+  switch (roleCode) {
+    case "ClinicalUser":
+      return "Doctor / Clinician — OPD consultations, clinical notes, encounters, and prescribing.";
+    case "PatientRegistrar":
+      return "Front Desk / Reception — patient registration, appointments, arrivals, and walk-in queues.";
+    case "FacilityManager":
+      return "Facility Operations — hospitals, departments, wards, rooms, and beds.";
+    case "FacilityViewer":
+      return "Read-Only — view hospital and department structure without editing.";
+    case "HospitalAdmin":
+      return "Hospital Operations Admin — non-clinical hospital administration (scoped to exactly 1 hospital).";
+    case "TenantAdmin":
+      return "Organization Admin — full tenant setup, memberships, and clinical role assignment.";
+    default:
+      return null;
+  }
+}
+
 function ScopeEditor({
   value, onChange, allowedScopeTypes, hospitals, departmentsByHospital, departmentLoads, departmentErrorsByHospital, onLoadDepartments, disabled, idPrefix, maxScopes = 25
 }: ScopeEditorProps) {
@@ -1075,6 +1094,14 @@ function TenantInvitationManagement({
                 {role.name}
               </option>)}
             </select>
+            {roleGuidanceText(draft.roleCode) && (
+              <p className="helper-text">{roleGuidanceText(draft.roleCode)}</p>
+            )}
+            {!activeRoles.some(role => role.code === "ClinicalUser") && (
+              <p className="helper-text">
+                Looking for <strong>Doctor / Clinician</strong> (<code>ClinicalUser</code>)? Clinical role assignment requires a <strong>TenantAdmin</strong> account (<code>membership.role.assign.clinical-system</code>).
+              </p>
+            )}
             <div className="membership-scope-section">
               <strong>Organization scope for {draft.roleCode || "this role"}</strong>
               <ScopeEditor value={draft.scopes}
@@ -1438,7 +1465,7 @@ export function TenantMembershipManagement({
               if (roleCode === "HospitalAdmin") {
                 setNewScopes(defaultScopesForRole(roleCode, scopes, allowedScopeTypes, hospitals));
               }
-            }} disabled={busy || roleOptions.filter(role => role.isActive).length === 0}><option value="">Choose an available role</option>{roleOptions.filter(role => role.isActive).map(role=><option key={role.code} value={role.code}>{role.name}</option>)}</select></div>
+            }} disabled={busy || roleOptions.filter(role => role.isActive).length === 0}><option value="">Choose an available role</option>{roleOptions.filter(role => role.isActive).map(role=><option key={role.code} value={role.code}>{role.name}</option>)}</select>{roleGuidanceText(newRole) && <p className="helper-text">{roleGuidanceText(newRole)}</p>}</div>
             <div className="membership-scope-section"><strong>Organization scope</strong><ScopeEditor value={newScopes} onChange={setNewScopes} allowedScopeTypes={scopeTypesForRole(newRole, allowedScopeTypes)} maxScopes={newRole === "HospitalAdmin" ? 1 : 25} hospitals={hospitals} departmentsByHospital={departmentsByHospital} departmentLoads={departmentLoads} departmentErrorsByHospital={departmentErrorsByHospital} onLoadDepartments={loadDepartmentsForHospital} disabled={busy} idPrefix="membership-create"/>{newRole === "HospitalAdmin" && <p className="helper-text">{HOSPITAL_ADMIN_SCOPE_ERROR}</p>}</div>
             <div className="membership-form-actions"><button type="submit" disabled={busy || !currentIssuer || !newSubject.trim() || !newRole || !validScopes(newScopes, newRole)}>{busy ? "Saving…" : "Create membership"}</button></div>
           </form>
