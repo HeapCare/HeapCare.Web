@@ -3,6 +3,8 @@ import type { FormEvent } from "react";
 import { ActionPrerequisiteHint } from "../../components/ActionPrerequisiteHint";
 import { BillingRevenueCyclePanels } from "./BillingRevenueCyclePanels";
 import { formatDateTimeInTimeZone } from "../../utils/dateTime";
+import { buildInvoiceHtml, openPrintableHtmlWindow } from "../../utils/brandedPdf";
+import { buildUpiPaymentLink } from "../../utils/upiAndWhatsApp";
 import { resolveBillingHandoffEntry, type BillingHandoffTarget } from "./billingHandoff";
 import {
   ApiError,
@@ -71,6 +73,10 @@ export function BillingWorkspace({baseUrl,accessToken,tenantId,hospitalId,hospit
   const [paymentReference,setPaymentReference]=useState("");
   const [receipt,setReceipt]=useState<BillingReceipt|null>(null);
   const [printTarget,setPrintTarget]=useState<"invoice"|"receipt"|null>(null);
+  const [upiOpen,setUpiOpen]=useState(false);
+  const [upiId,setUpiId]=useState("");
+  const [upiLink,setUpiLink]=useState("");
+  const [upiError,setUpiError]=useState("");
   const [payments,setPayments]=useState<BillingPayment[]>([]);
   const [receiptLoadingId,setReceiptLoadingId]=useState("");
   const [dailyReport,setDailyReport]=useState<{contextKey:string;report:DailyCollectionReport}|null>(null);
@@ -591,7 +597,45 @@ export function BillingWorkspace({baseUrl,accessToken,tenantId,hospitalId,hospit
         <div className="billing-lines">{invoice.lines.map(line=><div className="billing-line" key={line.id}><div><strong>{line.description}</strong><small>{line.serviceCode} · Qty {line.quantity} × {money(line.unitPrice)}</small></div><b>{money(line.lineTotal)}</b></div>)}</div>
         <div className="billing-totals"><div><span>Subtotal</span><b>{money(invoice.subtotal)}</b></div><div><span>Paid</span><b>{money(invoice.amountPaid)}</b></div><div className="billing-balance"><span>Balance due</span><b>{money(invoice.balanceDue)}</b></div></div>
         <p className="billing-document-disclaimer">Issued from recorded hospital service charges and invoice line snapshots.</p>
-        <div className="billing-document-actions"><button type="button" className="billing-print-action" onClick={()=>setPrintTarget("invoice")}>Print invoice</button></div>
+        <div className="billing-document-actions">
+          <button type="button" className="billing-print-action" onClick={()=>setPrintTarget("invoice")}>Print invoice</button>
+          <button type="button" className="billing-print-action" onClick={()=>{
+            const html=buildInvoiceHtml({
+              hospitalName:hospitalName||"Hospital",
+              invoiceNumber:invoice.invoiceNumber,
+              issuedAt:new Date(invoice.issuedAtUtc).toLocaleString("en-IN",{dateStyle:"medium",timeStyle:"short",timeZone:"Asia/Kolkata"}),
+              patientName:invoicePatientIdentity?.value?.patientName||"Patient",
+              patientMrn:invoicePatientIdentity?.value?.medicalRecordNumber??undefined,
+              status:invoice.status,
+              lines:invoice.lines.map(l=>({description:l.description,quantity:l.quantity,unitPrice:l.unitPrice,amount:l.lineTotal})),
+              totalAmount:invoice.subtotal,
+              amountPaid:invoice.amountPaid,
+              balanceDue:invoice.balanceDue,
+              upiLink:upiLink||undefined
+            });
+            openPrintableHtmlWindow(html);
+          }}>Download PDF</button>
+          {invoice.balanceDue>0&&<button type="button" className="billing-print-action" onClick={()=>{setUpiOpen(v=>!v);setUpiError("");}}>UPI Pay Link</button>}
+        </div>
+        {upiOpen&&invoice.balanceDue>0&&<div className="billing-upi-panel" style={{margin:"12px 0",padding:"12px 14px",border:"1px solid #cdeae3",borderRadius:"10px",background:"#f3faf8",display:"grid",gap:"8px"}}>
+          <div style={{display:"flex",gap:"8px",flexWrap:"wrap",alignItems:"center"}}>
+            <input type="text" placeholder="Hospital UPI ID (e.g. hospital@upi)" value={upiId} onChange={e=>setUpiId(e.target.value)} style={{flex:"1 1 220px",padding:"8px 10px",borderRadius:"8px",border:"1px solid #cbd5e1"}}/>
+            <button type="button" onClick={()=>{
+              setUpiError("");
+              try{
+                setUpiLink(buildUpiPaymentLink({upiId,payeeName:hospitalName||"HeapCare Hospital",amount:invoice.balanceDue,note:`Invoice ${invoice.invoiceNumber}`,transactionRef:invoice.invoiceNumber}));
+              }catch(err){
+                setUpiError(err instanceof Error?err.message:"Invalid UPI details.");
+                setUpiLink("");
+              }
+            }}>Generate link</button>
+          </div>
+          {upiError&&<p className="inline-error" role="alert" style={{margin:0}}>{upiError}</p>}
+          {upiLink&&<div style={{fontSize:"12px",wordBreak:"break-all"}}>
+            <strong>UPI URI ({money(invoice.balanceDue)}):</strong> <code>{upiLink}</code>{" "}
+            <a href={upiLink} style={{fontWeight:700,color:"#0e827c"}}>Open UPI App</a>
+          </div>}
+        </div>}
         {canManagePayment&&invoice.balanceDue>0&&<form className="billing-payment-form" onSubmit={acceptPayment}>
           <h3>Record payment</h3>
           <div><label htmlFor="billing-payment-amount">Amount (INR)</label><input id="billing-payment-amount" type="number" min="0.01" max={invoice.balanceDue} step="0.01" value={paymentAmount} onChange={e=>setPaymentAmount(e.target.value)} required/></div>
