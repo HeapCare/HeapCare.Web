@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { buildPrescriptionHtml, openPrintableHtmlWindow } from "../../utils/brandedPdf";
 import {
   ApiError,
   cancelOpdPrescription,
@@ -469,6 +470,26 @@ export function PrescriptionWorkspace({
           <h5>{selectedPrescription.prescriptionNumber} · Draft (read-only)</h5>
           <p className="inline-status">This draft is read-only for the current membership. Only its original prescriber with prescription-manage permission can edit it.</p>
           <PrescriptionItemList items={selectedPrescription.items} />
+          <div style={{ marginTop: 10 }}>
+            <button type="button" className="clinical-secondary" onClick={() => {
+              const html = buildPrescriptionHtml({
+                hospitalName: "HeapCare Hospital",
+                doctorName: selectedPrescription.prescriberSubject || "Prescribing Clinician",
+                date: selectedPrescription.signedAtUtc ? new Date(selectedPrescription.signedAtUtc).toLocaleString("en-IN") : new Date().toLocaleDateString("en-IN"),
+                patientName: `Patient (${encounter.patientId.slice(0, 8)})`,
+                diagnosis: encounter.assessment || undefined,
+                notes: encounter.plan || undefined,
+                lines: selectedPrescription.items.map(item => ({
+                  medicineName: item.medicationDisplayName,
+                  dosage: item.dose,
+                  frequency: item.frequency,
+                  duration: `${item.durationDays} day(s)`,
+                  instructions: item.instructions || undefined
+                }))
+              });
+              openPrintableHtmlWindow(html);
+            }}>Print / PDF Rx</button>
+          </div>
         </div>
       )}
 
@@ -478,6 +499,26 @@ export function PrescriptionWorkspace({
           <p className="helper-text">The signed prescription is immutable. Corrections require cancellation and a linked replacement draft.</p>
           {selectedPrescription.signedAtUtc && <p className="inline-status">Signed {new Date(selectedPrescription.signedAtUtc).toLocaleString()}.</p>}
           <PrescriptionItemList items={selectedPrescription.items} />
+          <div style={{ marginTop: 10 }}>
+            <button type="button" className="clinical-secondary" onClick={() => {
+              const html = buildPrescriptionHtml({
+                hospitalName: "HeapCare Hospital",
+                doctorName: selectedPrescription.prescriberSubject || "Prescribing Clinician",
+                date: selectedPrescription.signedAtUtc ? new Date(selectedPrescription.signedAtUtc).toLocaleString("en-IN") : new Date().toLocaleDateString("en-IN"),
+                patientName: `Patient (${encounter.patientId.slice(0, 8)})`,
+                diagnosis: encounter.assessment || undefined,
+                notes: encounter.plan || undefined,
+                lines: selectedPrescription.items.map(item => ({
+                  medicineName: item.medicationDisplayName,
+                  dosage: item.dose,
+                  frequency: item.frequency,
+                  duration: `${item.durationDays} day(s)`,
+                  instructions: item.instructions || undefined
+                }))
+              });
+              openPrintableHtmlWindow(html);
+            }}>Print / PDF Rx</button>
+          </div>
           {canCancel && <div className="prescription-cancel-controls">
             <label htmlFor="prescription-cancel-reason">Cancellation reason (required)</label>
             <textarea id="prescription-cancel-reason" rows={2} maxLength={250} value={cancelReason} onChange={event => setCancelReason(event.target.value)} disabled={busy} />
@@ -492,6 +533,26 @@ export function PrescriptionWorkspace({
           <p className="helper-text">This signed record remains in the encounter history. A replacement is a new draft linked to this cancelled prescription.</p>
           {selectedPrescription.cancellationReason && <p className="inline-status">Reason: {selectedPrescription.cancellationReason}</p>}
           <PrescriptionItemList items={selectedPrescription.items} />
+          <div style={{ marginTop: 10 }}>
+            <button type="button" className="clinical-secondary" onClick={() => {
+              const html = buildPrescriptionHtml({
+                hospitalName: "HeapCare Hospital",
+                doctorName: selectedPrescription.prescriberSubject || "Prescribing Clinician",
+                date: selectedPrescription.signedAtUtc ? new Date(selectedPrescription.signedAtUtc).toLocaleString("en-IN") : new Date().toLocaleDateString("en-IN"),
+                patientName: `Patient (${encounter.patientId.slice(0, 8)})`,
+                diagnosis: encounter.assessment || undefined,
+                notes: encounter.plan || undefined,
+                lines: selectedPrescription.items.map(item => ({
+                  medicineName: item.medicationDisplayName,
+                  dosage: item.dose,
+                  frequency: item.frequency,
+                  duration: `${item.durationDays} day(s)`,
+                  instructions: item.instructions || undefined
+                }))
+              });
+              openPrintableHtmlWindow(html);
+            }}>Print / PDF Rx</button>
+          </div>
           {canCreateDraft && <button type="button" className="clinical-secondary" onClick={() => prepareReplacement(selectedPrescription)} disabled={busy}>Prepare linked replacement draft</button>}
         </div>
       )}
