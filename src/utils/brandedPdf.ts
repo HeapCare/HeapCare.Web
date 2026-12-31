@@ -236,3 +236,54 @@ export function openPrintableHtmlWindow(html: string): boolean {
   popup.document.close();
   return true;
 }
+
+export interface PrintableLabResultLine {
+  testName: string;
+  value: string;
+  unit?: string;
+  referenceRange?: string;
+  flag?: "Low" | "Normal" | "High" | "Critical";
+}
+
+export interface PrintableLabReportDocument {
+  hospitalName: string;
+  patientName: string;
+  patientMrn?: string;
+  reportId: string;
+  reportedAt: string;
+  verifiedBy: string;
+  lines: PrintableLabResultLine[];
+}
+
+export function buildLabReportHtml(doc: PrintableLabReportDocument): string {
+  const rows = doc.lines
+    .map((line) => {
+      const abnormal = line.flag && line.flag !== "Normal";
+      const badgeColor =
+        line.flag === "Critical"
+          ? "color:#8f1d1d;background:#fdecec;"
+          : abnormal
+          ? "color:#7c510a;background:#fef7e6;"
+          : "color:#14532d;background:#e6f6ec;";
+      return `<tr><td><strong>${esc(line.testName)}</strong></td><td class="right"><strong>${esc(line.value)}</strong> ${esc(line.unit || "")}</td><td>${esc(line.referenceRange || "—")}</td><td><span style="padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;${badgeColor}">${esc(line.flag || "Normal")}</span></td></tr>`;
+    })
+    .join("");
+
+  const body = `
+    <div class="meta-grid">
+      <div><span class="meta-label">Patient</span><span class="meta-value">${esc(doc.patientName)}${doc.patientMrn ? ` (${esc(doc.patientMrn)})` : ""}</span></div>
+      <div><span class="meta-label">Report ID</span><span class="meta-value">${esc(doc.reportId)}</span></div>
+      <div><span class="meta-label">Reported At</span><span class="meta-value">${esc(doc.reportedAt)}</span></div>
+      <div><span class="meta-label">Verified By</span><span class="meta-value">${esc(doc.verifiedBy)}</span></div>
+    </div>
+    <table>
+      <thead><tr><th>Test</th><th class="right">Result</th><th>Reference Range</th><th>Status</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+    <div class="sig">
+      <span>Abnormal/Critical values are flagged for clinician review.</span>
+      <div class="sig-line">${esc(doc.verifiedBy)}</div>
+    </div>`;
+
+  return wrapPrintableDocument(`Lab Report ${doc.reportId}`, "Lab Report (LIS)", doc.hospitalName, body);
+}
