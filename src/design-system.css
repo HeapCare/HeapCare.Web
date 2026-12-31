@@ -167,6 +167,87 @@ button:active:not(:disabled) {
   background: #ffffff;
 }
 
+.signin-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgb(9 29 39 / 72%);
+  backdrop-filter: blur(6px);
+}
+
+.signin-overlay-card {
+  width: 100%;
+  max-width: 420px;
+  padding: 32px 28px;
+  border-radius: 18px;
+  background: #ffffff;
+  color: #10243a;
+  text-align: center;
+  box-shadow: 0 24px 64px rgb(0 0 0 / 35%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.signin-overlay-card h2 {
+  margin: 4px 0 0;
+  font-size: 20px;
+  font-weight: 800;
+  color: #10243a;
+}
+
+.signin-overlay-card p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: #4f6478;
+}
+
+.signin-spinner {
+  width: 42px;
+  height: 42px;
+  border-radius: 999px;
+  border: 4px solid rgb(14 130 124 / 18%);
+  border-top-color: #0e827c;
+  animation: signinSpin 0.85s linear infinite;
+}
+
+@keyframes signinSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.signin-elapsed {
+  font-size: 12px;
+  font-weight: 700;
+  color: #0e827c;
+  background: #e3f5f1;
+  padding: 4px 12px;
+  border-radius: 999px;
+}
+
+.signin-cancel-btn {
+  margin-top: 4px;
+  padding: 8px 18px;
+  border-radius: 8px;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  color: #334155;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.signin-cancel-btn:hover {
+  background: #e2e8f0;
+}
+
 .brand small {
   margin-top: 4px;
   color: #9eb4c5;
