@@ -34,6 +34,7 @@ import { getTodayBusinessDate } from "../utils/businessDate";
 import { TenantMembershipManagement } from "../features/memberships/TenantMembershipManagement";
 import { TenantRoleManagement } from "../features/memberships/TenantRoleManagement";
 import { ChangePasswordPanel } from "../features/account/ChangePasswordPanel";
+import { SignInLoadingOverlay } from "../components/SignInLoadingOverlay";
 import { InvitationAcceptance } from "../features/memberships/InvitationAcceptance";
 import { PlatformTenantManagement } from "../features/platform/PlatformTenantManagement";
 import { PlatformOnboarding } from "../features/platform/PlatformOnboarding";
@@ -133,6 +134,7 @@ function Workspace() {
   const [user,setUser] = useState<User|null>(null);
   const [sessionLoading,setSessionLoading] = useState(true);
   const [changePasswordOpen,setChangePasswordOpen] = useState(false);
+  const [signingIn,setSigningIn] = useState(false);
   const [authError,setAuthError] = useState("");
   const [contexts,setContexts] = useState<UserTenantContext[]>([]);
   const [contextsLoading,setContextsLoading] = useState(false);
@@ -1463,7 +1465,15 @@ function Workspace() {
           {sessionLoading ? "Checking session…" : user ?
             <><span>{String(user.profile.name ?? user.profile.preferred_username ?? "Signed-in user")}</span>
             <button onClick={() => userManager?.signoutRedirect()}>{translate(locale, "session.signOut")}</button></> :
-            <button disabled={!isAuthenticationConfigured} onClick={() => userManager?.signinRedirect()}>{translate(locale, "session.signIn")}</button>}
+            <button disabled={!isAuthenticationConfigured || signingIn} onClick={() => {
+              if (!userManager) return;
+              setSigningIn(true);
+              setAuthError("");
+              void userManager.signinRedirect().catch((err: unknown) => {
+                setSigningIn(false);
+                setAuthError(err instanceof Error ? `Sign-in could not be started: ${err.message}` : "Sign-in could not be started. Please try again.");
+              });
+            }}>{signingIn ? "Connecting…" : translate(locale, "session.signIn")}</button>}
           <LocaleSelector />
         </div>
       </header>
@@ -1964,6 +1974,7 @@ function Workspace() {
 
       {!user && !sessionLoading && <section className="hero"><label>YOUR HOSPITAL, ONE WORKSPACE</label><h2>Good care starts with<br/><em>connected workflows.</em></h2><p>Sign in with your hospital identity to access the work areas assigned to you.</p><p className="hero-cta-row"><a className="hero-demo-link" href="https://heapcare.in/demo" target="_blank" rel="noopener noreferrer">Need demo credentials? Request a Demo →</a><a className="hero-secondary-link" href="https://heapcare.in/mobile" target="_blank" rel="noopener noreferrer">Download Android App</a></p><div className="symbol" aria-hidden="true">✚</div></section>}
       <footer className="pagefoot">HeapCare · Hospital information workspace <span>API authorization is enforced on every request.</span></footer>
+      <SignInLoadingOverlay visible={signingIn} onCancel={() => setSigningIn(false)} />
     </main>
   </div>;
 }
