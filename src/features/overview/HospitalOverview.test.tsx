@@ -665,7 +665,7 @@ describe("hospital operations overview", () => {
       assignments: [{
         hospitalId: "hospital-1",
         departmentId: "department-1",
-        effectiveFrom: "2027-01-01",
+        effectiveFrom: "2099-01-01",
         effectiveTo: null
       }]
     });
