@@ -2349,6 +2349,7 @@ export interface PlatformInitialTenantAdminInvitationInput {
   expiresAtUtc: string | null;
   reason: string;
   idempotencyKey: string;
+  initialRoleCode?: "TenantAdmin" | "SoloDoctor";
 }
 
 async function postPlatformJson<T>(baseUrl: string, path: string, accessToken: string, body: unknown): Promise<T> {
