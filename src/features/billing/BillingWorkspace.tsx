@@ -6,6 +6,7 @@ import { formatDateTimeInTimeZone } from "../../utils/dateTime";
 import { buildInvoiceHtml, openPrintableHtmlWindow } from "../../utils/brandedPdf";
 import { buildUpiPaymentLink } from "../../utils/upiAndWhatsApp";
 import { computeTpaClaimSummary, type TpaPreAuthStatus } from "../../utils/tpaAndPharmacy";
+import { calculateGstLine } from "../../utils/gstAndConsent";
 import { resolveBillingHandoffEntry, type BillingHandoffTarget } from "./billingHandoff";
 import {
   ApiError,
@@ -83,6 +84,9 @@ export function BillingWorkspace({baseUrl,accessToken,tenantId,hospitalId,hospit
   const [tpaPolicy,setTpaPolicy]=useState("");
   const [tpaApproved,setTpaApproved]=useState("");
   const [tpaStatus,setTpaStatus]=useState<TpaPreAuthStatus>("Submitted");
+  const [gstOpen,setGstOpen]=useState(false);
+  const [gstRate,setGstRate]=useState(12);
+  const [gstHsn,setGstHsn]=useState("3004");
   const [payments,setPayments]=useState<BillingPayment[]>([]);
   const [receiptLoadingId,setReceiptLoadingId]=useState("");
   const [dailyReport,setDailyReport]=useState<{contextKey:string;report:DailyCollectionReport}|null>(null);
@@ -623,7 +627,26 @@ export function BillingWorkspace({baseUrl,accessToken,tenantId,hospitalId,hospit
           }}>Download PDF</button>
           {invoice.balanceDue>0&&<button type="button" className="billing-print-action" onClick={()=>{setUpiOpen(v=>!v);setUpiError("");}}>UPI Pay Link</button>}
           <button type="button" className="billing-print-action" onClick={()=>setTpaOpen(v=>!v)}>TPA Pre-Auth</button>
+          <button type="button" className="billing-print-action" onClick={()=>setGstOpen(v=>!v)}>GST / HSN</button>
         </div>
+        {gstOpen&&(()=>{
+          const gst=calculateGstLine({description:invoice.invoiceNumber,hsnCode:gstHsn.trim()||undefined,taxableAmount:invoice.subtotal,gstRatePercent:gstRate});
+          return <div className="billing-gst-panel" style={{margin:"12px 0",padding:"12px 14px",border:"1px solid #d5e1ee",borderRadius:"10px",background:"#f8fafc",display:"grid",gap:"8px"}}>
+            <strong style={{fontSize:"13px",color:"#10243a"}}>GST / HSN Tax Breakdown (CGST + SGST)</strong>
+            <div style={{display:"flex",gap:"8px",flexWrap:"wrap",alignItems:"center"}}>
+              <input type="text" placeholder="HSN/SAC Code" value={gstHsn} onChange={e=>setGstHsn(e.target.value)} style={{width:"120px",padding:"7px 10px",borderRadius:"8px",border:"1px solid #cbd5e1"}}/>
+              <select value={gstRate} onChange={e=>setGstRate(Number(e.target.value))} style={{padding:"7px 10px",borderRadius:"8px",border:"1px solid #cbd5e1"}}>
+                <option value={0}>0% GST (Exempt)</option>
+                <option value={5}>5% GST</option>
+                <option value={12}>12% GST</option>
+                <option value={18}>18% GST</option>
+              </select>
+            </div>
+            <div style={{fontSize:"12.5px",color:"#334155"}}>
+              Taxable: <strong>{money(gst.taxableAmount)}</strong> · CGST: <strong>{money(gst.cgstAmount)}</strong> · SGST: <strong>{money(gst.sgstAmount)}</strong> · Gross Total: <strong style={{color:"#0e827c"}}>{money(gst.grossAmount)}</strong>
+            </div>
+          </div>;
+        })()}
         {tpaOpen&&(()=>{
           const summary=computeTpaClaimSummary({
             insurerName:tpaInsurer.trim()||"Insurer",

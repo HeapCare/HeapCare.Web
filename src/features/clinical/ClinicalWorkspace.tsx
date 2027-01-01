@@ -14,6 +14,7 @@ import { PrescriptionWorkspace } from "./PrescriptionWorkspace";
 import { PatientPrescriptionHistory } from "./PatientPrescriptionHistory";
 import { PatientChartNavigation, type PatientChartSection } from "./PatientChartNavigation";
 import { SyntheticDiagnosisCatalogueDemo, isSyntheticDiagnosisDemoEnabled } from "./SyntheticDiagnosisCatalogueDemo";
+import { ClinicalAssistPanel } from "./ClinicalAssistPanel";
 import {
   ApiError,
   listQueue,
@@ -660,6 +661,17 @@ export function ClinicalWorkspace({baseUrl,accessToken,tenantId,hospitalId,depar
       </section>}
       {activeChartSection==="consultation"&&<section className="patient-chart-section" aria-labelledby="patient-chart-consultation-title">
         <h4 id="patient-chart-consultation-title">Current consultation</h4>
+        <ClinicalAssistPanel
+          patientName={clinicalPatient ? patientName(clinicalPatient) : "Patient"}
+          patientMrn={clinicalPatient?.id}
+          editable={editable && !actionBusy}
+          onApplySoap={(draft) => {
+            if (draft.subjective) setChiefComplaint(draft.subjective.slice(0, 500));
+            if (draft.objective) setExamination(draft.objective.slice(0, 4000));
+            if (draft.assessment) setAssessment(draft.assessment.slice(0, 2000));
+            if (draft.plan) setPlan(draft.plan.slice(0, 4000));
+          }}
+        />
         <div className="clinical-note-grid">
           <div><label htmlFor="clinical-chief">Chief complaint *</label><textarea id="clinical-chief" rows={3} maxLength={500} value={chiefComplaint} onChange={e=>setChiefComplaint(e.target.value)} disabled={!editable||actionBusy}/><small>{chiefComplaint.length}/500</small></div>
           <div><label htmlFor="clinical-history">History</label><textarea id="clinical-history" rows={4} maxLength={4000} value={history} onChange={e=>setHistory(e.target.value)} disabled={!editable||actionBusy}/><small>{history.length}/4000</small></div>
