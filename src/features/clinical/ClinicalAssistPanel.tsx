@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { buildDigitalConsentRecord, type ConsentFormType, type DigitalConsentRecord } from "../../utils/gstAndConsent";
 import { parseSoapDraftFromTranscript, type SoapDraft } from "../../utils/clinicalAssist";
 
@@ -25,6 +25,8 @@ export function ClinicalAssistPanel({
   const [accepted, setAccepted] = useState(false);
   const [consentError, setConsentError] = useState("");
   const [savedConsents, setSavedConsents] = useState<DigitalConsentRecord[]>([]);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const drawingRef = useRef(false);
 
   return (
     <div style={{ display: "grid", gap: 10, marginBottom: 14 }}>
@@ -136,6 +138,60 @@ export function ClinicalAssistPanel({
             />
             I confirm the patient or authorized guardian has reviewed and signed this consent.
           </label>
+          <div style={{ display: "grid", gap: 4 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <span style={{ fontSize: 11.5, color: "#475569", fontWeight: 600 }}>Signature Pad (optional)</span>
+              <button
+                type="button"
+                className="clinical-secondary"
+                style={{ padding: "2px 8px", fontSize: 11 }}
+                onClick={() => {
+                  const ctx = canvasRef.current?.getContext("2d");
+                  if (ctx && canvasRef.current) {
+                    ctx.clearRect(0, 0, canvasRef.current.width, canvasRef.current.height);
+                  }
+                }}
+              >
+                Clear
+              </button>
+            </div>
+            <canvas
+              ref={canvasRef}
+              width={360}
+              height={90}
+              style={{
+                width: "100%",
+                maxWidth: 360,
+                height: 90,
+                borderRadius: 8,
+                border: "1px dashed #94a3b8",
+                background: "#ffffff",
+                touchAction: "none",
+              }}
+              onPointerDown={(e) => {
+                const canvas = canvasRef.current;
+                const ctx = canvas?.getContext("2d");
+                if (!canvas || !ctx) return;
+                const rect = canvas.getBoundingClientRect();
+                drawingRef.current = true;
+                ctx.beginPath();
+                ctx.lineWidth = 2;
+                ctx.strokeStyle = "#10243a";
+                ctx.moveTo(e.clientX - rect.left, e.clientY - rect.top);
+              }}
+              onPointerMove={(e) => {
+                if (!drawingRef.current) return;
+                const canvas = canvasRef.current;
+                const ctx = canvas?.getContext("2d");
+                if (!canvas || !ctx) return;
+                const rect = canvas.getBoundingClientRect();
+                ctx.lineTo(e.clientX - rect.left, e.clientY - rect.top);
+                ctx.stroke();
+              }}
+              onPointerUp={() => { drawingRef.current = false; }}
+              onPointerLeave={() => { drawingRef.current = false; }}
+            />
+          </div>
           {consentError && (
             <p className="inline-error" role="alert" style={{ margin: 0 }}>
               {consentError}

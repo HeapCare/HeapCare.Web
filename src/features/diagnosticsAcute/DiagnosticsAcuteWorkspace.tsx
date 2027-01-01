@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { buildLabReportHtml, openPrintableHtmlWindow } from "../../utils/brandedPdf";
+import { LabTrendCard } from "./LabTrendCard";
 import {
   completeOtChecklist,
   listBloodBankUnits,
@@ -74,6 +75,23 @@ export function DiagnosticsAcuteWorkspace({
       </div>
 
       {error && <p className="inline-error" role="alert">{error}</p>}
+
+      {canLis && (
+        <div style={{ marginBottom: 14 }}>
+          <LabTrendCard
+            metricLabel="HbA1c Trend (Sample)"
+            unit="%"
+            lowRef={4.0}
+            highRef={5.6}
+            points={[
+              { date: "2026-07-01", value: 6.4 },
+              { date: "2026-09-01", value: 6.1 },
+              { date: "2026-11-01", value: 5.9 },
+              { date: "2027-01-01", value: 5.7 },
+            ]}
+          />
+        </div>
+      )}
 
       <div className="clinical-note-grid">
         {canLis && (

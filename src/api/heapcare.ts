@@ -3895,3 +3895,42 @@ export async function changeOwnPassword(
 
   return (await response.json()) as { outcome: string; description?: string };
 }
+
+export interface HospitalAnalyticsSummary {
+  hospitalId: string;
+  date: string;
+  totalPatientsToday: number;
+  waitingCount: number;
+  inProgressCount: number;
+  completedCount: number;
+  revenueCollected: number;
+  revenuePending: number;
+  avgWaitMinutes: number;
+  lowStockItems: number;
+}
+
+export async function getHospitalAnalyticsSummary(
+  baseUrl: string,
+  accessToken: string,
+  tenantId: string,
+  hospitalId: string,
+  date?: string
+): Promise<HospitalAnalyticsSummary> {
+  const qs = date ? `?date=${encodeURIComponent(date)}` : "";
+  const response = await fetch(
+    endpoint(baseUrl, `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/analytics/summary${qs}`),
+    {
+      headers: {
+        Accept: "application/json",
+        Authorization: `Bearer ${accessToken}`,
+        "X-Tenant-Id": tenantId,
+      },
+      cache: "no-store",
+      credentials: "omit",
+    }
+  );
+  if (!response.ok) {
+    throw new Error(`Analytics summary request failed (${response.status}).`);
+  }
+  return (await response.json()) as HospitalAnalyticsSummary;
+}
