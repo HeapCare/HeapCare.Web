@@ -63,6 +63,7 @@ export function PlatformTenantManagement({ baseUrl, accessToken, onBusyChange }:
   const [slug, setSlug] = useState("");
   const [slugTouched, setSlugTouched] = useState(false);
   const [initialAdminEmails, setInitialAdminEmails] = useState<Record<string, string>>({});
+  const [facilityTypes, setFacilityTypes] = useState<Record<string, "SoloDoctorClinic" | "SmallClinicWithStaff" | "LargeMultiSpecialtyHospital">>({});
   const [initialAdminInvitations, setInitialAdminInvitations] = useState<Record<string, TenantInvitation>>({});
   const [initialAdminIdempotencyKeys, setInitialAdminIdempotencyKeys] = useState<Record<string, string>>({});
   const [confirmTarget, setConfirmTarget] = useState<{ tenant: PlatformTenant; action: LifecycleAction } | null>(null);
@@ -141,6 +142,10 @@ export function PlatformTenantManagement({ baseUrl, accessToken, onBusyChange }:
 
     const idempotencyKey = initialAdminIdempotencyKeys[tenant.id] ?? `${tenant.id}-${Date.now()}`;
     setInitialAdminIdempotencyKeys(current => ({ ...current, [tenant.id]: idempotencyKey }));
+    const facilityType = facilityTypes[tenant.id] ?? "LargeMultiSpecialtyHospital";
+    const initialRoleCode: "TenantAdmin" | "SoloDoctor" =
+      facilityType === "LargeMultiSpecialtyHospital" ? "TenantAdmin" : "SoloDoctor";
+    const roleLabel = initialRoleCode === "SoloDoctor" ? "SoloDoctor" : "TenantAdmin";
     let created = false;
     await runOperation(async () => {
       const invitation = await createInitialTenantAdministratorInvitation(
@@ -150,14 +155,15 @@ export function PlatformTenantManagement({ baseUrl, accessToken, onBusyChange }:
         {
           invitedEmail,
           expiresAtUtc: null,
-          reason: "PlatformOperator invited the first TenantAdmin through the single-use onboarding workflow.",
-          idempotencyKey
+          reason: `PlatformOperator invited the first ${roleLabel} (${facilityType}) through the single-use onboarding workflow.`,
+          idempotencyKey,
+          initialRoleCode
         }
       );
       setInitialAdminInvitations(current => ({ ...current, [tenant.id]: invitation }));
       setInitialAdminEmails(current => ({ ...current, [tenant.id]: "" }));
       created = true;
-    }, "Initial TenantAdmin invitation created. The tenant remains in Provisioning until the invite is accepted and you activate it.");
+    }, `Initial ${roleLabel} invitation created. The tenant remains in Provisioning until the invite is accepted and you activate it.`);
     if (created) {
       setInitialAdminIdempotencyKeys(current => {
         const next = { ...current };
@@ -211,9 +217,24 @@ export function PlatformTenantManagement({ baseUrl, accessToken, onBusyChange }:
           {tenant.status === "Provisioning" && <div className="platform-provision-panel">
             <p>Invite the first tenant administrator by email. When Gmail delivery and identity-provider provisioning are enabled, HeapCare creates their account with a temporary password (prompting a password change on first sign-in) and emails the acceptance link automatically.</p>
             {!initialAdminInvitations[tenant.id] || initialAdminInvitations[tenant.id].status === "Expired" || initialAdminInvitations[tenant.id].status === "Revoked" ? <>
-              <label htmlFor={`initial-admin-email-${tenant.id}`}>Initial TenantAdmin email address</label>
+              <label htmlFor={`facility-type-${tenant.id}`}>Facility type</label>
+              <select
+                id={`facility-type-${tenant.id}`}
+                value={facilityTypes[tenant.id] ?? "LargeMultiSpecialtyHospital"}
+                onChange={event => setFacilityTypes(current => ({ ...current, [tenant.id]: event.target.value as "SoloDoctorClinic" | "SmallClinicWithStaff" | "LargeMultiSpecialtyHospital" }))}
+                disabled={busy}
+              >
+                <option value="SoloDoctorClinic">Solo Doctor / Independent Clinic (invites SoloDoctor)</option>
+                <option value="SmallClinicWithStaff">Small Clinic with Staff (invites founding Doctor + Clinic Admin)</option>
+                <option value="LargeMultiSpecialtyHospital">Large Multi-Specialty Hospital (invites TenantAdmin)</option>
+              </select>
+              <label htmlFor={`initial-admin-email-${tenant.id}`}>
+                {(facilityTypes[tenant.id] ?? "LargeMultiSpecialtyHospital") === "LargeMultiSpecialtyHospital"
+                  ? "Initial TenantAdmin email address"
+                  : "Founding doctor email address"}
+              </label>
               <input type="email" id={`initial-admin-email-${tenant.id}`} value={initialAdminEmails[tenant.id] ?? ""} onChange={event=>setInitialAdminEmails(current=>({...current,[tenant.id]:event.target.value}))} maxLength={254} autoComplete="email" disabled={busy}/>
-              <div className="platform-form-actions"><button type="button" onClick={()=>inviteInitialTenantAdministrator(tenant)} disabled={busy || !(initialAdminEmails[tenant.id] ?? "").trim()}>Create TenantAdmin invitation</button><button type="button" className="queue-action-danger" onClick={()=>setConfirmTarget({tenant,action:"close"})} disabled={busy}>Close tenant</button></div>
+              <div className="platform-form-actions"><button type="button" onClick={()=>inviteInitialTenantAdministrator(tenant)} disabled={busy || !(initialAdminEmails[tenant.id] ?? "").trim()}>{(facilityTypes[tenant.id] ?? "LargeMultiSpecialtyHospital") === "LargeMultiSpecialtyHospital" ? "Create TenantAdmin invitation" : "Create SoloDoctor invitation"}</button><button type="button" className="queue-action-danger" onClick={()=>setConfirmTarget({tenant,action:"close"})} disabled={busy}>Close tenant</button></div>
             </> : <div className="platform-invitation-status" role="status">
               <p>
                 <strong>Initial administrator invitation:</strong>{" "}
