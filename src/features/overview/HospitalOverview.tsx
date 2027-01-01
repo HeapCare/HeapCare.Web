@@ -9,6 +9,7 @@ import { getOverviewStartActionGroups } from "./overviewStartActions";
 import { getOverviewClinicalTasks, getOverviewQueueTasks } from "./overviewQueueTasks";
 import { getOverviewRoleGuidance } from "./overviewRoleGuidance";
 import { getOverviewSetupRecommendation, type SetupCheck, type SetupCheckState } from "./overviewSetupRecommendation";
+import { AdminAnalyticsPanel } from "../analytics/AdminAnalyticsPanel";
 import "./overview.css";
 
 interface Props {
@@ -645,6 +646,22 @@ export function HospitalOverview({
         </section>}
       </div>
     </section>}
+
+    {isActive && (canReadQueue || canReadCollection) && (
+      <AdminAnalyticsPanel
+        hospitalName={hospitalName}
+        snapshot={{
+          totalPatientsToday: queueCount ?? queueEntries.length,
+          waitingCount: queueEntries.filter(q => q.status === "Waiting").length,
+          inProgressCount: queueEntries.filter(q => q.status === "InProgress" || q.status === "Called").length,
+          completedCount: queueEntries.filter(q => q.status === "Completed").length,
+          revenueCollected: collection?.totalCollected ?? 0,
+          revenuePending: 0,
+          avgWaitMinutes: 0,
+          lowStockItems: 0
+        }}
+      />
+    )}
 
     {isActive && !setupLoading && setupRecommendation && (
       <section className="overview-next-step" aria-labelledby="overview-next-step-title">

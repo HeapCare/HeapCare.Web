@@ -31,6 +31,7 @@ import {
   type PharmacyStockMovement
 } from "../../api/heapcare";
 import { formatDateTimeInTimeZone } from "../../utils/dateTime";
+import { evaluatePharmacyBatchAlerts } from "../../utils/tpaAndPharmacy";
 import "./PharmacyHandoffWorkspace.css";
 
 type PharmacyTab = "handoffs" | "dispense" | "inventory" | "returns-recalls";
@@ -766,12 +767,48 @@ export function PharmacyWorkspace({
           )}
 
           <div className="pharmacy-handoff-list">
-            {lots.map(lot => (
+            {(() => {
+              const alerts = evaluatePharmacyBatchAlerts(
+                lots.map(lot => ({
+                  id: lot.id,
+                  medicineName: lot.medicationDisplayName,
+                  batchNumber: lot.batchNumber,
+                  expiryDateIso: String(lot.expiryDate).slice(0, 10),
+                  quantityOnHand: lot.quantityOnHand,
+                  reorderLevel: 10
+                }))
+              );
+              const alertById = new Map(alerts.map(a => [a.id, a]));
+              const flaggedCount = alerts.filter(a => a.expiryStatus !== "Ok" || a.lowStock).length;
+              return (
+                <>
+                  {lots.length > 0 && (
+                    <div style={{
+                      padding: "10px 14px",
+                      borderRadius: "10px",
+                      border: `1px solid ${flaggedCount > 0 ? "#f5d08a" : "#b7e1c4"}`,
+                      background: flaggedCount > 0 ? "#fef7e6" : "#e6f6ec",
+                      fontSize: "12.5px",
+                      color: flaggedCount > 0 ? "#7c510a" : "#14532d",
+                      fontWeight: 600
+                    }}>
+                      {flaggedCount > 0
+                        ? `${flaggedCount} batch(es) flagged for expiry or low-stock reorder review (60-day window).`
+                        : "All stock lots are within healthy expiry and quantity thresholds."}
+                    </div>
+                  )}
+                  {lots.map(lot => {
+                    const alert = alertById.get(lot.id);
+                    return (
               <article className="pharmacy-handoff-card" key={lot.id}>
                 <div className="pharmacy-handoff-card-heading">
                   <div>
                     <strong>{lot.medicationDisplayName} · Batch {lot.batchNumber}</strong>
-                    <span>Expires {lot.expiryDate} · On hand: {lot.quantityOnHand} · Available: {lot.availableQuantity}</span>
+                    <span>
+                      Expires {lot.expiryDate} · On hand: {lot.quantityOnHand} · Available: {lot.availableQuantity}
+                      {alert && alert.expiryStatus !== "Ok" ? ` · ${alert.expiryStatus} (${alert.daysToExpiry}d)` : ""}
+                      {alert && alert.lowStock ? ` · Low stock (reorder ${alert.suggestedReorderQty})` : ""}
+                    </span>
                   </div>
                   <span className="status-pill">{lot.status}{lot.isRecalled ? " (Recalled)" : ""}</span>
                 </div>
@@ -815,7 +852,11 @@ export function PharmacyWorkspace({
                   </div>
                 )}
               </article>
-            ))}
+                    );
+                  })}
+                </>
+              );
+            })()}
           </div>
 
           {movements.length > 0 && (
