@@ -234,7 +234,7 @@ export function PlatformTenantManagement({ baseUrl, accessToken, onBusyChange }:
                   : "Founding doctor email address"}
               </label>
               <input type="email" id={`initial-admin-email-${tenant.id}`} value={initialAdminEmails[tenant.id] ?? ""} onChange={event=>setInitialAdminEmails(current=>({...current,[tenant.id]:event.target.value}))} maxLength={254} autoComplete="email" disabled={busy}/>
-              <div className="platform-form-actions"><button type="button" onClick={()=>inviteInitialTenantAdministrator(tenant)} disabled={busy || !(initialAdminEmails[tenant.id] ?? "").trim()}>{(facilityTypes[tenant.id] ?? "LargeMultiSpecialtyHospital") === "LargeMultiSpecialtyHospital" ? "Create TenantAdmin invitation" : "Create SoloDoctor invitation"}</button><button type="button" className="queue-action-danger" onClick={()=>setConfirmTarget({tenant,action:"close"})} disabled={busy}>Close tenant</button></div>
+              <div className="platform-form-actions"><button type="button" onClick={()=>inviteInitialTenantAdministrator(tenant)} disabled={busy || !(initialAdminEmails[tenant.id] ?? "").trim()}>{(facilityTypes[tenant.id] ?? "LargeMultiSpecialtyHospital") === "LargeMultiSpecialtyHospital" ? "Create TenantAdmin invitation" : (facilityTypes[tenant.id] === "SmallClinicWithStaff" ? "Create Clinic Admin + Doctor invitation" : "Create Solo Doctor invitation")}</button><button type="button" className="queue-action-danger" onClick={()=>setConfirmTarget({tenant,action:"close"})} disabled={busy}>Close tenant</button></div>
             </> : <div className="platform-invitation-status" role="status">
               <p>
                 <strong>Initial administrator invitation:</strong>{" "}
