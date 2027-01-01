@@ -54,6 +54,14 @@ function roleGuidanceText(roleCode: string): string | null {
   switch (roleCode) {
     case "ClinicalUser":
       return "Doctor / Clinician — OPD consultations, clinical notes, encounters, and prescribing.";
+    case "SoloDoctor":
+      return "Solo Doctor / Clinic Owner — all-in-one access for registration, queue, consultations, prescriptions, billing & reports.";
+    case "Nurse":
+      return "Nurse / Clinical Assistant — queue intake, patient chart support, and encounter visibility.";
+    case "Pharmacist":
+      return "Pharmacist — prescription inbox, dispensing, stock lots, expiry alerts, returns & recalls.";
+    case "BillingOperator":
+      return "Billing Operator / Cashier — invoices, payments, receipts, catalogue & collection reports.";
     case "PatientRegistrar":
       return "Front Desk / Reception — patient registration, appointments, arrivals, and walk-in queues.";
     case "FacilityManager":
