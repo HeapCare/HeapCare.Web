@@ -35,6 +35,7 @@ import { TenantMembershipManagement } from "../features/memberships/TenantMember
 import { TenantRoleManagement } from "../features/memberships/TenantRoleManagement";
 import { ChangePasswordPanel } from "../features/account/ChangePasswordPanel";
 import { SignInLoadingOverlay } from "../components/SignInLoadingOverlay";
+import { ForgotPasswordPage, ResetPasswordPage } from "../features/auth/PasswordResetPages";
 import { InvitationAcceptance } from "../features/memberships/InvitationAcceptance";
 import { PlatformTenantManagement } from "../features/platform/PlatformTenantManagement";
 import { PlatformOnboarding } from "../features/platform/PlatformOnboarding";
@@ -1972,7 +1973,7 @@ function Workspace() {
         </div>}
       </>}
 
-      {!user && !sessionLoading && <section className="hero"><label>YOUR HOSPITAL, ONE WORKSPACE</label><h2>Good care starts with<br/><em>connected workflows.</em></h2><p>Sign in with your hospital identity to access the work areas assigned to you.</p><p className="hero-cta-row"><a className="hero-demo-link" href="https://heapcare.in/demo" target="_blank" rel="noopener noreferrer">Need demo credentials? Request a Demo →</a><a className="hero-secondary-link" href="https://heapcare.in/mobile" target="_blank" rel="noopener noreferrer">Download Android App</a></p><div className="symbol" aria-hidden="true">✚</div></section>}
+      {!user && !sessionLoading && <section className="hero"><label>YOUR HOSPITAL, ONE WORKSPACE</label><h2>Good care starts with<br/><em>connected workflows.</em></h2><p>Sign in with your hospital identity to access the work areas assigned to you.</p><p className="hero-cta-row"><a className="hero-demo-link" href="https://heapcare.in/demo" target="_blank" rel="noopener noreferrer">Need demo credentials? Request a Demo →</a><Link className="hero-secondary-link" to="/forgot-password">Forgot password?</Link><a className="hero-secondary-link" href="https://heapcare.in/mobile" target="_blank" rel="noopener noreferrer">Download Android App</a></p><div className="symbol" aria-hidden="true">✚</div></section>}
       <footer className="pagefoot">HeapCare · Hospital information workspace <span>API authorization is enforced on every request.</span></footer>
       <SignInLoadingOverlay visible={signingIn} onCancel={() => setSigningIn(false)} />
     </main>
@@ -1984,6 +1985,8 @@ export function App() {
     <Route path="/auth/callback" element={<Callback/>}/>
     <Route path="/auth/silent-callback" element={<SilentCallback/>}/>
     <Route path="/accept-invitation" element={<InvitationAcceptance/>}/>
+    <Route path="/forgot-password" element={<ForgotPasswordPage/>}/>
+    <Route path="/reset-password" element={<ResetPasswordPage/>}/>
     <Route path="*" element={<Workspace/>}/>
   </Routes>;
 }
