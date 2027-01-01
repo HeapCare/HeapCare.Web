@@ -5,6 +5,7 @@ import { BillingRevenueCyclePanels } from "./BillingRevenueCyclePanels";
 import { formatDateTimeInTimeZone } from "../../utils/dateTime";
 import { buildInvoiceHtml, openPrintableHtmlWindow } from "../../utils/brandedPdf";
 import { buildUpiPaymentLink } from "../../utils/upiAndWhatsApp";
+import { computeTpaClaimSummary, type TpaPreAuthStatus } from "../../utils/tpaAndPharmacy";
 import { resolveBillingHandoffEntry, type BillingHandoffTarget } from "./billingHandoff";
 import {
   ApiError,
@@ -77,6 +78,11 @@ export function BillingWorkspace({baseUrl,accessToken,tenantId,hospitalId,hospit
   const [upiId,setUpiId]=useState("");
   const [upiLink,setUpiLink]=useState("");
   const [upiError,setUpiError]=useState("");
+  const [tpaOpen,setTpaOpen]=useState(false);
+  const [tpaInsurer,setTpaInsurer]=useState("");
+  const [tpaPolicy,setTpaPolicy]=useState("");
+  const [tpaApproved,setTpaApproved]=useState("");
+  const [tpaStatus,setTpaStatus]=useState<TpaPreAuthStatus>("Submitted");
   const [payments,setPayments]=useState<BillingPayment[]>([]);
   const [receiptLoadingId,setReceiptLoadingId]=useState("");
   const [dailyReport,setDailyReport]=useState<{contextKey:string;report:DailyCollectionReport}|null>(null);
@@ -616,7 +622,36 @@ export function BillingWorkspace({baseUrl,accessToken,tenantId,hospitalId,hospit
             openPrintableHtmlWindow(html);
           }}>Download PDF</button>
           {invoice.balanceDue>0&&<button type="button" className="billing-print-action" onClick={()=>{setUpiOpen(v=>!v);setUpiError("");}}>UPI Pay Link</button>}
+          <button type="button" className="billing-print-action" onClick={()=>setTpaOpen(v=>!v)}>TPA Pre-Auth</button>
         </div>
+        {tpaOpen&&(()=>{
+          const summary=computeTpaClaimSummary({
+            insurerName:tpaInsurer.trim()||"Insurer",
+            policyNumber:tpaPolicy.trim()||"—",
+            totalBillAmount:invoice.subtotal,
+            approvedAmount:Number(tpaApproved)||0,
+            status:tpaStatus
+          });
+          return <div className="billing-tpa-panel" style={{margin:"12px 0",padding:"12px 14px",border:"1px solid #d5e1ee",borderRadius:"10px",background:"#f8fafc",display:"grid",gap:"8px"}}>
+            <strong style={{fontSize:"13px",color:"#10243a"}}>TPA / Cashless Pre-Auth Estimator</strong>
+            <div style={{display:"flex",gap:"8px",flexWrap:"wrap",alignItems:"center"}}>
+              <input type="text" placeholder="Insurer / TPA name" value={tpaInsurer} onChange={e=>setTpaInsurer(e.target.value)} style={{flex:"1 1 160px",padding:"7px 10px",borderRadius:"8px",border:"1px solid #cbd5e1"}}/>
+              <input type="text" placeholder="Policy number" value={tpaPolicy} onChange={e=>setTpaPolicy(e.target.value)} style={{flex:"1 1 140px",padding:"7px 10px",borderRadius:"8px",border:"1px solid #cbd5e1"}}/>
+              <input type="number" min="0" max={invoice.subtotal} step="0.01" placeholder="Approved INR" value={tpaApproved} onChange={e=>setTpaApproved(e.target.value)} style={{width:"130px",padding:"7px 10px",borderRadius:"8px",border:"1px solid #cbd5e1"}}/>
+              <select value={tpaStatus} onChange={e=>setTpaStatus(e.target.value as TpaPreAuthStatus)} style={{padding:"7px 10px",borderRadius:"8px",border:"1px solid #cbd5e1"}}>
+                <option value="NotSubmitted">Not Submitted</option>
+                <option value="Submitted">Submitted</option>
+                <option value="Approved">Approved</option>
+                <option value="PartiallyApproved">Partially Approved</option>
+                <option value="Rejected">Rejected</option>
+                <option value="Settled">Settled</option>
+              </select>
+            </div>
+            <div style={{fontSize:"12.5px",color:"#334155"}}>
+              Bill: <strong>{money(summary.totalBillAmount)}</strong> · Approved: <strong>{money(summary.approvedAmount)}</strong> · Patient Co-pay: <strong style={{color:"#0e827c"}}>{money(summary.patientCopayAmount)}</strong> · Status: <strong>{summary.status}</strong>
+            </div>
+          </div>;
+        })()}
         {upiOpen&&invoice.balanceDue>0&&<div className="billing-upi-panel" style={{margin:"12px 0",padding:"12px 14px",border:"1px solid #cdeae3",borderRadius:"10px",background:"#f3faf8",display:"grid",gap:"8px"}}>
           <div style={{display:"flex",gap:"8px",flexWrap:"wrap",alignItems:"center"}}>
             <input type="text" placeholder="Hospital UPI ID (e.g. hospital@upi)" value={upiId} onChange={e=>setUpiId(e.target.value)} style={{flex:"1 1 220px",padding:"8px 10px",borderRadius:"8px",border:"1px solid #cbd5e1"}}/>

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { buildLabReportHtml, openPrintableHtmlWindow } from "../../utils/brandedPdf";
 import {
   completeOtChecklist,
   listBloodBankUnits,
@@ -78,7 +79,28 @@ export function DiagnosticsAcuteWorkspace({
         {canLis && (
           <article className="panel">
             <h3>LIS lab orders ({labs.length})</h3>
-            <ul>{labs.map(l => <li key={l.id}><strong>{l.orderNumber}</strong> {l.testName} — {l.status}</li>)}</ul>
+            <ul>
+              {labs.map(l => (
+                <li key={l.id}>
+                  <strong>{l.orderNumber}</strong> {l.testName} — {l.status}{" "}
+                  <button
+                    type="button"
+                    className="secondary-action"
+                    style={{ marginLeft: 8, padding: "2px 8px", fontSize: 11.5 }}
+                    onClick={() => openPrintableHtmlWindow(buildLabReportHtml({
+                      hospitalName: "HeapCare Hospital",
+                      patientName: "Patient",
+                      reportId: l.orderNumber,
+                      reportedAt: new Date().toLocaleString("en-IN"),
+                      verifiedBy: "Lab Technician",
+                      lines: [{ testName: l.testName, value: l.status, flag: "Normal" }]
+                    }))}
+                  >
+                    Print / PDF
+                  </button>
+                </li>
+              ))}
+            </ul>
           </article>
         )}
         {canRis && (
