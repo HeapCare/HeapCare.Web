@@ -1089,7 +1089,7 @@ function Workspace() {
           apiBaseUrl,user.access_token,selectedTenantId,selectedHospitalId,patient.id);
         setRegistrationSuccess(`Patient ${patientName(patient)} was registered successfully and MRN ${identifier.value} was assigned.`);
       } catch {
-        setRegistrationSuccess(`Patient ${patientName(patient)} was registered successfully. MRN assignment is pending; ask an authorized administrator to verify the hospital MRN policy and your identifier permissions.`);
+        setRegistrationSuccess(`Patient ${patientName(patient)} was registered successfully. MRN assignment is pending — configure the hospital MRN policy under Facility setup (or ask your administrator).`);
       }
       setMatchedPatientIdentifier(null);
       setPatients([]);
