@@ -264,10 +264,11 @@
 .billing-document-actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:14px}
 .billing-qty-control{display:flex;align-items:center;gap:6px;flex-shrink:0}
 .billing-qty-control>label{font-size:11px;font-weight:750;color:#475569;text-transform:uppercase;letter-spacing:.04em}
-.billing-qty-stepper{display:inline-flex;align-items:center;border:1px solid #cbd5e1;border-radius:8px;overflow:hidden;background:#fff}
-.billing-qty-stepper input{width:54px;border:0!important;border-radius:0!important;text-align:center;min-height:34px;padding:4px 6px;-moz-appearance:textfield}
-.billing-qty-btn{width:30px;height:34px;border:0;background:#f1f5f9;color:#0f172a;font-size:16px;font-weight:700;cursor:pointer;line-height:1;padding:0}
-.billing-qty-btn:hover:not(:disabled){background:#e2e8f0}
+.billing-qty-stepper{display:inline-flex;align-items:center;border:1px solid #cbd5e1;border-radius:8px;overflow:hidden;background:#fff;flex-shrink:0}
+.billing-qty-stepper input{flex:0 0 42px!important;width:42px!important;min-width:0!important;border:0!important;border-radius:0!important;text-align:center;min-height:34px!important;padding:4px 2px!important;-moz-appearance:textfield}
+.billing-qty-stepper input::-webkit-outer-spin-button,.billing-qty-stepper input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.billing-qty-btn{flex:0 0 30px!important;width:30px!important;min-width:30px!important;height:34px!important;min-height:34px!important;border:0!important;border-radius:0!important;background:#f1f5f9!important;color:#0f172a!important;font-size:16px!important;font-weight:700!important;cursor:pointer;line-height:1!important;padding:0!important;display:inline-flex!important;align-items:center;justify-content:center}
+.billing-qty-btn:hover:not(:disabled){background:#e2e8f0!important}
 .billing-qty-btn:disabled{opacity:.45;cursor:not-allowed}
 .billing-line-preview{display:block;color:#0e827c!important;margin-top:2px}
 .billing-print-action{border:0;border-radius:8px;background:#0e827c;color:#fff;padding:9px 13px;font-size:11px;font-weight:750;cursor:pointer}
@@ -276,8 +277,8 @@
   @page{size:A4;margin:14mm}
   html,body{height:auto!important;min-height:0!important;margin:0!important;padding:0!important;background:#fff!important}
   /* Collapse app chrome and all non-billing workspaces so nothing creates blank pages */
-  .sidebar,.workspace-header,.context-bar,.workspace-footer,.skip-link,.patient-workspace-tabs,.workspace-route:not(:has(#billing)),#billing .section-heading,#billing .billing-workflow,#billing .billing-toolbar,#billing .billing-grid,#billing .billing-catalogue,#billing .billing-patient-identity,#billing .billing-patient-ledger,#billing .billing-report,#billing .billing-charge-ledger,#billing .billing-gst-panel,#billing .billing-tpa-panel,#billing .billing-upi-panel,#billing .billing-document-actions,#billing .inline-error,#billing .inline-status,#billing .registration-success{display:none!important}
-  .app-shell,.workspace,.workspace-main{display:block!important;margin:0!important;padding:0!important;width:100%!important;max-width:none!important;min-height:0!important;grid-template-columns:none!important;box-shadow:none!important;border:0!important;background:#fff!important}
+  .sidebar,.topbar,.workspace-header,.context-panel,.context-bar,.workspace-footer,footer,.skip-link,.patient-workspace-tabs,.workspace-route:not(:has(#billing)),#billing .section-heading,#billing .billing-workflow,#billing .billing-toolbar,#billing .billing-grid,#billing .billing-catalogue,#billing .billing-patient-identity,#billing .billing-patient-ledger,#billing .billing-report,#billing .billing-charge-ledger,#billing .billing-gst-panel,#billing .billing-tpa-panel,#billing .billing-upi-panel,#billing .billing-document-actions,#billing .inline-error,#billing .inline-status,#billing .registration-success{display:none!important}
+  .shell,.app-shell,.workspace,.workspace-main,main{display:block!important;margin:0!important;padding:0!important;width:100%!important;max-width:none!important;min-height:0!important;height:auto!important;grid-template-columns:none!important;box-shadow:none!important;border:0!important;background:#fff!important}
   #billing[data-print-target="invoice"] .billing-payment-form,
   #billing[data-print-target="invoice"] .billing-payment-history,
   #billing[data-print-target="invoice"] .billing-receipt,

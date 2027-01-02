@@ -1422,6 +1422,8 @@ a {
   width: 100%;
   min-width: 0;
   min-height: 42px;
+  height: auto;
+  align-self: start;
   padding: 9px 11px;
   border: 1px solid var(--cc-border-strong);
   border-radius: var(--cc-radius-sm);
