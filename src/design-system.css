@@ -1515,6 +1515,16 @@ a {
 .facility-checkbox input {
   width: 16px;
   height: 16px;
+  min-height: 0;
+}
+.local-bootstrap-disclosure > summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--cc-ink-soft);
+  padding: 4px 0;
+}
+.local-bootstrap-disclosure[open] > summary {
+  margin-bottom: var(--cc-space-3);
 }
 .facility-bed-edit {
   display: grid;

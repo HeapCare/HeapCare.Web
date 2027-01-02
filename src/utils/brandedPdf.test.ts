@@ -1,8 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   buildDischargeSummaryHtml,
   buildInvoiceHtml,
   buildPrescriptionHtml,
+  openPrintableHtmlWindow,
 } from "./brandedPdf";
 
 describe("brandedPdf HTML builders", () => {
@@ -66,5 +67,23 @@ describe("brandedPdf HTML builders", () => {
 
     expect(html).toContain("Discharge Summary");
     expect(html).toContain("Review after 7 days.");
+  });
+
+  it("opens printable window without noopener so document.write succeeds and detaches opener", () => {
+    const mockDoc = { open: vi.fn(), write: vi.fn(), close: vi.fn() };
+    const mockPopup = { opener: window, document: mockDoc, focus: vi.fn() } as unknown as Window;
+    const openSpy = vi.spyOn(window, "open").mockReturnValue(mockPopup);
+
+    expect(openPrintableHtmlWindow("<html><body>Invoice</body></html>")).toBe(true);
+    expect(openSpy).toHaveBeenCalledWith("", "_blank", "width=900,height=720");
+    expect(mockPopup.opener).toBeNull();
+    expect(mockDoc.open).toHaveBeenCalledTimes(1);
+    expect(mockDoc.write).toHaveBeenCalledWith("<html><body>Invoice</body></html>");
+    expect(mockDoc.close).toHaveBeenCalledTimes(1);
+    expect(mockPopup.focus).toHaveBeenCalledTimes(1);
+
+    openSpy.mockReturnValue(null);
+    expect(openPrintableHtmlWindow("<html><body>Blocked</body></html>")).toBe(false);
+    openSpy.mockRestore();
   });
 });

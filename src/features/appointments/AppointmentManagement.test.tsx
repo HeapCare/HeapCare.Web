@@ -518,4 +518,35 @@ describe("appointment management workspace", () => {
     ));
     expect(await screen.findByText("Provider availability published. Reception can now book its slots.")).toBeInTheDocument();
   });
+
+  it("explains when assigned staff are missing a Provider designation", async () => {
+    listStaff.mockResolvedValue({
+      items: [{
+        id: "staff-1", staffCode: "DOC-01", givenName: "Solo", middleName: null, familyName: "Doctor",
+        providerDesignation: null, isActive: true, createdAtUtc: "", updatedAtUtc: "",
+        assignments: [{ id: "assignment-1", hospitalId: "hospital-1", departmentId: "department-1", effectiveFrom: "2026-01-01", effectiveTo: null, isActive: true }]
+      }],
+      page: 1, pageSize: 100, totalCount: 1, totalPages: 1
+    });
+    render(<AppointmentManagement {...baseProps} canRead={false} canManage={false} canPublishAvailability />);
+    expect(await screen.findByText(/none have a Provider designation set/i)).toBeInTheDocument();
+  });
+
+  it("shows the server overlap message on 409 when publishing availability", async () => {
+    listStaff.mockResolvedValue({
+      items: [{
+        id: "provider-1", staffCode: "DOC-01", givenName: "Asha", middleName: null, familyName: "Patil",
+        providerDesignation: "Consultant", isActive: true, createdAtUtc: "", updatedAtUtc: "",
+        assignments: [{ id: "assignment-1", hospitalId: "hospital-1", departmentId: "department-1", effectiveFrom: "2026-01-01", effectiveTo: null, isActive: true }]
+      }],
+      page: 1, pageSize: 100, totalCount: 1, totalPages: 1
+    });
+    createAvailability.mockRejectedValue(new ApiError(409));
+    render(<AppointmentManagement {...baseProps} canRead={false} canManage={false} canPublishAvailability />);
+    fireEvent.change(await screen.findByLabelText("Provider"), { target: { value: "provider-1" } });
+    fireEvent.click(screen.getByRole("button", { name: "Publish availability" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      /overlapping availability session/i
+    );
+  });
 });

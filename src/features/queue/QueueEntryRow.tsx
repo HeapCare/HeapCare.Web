@@ -7,6 +7,7 @@ interface QueueEntryRowProps {
   saving?: boolean;
   cancellationReasonProvided: boolean;
   onAction: (entry: QueueEntry, action: QueueAction) => void;
+  onOpenConsultation?: (entry: QueueEntry) => void;
 }
 
 function queueStatusDescription(status: QueueEntry["status"]): string {
@@ -22,11 +23,13 @@ export function QueueEntryRow({
   actionBusy = false,
   saving = false,
   cancellationReasonProvided,
-  onAction
+  onAction,
+  onOpenConsultation
 }: QueueEntryRowProps) {
   const token = entry.tokenNumber.toString().padStart(2, "0");
-  const hasActions = canManageQueue &&
-    (entry.status === "Waiting" || entry.status === "Called" || entry.status === "InProgress");
+  const hasActions = (canManageQueue &&
+    (entry.status === "Waiting" || entry.status === "Called" || entry.status === "InProgress")) ||
+    (entry.status === "InProgress" && !!onOpenConsultation);
 
   return (
     <article
@@ -90,13 +93,27 @@ export function QueueEntryRow({
           )}
 
           {entry.status === "InProgress" && (
-            <button
-              type="button"
-              onClick={() => onAction(entry, "complete")}
-              disabled={actionBusy}
-            >
-              {saving ? "Saving…" : "Complete"}
-            </button>
+            <>
+              {onOpenConsultation && (
+                <button
+                  type="button"
+                  onClick={() => onOpenConsultation(entry)}
+                  disabled={actionBusy}
+                >
+                  Open consultation
+                </button>
+              )}
+              {canManageQueue && (
+                <button
+                  type="button"
+                  className={onOpenConsultation ? "queue-action-secondary" : undefined}
+                  onClick={() => onAction(entry, "complete")}
+                  disabled={actionBusy}
+                >
+                  {saving ? "Saving…" : "Complete"}
+                </button>
+              )}
+            </>
           )}
 
           {(entry.status === "Waiting" || entry.status === "Called") && (

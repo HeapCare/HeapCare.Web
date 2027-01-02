@@ -2049,6 +2049,30 @@ export function getOpdPatientHistoricalEncounter(
 }
 
 
+export function createMedicationCatalogueItem(
+  baseUrl: string,
+  accessToken: string,
+  tenantId: string,
+  hospitalId: string,
+  input: {
+    code: string;
+    displayName: string;
+    genericName: string;
+    brandName?: string | null;
+    dosageForm: string;
+    strength: string;
+    defaultRoute: string;
+  }
+): Promise<MedicationCatalogueItem> {
+  return postJson(
+    baseUrl,
+    `/api/v1/hospitals/${encodeURIComponent(hospitalId)}/medications/catalogue`,
+    accessToken,
+    tenantId,
+    input
+  );
+}
+
 export function listMedicationCatalogue(
   baseUrl: string,
   accessToken: string,

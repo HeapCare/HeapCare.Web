@@ -229,11 +229,15 @@ export function buildDischargeSummaryHtml(doc: PrintableDischargeDocument): stri
 
 export function openPrintableHtmlWindow(html: string): boolean {
   if (typeof window === "undefined") return false;
-  const popup = window.open("", "_blank", "noopener,noreferrer,width=900,height=720");
+  // Do not pass "noopener,noreferrer" here because browsers return null for
+  // about:blank popups when noopener is specified, preventing document.write().
+  const popup = window.open("", "_blank", "width=900,height=720");
   if (!popup) return false;
+  popup.opener = null;
   popup.document.open();
   popup.document.write(html);
   popup.document.close();
+  popup.focus();
   return true;
 }
 

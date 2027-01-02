@@ -568,7 +568,8 @@ export function BillingWorkspace({baseUrl,accessToken,tenantId,hospitalId,hospit
               ? <div className="billing-catalogue-error"><p className="inline-error" role="alert">The billing service catalogue could not be loaded: {serviceItemsError}</p><button type="button" onClick={refreshCatalogue} disabled={serviceItemsLoading}>Retry catalogue load</button></div>
               : activeServiceItems.length===0
                 ? <p className="helper-text">No active billing services are available. Ask a billing catalogue administrator to configure services.</p>
-                : <div className="billing-service-list">{activeServiceItems.map(item=><div className="billing-service-row" key={item.id}><div><strong>{item.name}</strong><small>{item.code} · {item.category} · {money(item.unitPrice)}</small></div><input aria-label={"Quantity for "+item.name} type="number" min="0" max="100" step="1" value={quantities[item.id]??0} onChange={e=>setQuantities(current=>({...current,[item.id]:Math.max(0,Math.min(100,Number(e.target.value)||0))}))} disabled={!canManageInvoice||!!invoice||loading}/></div>)}</div>}
+                : <div className="billing-service-list">{activeServiceItems.map(item=>{const qty=quantities[item.id]??0;const locked=!canManageInvoice||!!invoice||loading;return <div className="billing-service-row" key={item.id}><div><strong>{item.name}</strong><small>{item.code} · {item.category} · {money(item.unitPrice)} each</small>{qty>0&&<small className="billing-line-preview">Line total: {qty} × {money(item.unitPrice)} = <strong>{money(qty*item.unitPrice)}</strong></small>}</div><div className="billing-qty-control"><label htmlFor={"billing-qty-"+item.id}>Qty</label><div className="billing-qty-stepper"><button type="button" className="billing-qty-btn" aria-label={"Decrease quantity for "+item.name} onClick={()=>setQuantities(current=>({...current,[item.id]:Math.max(0,(current[item.id]??0)-1)}))} disabled={locked||qty<=0}>−</button><input id={"billing-qty-"+item.id} aria-label={"Quantity for "+item.name} type="number" min="0" max="100" step="1" value={qty} onChange={e=>setQuantities(current=>({...current,[item.id]:Math.max(0,Math.min(100,Math.floor(Number(e.target.value)||0)))}))} disabled={locked}/><button type="button" className="billing-qty-btn" aria-label={"Increase quantity for "+item.name} onClick={()=>setQuantities(current=>({...current,[item.id]:Math.min(100,(current[item.id]??0)+1)}))} disabled={locked||qty>=100}>+</button></div></div></div>;})}</div>}
+          {invoice&&<p className="helper-text">An invoice is already issued for this visit. Quantities are locked until you select another billable visit.</p>}
           {canManageInvoice&&!invoice&&<>{invoicePrerequisite && <ActionPrerequisiteHint id="billing-invoice-prerequisite">{invoicePrerequisite}</ActionPrerequisiteHint>}<button type="button" aria-describedby={invoicePrerequisite ? "billing-invoice-prerequisite" : undefined} onClick={issueInvoice} disabled={!selectedQueueEntryId||loading||serviceItemsLoading||serviceItems.every(x=>!x.isActive||(quantities[x.id]??0)===0)}>{loading?"Issuing…":"Issue invoice"}</button></>}
         </div>
       </div>
@@ -623,7 +624,8 @@ export function BillingWorkspace({baseUrl,accessToken,tenantId,hospitalId,hospit
               balanceDue:invoice.balanceDue,
               upiLink:upiLink||undefined
             });
-            openPrintableHtmlWindow(html);
+            const opened=openPrintableHtmlWindow(html);
+            if(!opened)setError("Your browser blocked the PDF preview window. Allow pop-ups for this site or use Print invoice → Save as PDF.");
           }}>Download PDF</button>
           {invoice.balanceDue>0&&<button type="button" className="billing-print-action" onClick={()=>{setUpiOpen(v=>!v);setUpiError("");}}>UPI Pay Link</button>}
           <button type="button" className="billing-print-action" onClick={()=>setTpaOpen(v=>!v)}>TPA Pre-Auth</button>
@@ -631,19 +633,28 @@ export function BillingWorkspace({baseUrl,accessToken,tenantId,hospitalId,hospit
         </div>
         {gstOpen&&(()=>{
           const gst=calculateGstLine({description:invoice.invoiceNumber,hsnCode:gstHsn.trim()||undefined,taxableAmount:invoice.subtotal,gstRatePercent:gstRate});
-          return <div className="billing-gst-panel" style={{margin:"12px 0",padding:"12px 14px",border:"1px solid #d5e1ee",borderRadius:"10px",background:"#f8fafc",display:"grid",gap:"8px"}}>
-            <strong style={{fontSize:"13px",color:"#10243a"}}>GST / HSN Tax Breakdown (CGST + SGST)</strong>
-            <div style={{display:"flex",gap:"8px",flexWrap:"wrap",alignItems:"center"}}>
-              <input type="text" placeholder="HSN/SAC Code" value={gstHsn} onChange={e=>setGstHsn(e.target.value)} style={{width:"120px",padding:"7px 10px",borderRadius:"8px",border:"1px solid #cbd5e1"}}/>
-              <select value={gstRate} onChange={e=>setGstRate(Number(e.target.value))} style={{padding:"7px 10px",borderRadius:"8px",border:"1px solid #cbd5e1"}}>
-                <option value={0}>0% GST (Exempt)</option>
-                <option value={5}>5% GST</option>
-                <option value={12}>12% GST</option>
-                <option value={18}>18% GST</option>
-              </select>
+          return <div className="billing-gst-panel" style={{margin:"12px 0",padding:"14px 16px",border:"1px solid #d5e1ee",borderRadius:"10px",background:"#f8fafc",display:"grid",gap:"10px"}}>
+            <div style={{display:"flex",justifyContent:"space-between",gap:"8px",flexWrap:"wrap",alignItems:"center"}}>
+              <strong style={{fontSize:"13px",color:"#10243a"}}>GST / HSN Tax Estimate (Preview Only)</strong>
+              <small style={{fontSize:"11.5px",color:"#64748b"}}>Not saved on the invoice · Standard OPD consultations (SAC 999312) are typically 0% GST exempt</small>
+            </div>
+            <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(160px,1fr))",gap:"10px",alignItems:"end"}}>
+              <div style={{display:"grid",gap:"4px"}}>
+                <label htmlFor="billing-gst-hsn" style={{fontSize:"12px",fontWeight:650,color:"#334155"}}>HSN / SAC code</label>
+                <input id="billing-gst-hsn" type="text" placeholder="e.g. 999312" value={gstHsn} onChange={e=>setGstHsn(e.target.value)} style={{width:"100%",padding:"8px 10px",borderRadius:"8px",border:"1px solid #cbd5e1"}}/>
+              </div>
+              <div style={{display:"grid",gap:"4px"}}>
+                <label htmlFor="billing-gst-rate" style={{fontSize:"12px",fontWeight:650,color:"#334155"}}>GST rate</label>
+                <select id="billing-gst-rate" value={gstRate} onChange={e=>setGstRate(Number(e.target.value))} style={{width:"100%",padding:"8px 10px",borderRadius:"8px",border:"1px solid #cbd5e1"}}>
+                  <option value={0}>0% GST (Exempt)</option>
+                  <option value={5}>5% GST (2.5% CGST + 2.5% SGST)</option>
+                  <option value={12}>12% GST (6% CGST + 6% SGST)</option>
+                  <option value={18}>18% GST (9% CGST + 9% SGST)</option>
+                </select>
+              </div>
             </div>
             <div style={{fontSize:"12.5px",color:"#334155"}}>
-              Taxable: <strong>{money(gst.taxableAmount)}</strong> · CGST: <strong>{money(gst.cgstAmount)}</strong> · SGST: <strong>{money(gst.sgstAmount)}</strong> · Gross Total: <strong style={{color:"#0e827c"}}>{money(gst.grossAmount)}</strong>
+              Taxable: <strong>{money(gst.taxableAmount)}</strong> · CGST: <strong>{money(gst.cgstAmount)}</strong> · SGST: <strong>{money(gst.sgstAmount)}</strong> · Estimated Gross: <strong style={{color:"#0e827c"}}>{money(gst.grossAmount)}</strong>
             </div>
           </div>;
         })()}

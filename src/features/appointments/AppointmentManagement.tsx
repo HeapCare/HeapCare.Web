@@ -130,6 +130,14 @@ export function AppointmentManagement({
     );
   }, [searchableProviders]);
 
+  const assignedWithoutDesignationCount = useMemo(() => staff.filter(item =>
+    item.isActive && !item.providerDesignation && item.assignments.some(assignment =>
+      assignment.isActive && assignment.hospitalId === hospitalId &&
+      assignment.departmentId === departmentId && assignment.effectiveFrom <= date &&
+      (!assignment.effectiveTo || assignment.effectiveTo >= date)
+    )
+  ).length, [staff, hospitalId, departmentId, date]);
+
   const publishPrerequisite = departmentsLoading
     ? ""
     : !departmentId
@@ -141,7 +149,9 @@ export function AppointmentManagement({
       : staffError
         ? ""
         : providers.length === 0
-          ? "No active provider assignment is available for this department and date. Open Staff to assign an eligible provider before publishing."
+          ? assignedWithoutDesignationCount > 0
+            ? "Active staff are assigned to this department, but none have a Provider designation set. Open Staff, edit the doctor's profile, and add a Provider designation (e.g. MBBS or Consultant)."
+            : "No active provider assignment is available for this department and date. Open Staff to assign an eligible provider before publishing."
           : !providerStaffId
             ? "Choose an assigned provider before publishing availability."
             : !date
@@ -287,7 +297,13 @@ export function AppointmentManagement({
       });
       setAvailabilityNotice("Provider availability published. Reception can now book its slots.");
       setProviderStaffId("");
-    } catch (cause) { setAvailabilityError(errorMessage(cause)); }
+    } catch (cause) {
+      if (cause instanceof ApiError && cause.status === 409) {
+        setAvailabilityError("This provider already has an overlapping availability session for the selected date and time window (or the assignment changed). Choose a non-overlapping time window.");
+      } else {
+        setAvailabilityError(errorMessage(cause));
+      }
+    }
     finally { setPublishing(false); onBusyChange(false); }
   }
 

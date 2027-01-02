@@ -722,7 +722,7 @@ function Workspace() {
     canRegisterPatients ? "patient-registration" : "",
     canReadAppointments || canManageAppointments || canPublishAvailability ? "appointment-management" : "",
     canReadStaff || canManageStaff ? "staff-management" : "",
-    canReadQueue && !isClinicalWorkspace ? "queue" : "",
+    (canManageQueue || canReadQueue) && (!isClinicalWorkspace || canManageQueue) ? "queue" : "",
     canReadBilling ? "billing" : "",
     canReadFacilities ? "facilities" : "",
     canReadVendors || canManageVendors ? "vendors" : "",
@@ -1405,13 +1405,13 @@ function Workspace() {
             <Link className={activeSection === "overview" ? "selected" : undefined} aria-current={activeSection === "overview" ? "location" : undefined} to="/overview#overview">Today's work</Link>
           </div>
         </div>}
-        {(canReadPatients || canRegisterPatients || canReadAppointments || canManageAppointments || canPublishAvailability || (canReadQueue && !isClinicalWorkspace)) && <div className="nav-group">
+        {(canReadPatients || canRegisterPatients || canReadAppointments || canManageAppointments || canPublishAvailability || ((canManageQueue || canReadQueue) && (!isClinicalWorkspace || canManageQueue))) && <div className="nav-group">
           <button type="button" id="nav-patient-journey" className="nav-group-label nav-group-toggle" aria-controls="nav-patient-journey-links" aria-expanded={isNavigationGroupOpen("patient-journey")} onClick={() => setNavigationGroupOpen("patient-journey", !isNavigationGroupOpen("patient-journey"))}>Patient journey</button>
           <div className="nav-group-links" id="nav-patient-journey-links" hidden={!isNavigationGroupOpen("patient-journey")}>
             {canReadPatients && <Link className={activeSection === "reception" ? "selected" : undefined} aria-current={activeSection === "reception" ? "location" : undefined} to="/reception#reception">Patient desk</Link>}
             {canRegisterPatients && <Link className={activeSection === "patient-registration" ? "selected" : undefined} aria-current={activeSection === "patient-registration" ? "location" : undefined} to="/patient-registration#patient-registration">Register a patient</Link>}
             {(canReadAppointments || canManageAppointments || canPublishAvailability) && <Link className={activeSection === "appointment-management" ? "selected" : undefined} aria-current={activeSection === "appointment-management" ? "location" : undefined} to="/appointment-management#appointment-management">Appointments</Link>}
-            {canReadQueue && !isClinicalWorkspace && <Link className={activeSection === "queue" ? "selected" : undefined} aria-current={activeSection === "queue" ? "location" : undefined} to="/queue#queue">Arrival queue</Link>}
+            {(canManageQueue || canReadQueue) && (!isClinicalWorkspace || canManageQueue) && <Link className={activeSection === "queue" ? "selected" : undefined} aria-current={activeSection === "queue" ? "location" : undefined} to="/queue#queue">Arrival queue</Link>}
           </div>
         </div>}
         {(isClinicalWorkspace || canReadInpatientRequests || canAccessNursing || canAccessDiagAcute) && <div className="nav-group">
@@ -1561,7 +1561,7 @@ function Workspace() {
           {tenantSelectionError && <p className="inline-status" role="status">{tenantSelectionError}</p>}
           {!contextsLoading && !contextsError && contexts.length === 0 && !platformOperatorLoading && !isPlatformOperator && !localPlatformBootstrapEnabled && <p className="inline-status">No active tenant membership was found for this identity. Contact your HeapCare administrator or <a href="https://heapcare.in/demo" target="_blank" rel="noopener noreferrer">request demo credentials</a>.</p>}
           {!contextsLoading && !contextsError && contexts.length === 0 && !platformOperatorLoading && isPlatformOperator && <p className="inline-status">Platform operator access is active. Use Platform tenants to provision and manage customer tenants.</p>}
-          {!contextsLoading && !contextsError && contexts.length === 0 && localPlatformBootstrapEnabled && !platformOperatorLoading && !platformOperatorError && !isPlatformOperator && <p className="inline-status">If this is your first local installation, use the guided setup below to provision the first platform operator, tenant, hospital and department.</p>}
+          {!contextsLoading && !contextsError && contexts.length === 0 && localPlatformBootstrapEnabled && !platformOperatorLoading && !platformOperatorError && !isPlatformOperator && <p className="inline-status">No active tenant membership is available yet. If you recently accepted an invitation, wait for your HeapCare administrator to activate your organization and then refresh.</p>}
           {selectedContext && <p className="context-scope">Role: <strong>{selectedContext.role}</strong> · {selectedContext.scopes.map(scope => scope.scopeType).join(", ")} scope</p>}
           {hospitalsLoading && <p className="inline-status" role="status">Loading hospitals available to this membership…</p>}
           {hospitalsError && <p className="inline-error" role="alert">{hospitalsError}</p>}
@@ -1624,7 +1624,7 @@ function Workspace() {
           isActive={activeSection === "overview"}
         /></div>}
 
-        {localPlatformBootstrapEnabled && !platformOperatorLoading && !platformOperatorError && !isPlatformOperator && !contextsLoading && !contextsError && contexts.length===0 && user && <PlatformOnboarding user={user} onComplete={async()=>{const page=await getCurrentUserTenantContexts(apiBaseUrl??"",user.access_token);setContexts(page.items);setSelectedTenantId(page.items[0]?.tenantId??"");}}/>}
+        {localPlatformBootstrapEnabled && !platformOperatorLoading && !platformOperatorError && !isPlatformOperator && !contextsLoading && !contextsError && contexts.length===0 && user && <details className="search-panel local-bootstrap-disclosure"><summary>First-time local installation? Set up the initial platform operator</summary><PlatformOnboarding user={user} onComplete={async()=>{const page=await getCurrentUserTenantContexts(apiBaseUrl??"",user.access_token);setContexts(page.items);setSelectedTenantId(page.items[0]?.tenantId??"");}}/></details>}
 
         {isPlatformOperator && user && apiBaseUrl && <div className="workspace-route" hidden={activeSection !== "platform-tenants"}><PlatformTenantManagement
           baseUrl={apiBaseUrl}
@@ -1851,8 +1851,9 @@ function Workspace() {
         /></div>}
 
         {(canManageQueue || canReadQueue) && selectedTenantId && selectedHospitalId && user && apiBaseUrl && <div className="workspace-route" hidden={activeSection !== "queue"}>
-          <QueueWorkspace hasSelectedPatient={!!selectedPatient && canReadPatients} canReturnToReception={canReadPatients} canCheckInAppointment={canManageAppointments} selectedPatientName={selectedPatient && canReadPatients ? patientName(selectedPatient) : ""} selectedDepartmentName={selectedDepartment?.name || ""} selectedDepartmentId={selectedDepartmentId} departments={departments} departmentsLoading={departmentsLoading} isWorkflowBusy={isWorkflowBusy} isActive={activeSection === "queue"} hospitalTimeZone={hospitalTimeZone} walkInLoading={walkInLoading} walkInError={walkInError} queueEntry={queueEntry} bookedAppointment={bookedAppointment} queueDate={queueDate} queueLoading={queueLoading} queueLoadingMore={queueLoadingMore} queueSearchComplete={queueSearchComplete} queueError={queueError} queuePage={queuePage} queueTotalCount={queueTotalCount} queueTotalPages={queueTotalPages} canManageQueue={canManageQueue} canReadQueue={canReadQueue} queueEntries={queueEntries} queueActionReason={queueActionReason} queueActionError={queueActionError} queueActionLoadingId={queueActionLoadingId}
+          <QueueWorkspace hasSelectedPatient={!!selectedPatient && canReadPatients} canReturnToReception={canReadPatients} canCheckInAppointment={canManageAppointments} canOpenConsultation={isClinicalWorkspace} selectedPatientName={selectedPatient && canReadPatients ? patientName(selectedPatient) : ""} selectedDepartmentName={selectedDepartment?.name || ""} selectedDepartmentId={selectedDepartmentId} departments={departments} departmentsLoading={departmentsLoading} isWorkflowBusy={isWorkflowBusy} isActive={activeSection === "queue"} hospitalTimeZone={hospitalTimeZone} walkInLoading={walkInLoading} walkInError={walkInError} queueEntry={queueEntry} bookedAppointment={bookedAppointment} queueDate={queueDate} queueLoading={queueLoading} queueLoadingMore={queueLoadingMore} queueSearchComplete={queueSearchComplete} queueError={queueError} queuePage={queuePage} queueTotalCount={queueTotalCount} queueTotalPages={queueTotalPages} canManageQueue={canManageQueue} canReadQueue={canReadQueue} queueEntries={queueEntries} queueActionReason={queueActionReason} queueActionError={queueActionError} queueActionLoadingId={queueActionLoadingId}
             onHospitalTimeZoneChange={setHospitalTimeZone} onWalkIn={handleWalkIn} onDepartmentChange={changeDepartment} onQueueDateChange={value=>{setQueueDate(value);clearQueueResults();}} onLoadQueue={loadQueue} onLoadMoreQueue={()=>void loadQueue(queuePage + 1,true)} onQueueActionReasonChange={setQueueActionReason} onQueueAction={handleQueueAction}
+            onOpenConsultation={(entry)=>{changeDepartment(entry.departmentId);setQueueDate(entry.queueDateLocal);setClinicalQueueHandoff({queueEntryId:entry.id,departmentId:entry.departmentId,businessDate:entry.queueDateLocal,tenantId:selectedTenantId,hospitalId:selectedHospitalId});}}
           />
         </div>}
 

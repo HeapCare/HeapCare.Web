@@ -3,6 +3,7 @@ import { buildPrescriptionHtml, openPrintableHtmlWindow } from "../../utils/bran
 import {
   ApiError,
   cancelOpdPrescription,
+  createMedicationCatalogueItem,
   createOpdPrescriptionDraft,
   listMedicationCatalogue,
   listOpdPrescriptionsForEncounter,
@@ -77,9 +78,18 @@ export function PrescriptionWorkspace({
   const canSign = permissions.includes("prescription.sign");
   const canCancel = permissions.includes("prescription.cancel");
   const canReadCatalogue = permissions.includes("medication.catalogue.read");
+  const canManageCatalogue = permissions.includes("medication.catalogue.manage");
   const canCreateDraft = canManage && (encounter.status === "InProgress" || encounter.status === "Signed");
 
   const [catalogue, setCatalogue] = useState<MedicationCatalogueItem[]>([]);
+  const [newMedCode, setNewMedCode] = useState("");
+  const [newMedDisplayName, setNewMedDisplayName] = useState("");
+  const [newMedGenericName, setNewMedGenericName] = useState("");
+  const [newMedBrandName, setNewMedBrandName] = useState("");
+  const [newMedDosageForm, setNewMedDosageForm] = useState("Tablet");
+  const [newMedStrength, setNewMedStrength] = useState("");
+  const [newMedDefaultRoute, setNewMedDefaultRoute] = useState("Oral");
+  const [newMedNotice, setNewMedNotice] = useState("");
   const [catalogueSearch, setCatalogueSearch] = useState("");
   const [catalogueLoading, setCatalogueLoading] = useState(false);
   const [catalogueError, setCatalogueError] = useState("");
@@ -411,6 +421,52 @@ export function PrescriptionWorkspace({
               }}>{catalogueLoading ? "Searching…" : "Search"}</button>
             </div>
             {catalogueError && <p className="inline-error" role="alert">{catalogueError}</p>}
+            {newMedNotice && <p className="registration-success" role="status">{newMedNotice}</p>}
+            {canManageCatalogue && (
+              <details className="billing-catalogue" open={catalogue.length === 0}>
+                <summary>Add medicine to hospital catalogue</summary>
+                <div className="prescription-line-editor">
+                  <div><label htmlFor="med-cat-code">Code *</label><input id="med-cat-code" value={newMedCode} onChange={e => setNewMedCode(e.target.value)} maxLength={40} placeholder="e.g. PCM-500" disabled={busy || catalogueLoading} /></div>
+                  <div><label htmlFor="med-cat-display">Display name *</label><input id="med-cat-display" value={newMedDisplayName} onChange={e => setNewMedDisplayName(e.target.value)} maxLength={160} placeholder="e.g. Paracetamol 500mg" disabled={busy || catalogueLoading} /></div>
+                  <div><label htmlFor="med-cat-generic">Generic name *</label><input id="med-cat-generic" value={newMedGenericName} onChange={e => setNewMedGenericName(e.target.value)} maxLength={160} placeholder="e.g. Paracetamol" disabled={busy || catalogueLoading} /></div>
+                  <div><label htmlFor="med-cat-brand">Brand name (optional)</label><input id="med-cat-brand" value={newMedBrandName} onChange={e => setNewMedBrandName(e.target.value)} maxLength={160} placeholder="e.g. Dolo / Crocin" disabled={busy || catalogueLoading} /></div>
+                  <div><label htmlFor="med-cat-form">Dosage form *</label><input id="med-cat-form" value={newMedDosageForm} onChange={e => setNewMedDosageForm(e.target.value)} maxLength={80} placeholder="e.g. Tablet" disabled={busy || catalogueLoading} /></div>
+                  <div><label htmlFor="med-cat-strength">Strength *</label><input id="med-cat-strength" value={newMedStrength} onChange={e => setNewMedStrength(e.target.value)} maxLength={80} placeholder="e.g. 500 mg" disabled={busy || catalogueLoading} /></div>
+                  <div><label htmlFor="med-cat-route">Default route *</label><input id="med-cat-route" value={newMedDefaultRoute} onChange={e => setNewMedDefaultRoute(e.target.value)} maxLength={80} placeholder="e.g. Oral" disabled={busy || catalogueLoading} /></div>
+                </div>
+                <div className="clinical-actions">
+                  <button type="button" className="clinical-secondary" disabled={busy || catalogueLoading || !newMedCode.trim() || !newMedDisplayName.trim() || !newMedGenericName.trim() || !newMedDosageForm.trim() || !newMedStrength.trim() || !newMedDefaultRoute.trim()} onClick={async () => {
+                    setCatalogueLoading(true);
+                    setCatalogueError("");
+                    setNewMedNotice("");
+                    try {
+                      const created = await createMedicationCatalogueItem(baseUrl, accessToken, tenantId, hospitalId, {
+                        code: newMedCode.trim(),
+                        displayName: newMedDisplayName.trim(),
+                        genericName: newMedGenericName.trim(),
+                        brandName: newMedBrandName.trim() || null,
+                        dosageForm: newMedDosageForm.trim(),
+                        strength: newMedStrength.trim(),
+                        defaultRoute: newMedDefaultRoute.trim()
+                      });
+                      setCatalogue(current => [created, ...current.filter(item => item.id !== created.id)]);
+                      setCatalogueItemId(created.id);
+                      setRoute(created.defaultRoute);
+                      setNewMedCode("");
+                      setNewMedDisplayName("");
+                      setNewMedGenericName("");
+                      setNewMedBrandName("");
+                      setNewMedStrength("");
+                      setNewMedNotice(`Added ${created.displayName} to this hospital's catalogue and selected it.`);
+                    } catch (reason) {
+                      setCatalogueError(messageFor(reason));
+                    } finally {
+                      setCatalogueLoading(false);
+                    }
+                  }}>Save medicine to catalogue</button>
+                </div>
+              </details>
+            )}
           </div>
           <div className="prescription-line-editor">
             <div>
