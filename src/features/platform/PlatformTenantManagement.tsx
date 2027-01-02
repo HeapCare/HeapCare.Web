@@ -215,7 +215,7 @@ export function PlatformTenantManagement({ baseUrl, accessToken, onBusyChange }:
           <div className="platform-tenant-card-header"><div><h4>{tenant.name}</h4><code>{tenant.slug}</code></div><span className={statusClass(tenant.status)}>{tenant.status}</span></div>
           <dl className="platform-tenant-meta"><div><dt>Tenant ID</dt><dd>{tenant.id}</dd></div><div><dt>Created</dt><dd>{formatDate(tenant.createdAtUtc)}</dd></div><div><dt>Updated</dt><dd>{formatDate(tenant.updatedAtUtc)}</dd></div></dl>
           {tenant.status === "Provisioning" && <div className="platform-provision-panel">
-            <p>Invite the first tenant administrator by email. When Gmail delivery and identity-provider provisioning are enabled, HeapCare creates their account with a temporary password (prompting a password change on first sign-in) and emails the acceptance link automatically.</p>
+            <p>Invite the first tenant administrator by email. When email delivery and identity-provider provisioning are enabled, HeapCare creates their account with a temporary password (prompting a password change on first sign-in) and emails the acceptance link automatically.</p>
             {!initialAdminInvitations[tenant.id] || initialAdminInvitations[tenant.id].status === "Expired" || initialAdminInvitations[tenant.id].status === "Revoked" ? <>
               <label htmlFor={`facility-type-${tenant.id}`}>Facility type</label>
               <select
@@ -252,7 +252,7 @@ export function PlatformTenantManagement({ baseUrl, accessToken, onBusyChange }:
               </div> : initialAdminInvitations[tenant.id].deliveryStatus === "NotConfigured"
                 ? <p className="inline-status">Delivery status: NotConfigured. No invitation email was sent. Configure an approved delivery adapter before real external onboarding.</p>
                 : initialAdminInvitations[tenant.id].deliveryStatus === "Sent"
-                ? <p className="registration-success">Delivery status: Sent. Invitation email was delivered via Gmail API HTTPS. You will be notified when the invitee accepts.</p>
+                ? <p className="registration-success">Delivery status: Sent. Invitation email was delivered via HTTPS email delivery. You will be notified when the invitee accepts.</p>
                 : <p className="inline-status">Delivery status: {initialAdminInvitations[tenant.id].deliveryStatus}. The one-time secret is not returned again; rely on the configured delivery provider.</p>}
               <p>The tenant remains in Provisioning until the invited user accepts with their verified OIDC identity and a PlatformOperator activates the tenant.</p>
               <div className="platform-form-actions">
