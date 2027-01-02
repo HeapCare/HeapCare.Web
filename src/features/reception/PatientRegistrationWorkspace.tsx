@@ -1,4 +1,5 @@
 import type { FormEvent } from "react";
+import { Link } from "react-router-dom";
 import { ActionPrerequisiteHint } from "../../components/ActionPrerequisiteHint";
 import { PatientJourneyProgress } from "../patientJourney/PatientJourneyProgress";
 import type { PatientDuplicateCheck } from "../../api/heapcare";
@@ -111,11 +112,41 @@ export function PatientRegistrationWorkspace({
           {duplicateCheck.hasMoreCandidates && <p className="inline-error">More possible candidates exist than are displayed. Stop and follow the hospital identity-review procedure before creating a record.</p>}
           <label className="review-confirmation">
             <input type="checkbox" checked={duplicateAcknowledged} onChange={event => onDuplicateAcknowledgedChange(event.target.checked)} disabled={duplicateCheck.hasMoreCandidates || registrationLoading} />
-            I reviewed the result and followed the hospital identity-check procedure. This is a new patient, not an existing candidate.
+            <span>I reviewed the result and followed the hospital identity-check procedure. This is a new patient, not an existing candidate.</span>
           </label>
         </div>}
         {registrationError && <p className="inline-error" role="alert">{registrationError}</p>}
-        {registrationSuccess && <p className="registration-success" role="status">{registrationSuccess}</p>}
+        {registrationSuccess && <>
+          <p className="registration-success" role="status">{registrationSuccess}</p>
+          <div className="next-steps-card" aria-label="Next steps to treat and bill this patient">
+            <div>
+              <strong>What to do next for this patient</strong>
+              <p>Follow these 4 steps in order to complete the visit, prescription, pharmacy, and billing:</p>
+            </div>
+            <div className="next-steps-grid">
+              {canReturnToReception && <Link className="next-step-link" to="/reception#reception">
+                <span className="step-num">Step 1 · Arrival</span>
+                <span className="step-title">Add to queue / Walk-in →</span>
+                <span className="step-desc">Add as walk-in or book an appointment, then click Call &amp; Start</span>
+              </Link>}
+              <Link className="next-step-link" to="/clinical#clinical">
+                <span className="step-num">Step 2 · Treatment &amp; Rx</span>
+                <span className="step-title">Clinical worklist →</span>
+                <span className="step-desc">Record diagnosis, treatment notes, and sign prescription</span>
+              </Link>
+              <Link className="next-step-link" to="/pharmacy#pharmacy">
+                <span className="step-num">Step 3 · Medicines</span>
+                <span className="step-title">Pharmacy operations →</span>
+                <span className="step-desc">View signed Rx in inbox and dispense medicines</span>
+              </Link>
+              <Link className="next-step-link" to="/billing#billing">
+                <span className="step-num">Step 4 · Payment</span>
+                <span className="step-title">Billing &amp; payments →</span>
+                <span className="step-desc">Issue invoice, record UPI/cash payment, print receipt</span>
+              </Link>
+            </div>
+          </div>
+        </>}
         <div className="registration-actions">
           {registrationPrerequisite && <ActionPrerequisiteHint id="patient-registration-prerequisite">{registrationPrerequisite}</ActionPrerequisiteHint>}
           <button type="submit" aria-describedby={registrationPrerequisite ? "patient-registration-prerequisite" : undefined} disabled={!duplicateCheck || !duplicateAcknowledged || duplicateCheck.hasMoreCandidates || registrationLoading}>
